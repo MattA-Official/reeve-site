@@ -1,3 +1,5 @@
+import tokens from './design/citation/tokens.json'
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 // The domain is not decided yet. `.invalid` is reserved and can never resolve,
 // so nothing built with the fallback can be mistaken for the real site.
@@ -6,6 +8,8 @@ const configuredUrl = process.env.NUXT_PUBLIC_SITE_URL?.trim()
 const siteUrl = configuredUrl || 'https://reeve.invalid'
 const onCloudflare = process.env.NITRO_PRESET?.startsWith('cloudflare') ?? false
 const purgeSchedule = '0 3 * * *'
+// The browser's toolbar colour on phones: the page ground, read from the Citation tokens.
+const pageGround = tokens.color.tokens.find(token => token.name === 'bg')?.value
 // Workers Builds deploys each pull request with `wrangler preview`, which refuses to run
 // without a `previews` block. Nitro's Wrangler types predate the key, so it is spread in
 // from here rather than written in the object literal.
@@ -27,6 +31,16 @@ export default defineNuxtConfig({
   ],
 
   devtools: { enabled: true },
+
+  app: {
+    head: {
+      // Citation is dark only, so the browser's own scrollbars and controls are dark too.
+      meta: [
+        { name: 'color-scheme', content: 'dark' },
+        ...(pageGround ? [{ name: 'theme-color', content: pageGround }] : []),
+      ],
+    },
+  },
   css: ['~/assets/css/tokens.css', '~/assets/css/citation.css', '~/assets/css/site.css'],
 
   site: {

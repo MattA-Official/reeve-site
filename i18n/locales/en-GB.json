@@ -10,6 +10,7 @@
   },
   "header": {
     "navLabel": "Site",
+    "menuLabel": "Site menu",
     "badge": "private beta",
     "menu": "Menu",
     "joinBeta": "Join the beta",
@@ -32,7 +33,7 @@
     "signIn": "Sign in"
   },
   "footer": {
-    "promise": "Moderation your community can trust: every decision recorded, every AI action reversible, every member able to appeal.",
+    "promise": "Moderation your community can trust: every decision recorded, every AI action reversible, every member able to appeal or raise a concern.",
     "product": {
       "label": "Product",
       "head": "product"
@@ -125,7 +126,7 @@
         "points": [
           "Warnings, timeouts and bans can be appealed; a ban again after 30 days",
           "Before a ban, the member is sent the appeal button first",
-          "Someone senior who wasn't involved in the case reviews it",
+          "Someone who can decide appeals and wasn't involved in the case reviews it",
           "Automated actions can be appealed straight away"
         ]
       },
@@ -181,7 +182,7 @@
         ],
         "points": [
           "Offered when an appeal is turned down, a report closes with no action, or a member is kicked",
-          "Goes only to admins who weren't involved",
+          "Goes only to staff who handle concerns and weren't involved, admins by default",
           "Admins record a finding: no issue, guidance given, or decision changed",
           "A monthly digest shows where guidance needs work"
         ]
@@ -494,7 +495,7 @@
         "transcripts": {
           "tag": "transcripts",
           "title": "A transcript when it closes",
-          "text": "Each category sets how long its transcripts are kept. Safeguarding tickets and complaints about staff are kept for at least 3 years. Moderators and support staff can't see them; only the staff who handle them and server administrators can."
+          "text": "Each category sets how long its transcripts are kept. Complaints about staff and safeguarding tickets are kept for at least 3 years. Moderators and support staff can't see them; only the staff given access to those categories can."
         }
       }
     },

@@ -97,7 +97,7 @@ function closeOnEscape() {
       v-if="hasMenu"
       :id="menuId"
       class="rv-menu"
-      :aria-label="t('header.navLabel')"
+      :aria-label="t('header.menuLabel')"
       :hidden="!menuOpen"
     >
       <NuxtLink
