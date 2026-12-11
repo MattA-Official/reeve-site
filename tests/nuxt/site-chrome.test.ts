@@ -16,7 +16,7 @@ function setSite(settings: { launched?: boolean, builtPages?: string[], company?
 const texts = (wrapper: Pick<VueWrapper, 'findAll'>, selector: string) => wrapper.findAll(selector).map(el => el.text())
 // The wide nav and the actions are the header row's links outside the Menu list.
 const siteNav = (header: VueWrapper) => header.findAll('nav[aria-label="Site"]:not([id])')
-const actionLinks = (header: VueWrapper) => texts(header, 'header > div > div a')
+const actionLinks = (header: VueWrapper) => texts(header, '.rv-header-actions a')
 const menuButton = (header: VueWrapper) => header.find('button[aria-expanded]')
 
 afterEach(() => setSite({ launched: false, builtPages: [], company: { name: '', number: '' } }))
@@ -62,6 +62,19 @@ describe('SiteHeader', () => {
     expect(menu.attributes('hidden')).toBeUndefined()
     await header.get('header').trigger('keydown', { key: 'Escape' })
     expect(button.attributes('aria-expanded')).toBe('false')
+  })
+
+  it('in the home masthead is not a banner, and its Menu opens a popover with a Close menu button', async () => {
+    setSite({ builtPages: allPages })
+    const header = await mountSuspended(SiteHeader, { props: { masthead: true } })
+    expect(header.find('header').exists()).toBe(false)
+    const button = menuButton(header)
+    const menu = header.get(`nav#${button.attributes('aria-controls')}`)
+    expect(button.attributes('popovertarget')).toBe(menu.attributes('id'))
+    expect(menu.attributes('popover')).toBeDefined()
+    expect(menu.attributes('hidden')).toBeUndefined()
+    expect(menu.get('button').text()).toBe('Close menu')
+    expect(menu.get('button').attributes('popovertargetaction')).toBe('hide')
   })
 })
 

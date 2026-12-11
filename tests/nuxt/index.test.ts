@@ -16,7 +16,8 @@ describe('home page', () => {
 
   it('renders the nine cards closed, each front naming its back', async () => {
     const page = await mountSuspended(IndexPage)
-    const fronts = page.findAll('button[aria-expanded]')
+    // The masthead's Menu button also reports aria-expanded, so take the buttons that control a card's back.
+    const fronts = page.findAll('button[aria-expanded][aria-controls^="bento-back-"]')
     expect(fronts).toHaveLength(9)
     for (const front of fronts) {
       expect(front.attributes('aria-expanded')).toBe('false')

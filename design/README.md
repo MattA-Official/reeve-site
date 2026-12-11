@@ -19,6 +19,17 @@ The chosen design is **bento citation**. Build from these boards and ignore the 
 | Docs examples | `Docs-Citation-AddTicketCategory`, `-Commands`, `-Configuration`, `-ReviewAIAction` | the same names with `-Phone` |
 | Other pages | `Site-Citation-<Page>-Soon`, `Site-Citation-<Page>-Live` for AI, About, Changelog, Dashboard, HowItWorks, Legal, NotFound, Pilot, Pricing, Privacy, SignUp, Status, Support | the same names with `-Phone` |
 
+### Page chrome: header, footer and scaling
+
+The **Citation chrome · tiles** page of the site design canvas (boards `Chrome-Citation-Home`, `-Home-1920`, `-Home-Phone`, `Chrome-Citation-Inner` and `-Inner-Phone`, chosen on 11 December 2026) replaces the header bar and footer bar drawn on every other board:
+
+- Home: no header tile. The hero is a masthead card holding the logo, the nav (or the Menu, which opens as a floating menu), the heading and the action.
+- Every other page: the header is one card across all six columns, one bento gap above the page.
+- Every page: the footer is tiles in the six-column grid: the promise, one tile per link column, and the small print.
+- Above 1440px (`content-max`) the whole page scales up, type included, instead of growing margins.
+
+Build the rest of each page from its own board as before.
+
 **Soon** is the pre-launch state and **Live** is after launch. One site setting will switch between them.
 
 ## Local copies

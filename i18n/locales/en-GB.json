@@ -13,6 +13,8 @@
     "menuLabel": "Site menu",
     "badge": "private beta",
     "menu": "Menu",
+    "closeMenu": "Close menu",
+    "skip": "Skip to content",
     "joinBeta": "Join the beta",
     "addToDiscord": "Add to Discord"
   },
@@ -33,6 +35,7 @@
     "signIn": "Sign in"
   },
   "footer": {
+    "promiseHead": "promise",
     "promise": "Moderation your community can trust: every decision recorded, every AI action reversible, every member able to appeal or raise a concern.",
     "product": {
       "label": "Product",

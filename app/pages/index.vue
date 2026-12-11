@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Home. Boards: Bento-Citation-Soon, Bento-Citation-Live, and their -Phone versions.
+// Home. Boards: Bento-Citation-Soon, Bento-Citation-Live, and their -Phone versions, with the masthead card and
+// footer tiles from Chrome-Citation-Home.
 import type { Chip } from '~/components/FlipCard.vue'
 
 const { t, tm, rt } = useI18n()
@@ -8,6 +9,9 @@ const { reeve } = useAppConfig()
 const { isBuilt } = useSiteLinks()
 
 const state = computed(() => (reeve.launched ? 'live' : 'soon'))
+
+// The layout leaves out the header tile: the hero is the masthead card and carries the header itself.
+definePageMeta({ masthead: true })
 
 useHead({ titleTemplate: '%s' })
 useSeoMeta({
@@ -61,28 +65,40 @@ const docsBuilt = computed(() => isBuilt('/docs'))
       <template #default="{ id, index, open, toggle, openCard }">
         <div
           v-if="id === 'hero'"
-          class="rv-bento-hero"
+          class="rv-bento-hero rv-masthead"
         >
-          <span class="rv-kicker">{{ t(`home.hero.kicker.${state}`) }}</span>
-          <h1>{{ t('home.hero.title') }}</h1>
-          <p class="rv-bento-lead">
-            {{ t(`home.hero.lead.${state}`) }}
-          </p>
-          <div class="rv-bento-actions">
-            <button
-              type="button"
-              class="rv-btn rv-btn-primary"
-              aria-controls="bento-back-cta"
-              @click="openCard('cta')"
-            >
-              {{ heroAction }}
-            </button>
-            <NuxtLink
-              v-if="state === 'live' && docsBuilt"
-              :to="localePath('/docs')"
-            >
-              {{ t('home.hero.readDocs') }}
-            </NuxtLink>
+          <SiteHeader masthead />
+          <!-- The skip link lands here, past the masthead's logo and nav. -->
+          <div
+            id="content"
+            tabindex="-1"
+            class="rv-masthead-body"
+          >
+            <!-- Before launch, wide layouts show the logo's private beta badge, so this kicker steps aside there. -->
+            <span
+              class="rv-kicker"
+              :data-repeats-badge="state === 'soon' ? '' : undefined"
+            >{{ t(`home.hero.kicker.${state}`) }}</span>
+            <h1>{{ t('home.hero.title') }}</h1>
+            <p class="rv-bento-lead">
+              {{ t(`home.hero.lead.${state}`) }}
+            </p>
+            <div class="rv-bento-actions">
+              <button
+                type="button"
+                class="rv-btn rv-btn-primary"
+                aria-controls="bento-back-cta"
+                @click="openCard('cta')"
+              >
+                {{ heroAction }}
+              </button>
+              <NuxtLink
+                v-if="state === 'live' && docsBuilt"
+                :to="localePath('/docs')"
+              >
+                {{ t('home.hero.readDocs') }}
+              </NuxtLink>
+            </div>
           </div>
         </div>
 

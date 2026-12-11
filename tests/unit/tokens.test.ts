@@ -11,6 +11,8 @@ const defined = new Set([...tokensCss.matchAll(/^\s+(--[a-z0-9-]+):/gm)].map(m =
 const local = new Set([...citationCss.matchAll(/(--[a-z0-9-]+):/g)].map(m => m[1]))
 // Custom properties FlipGrid sets inline on each bento item.
 for (const name of ['--bento-desk-col', '--bento-desk-row', '--bento-phone-col', '--bento-phone-row']) local.add(name)
+// SiteFooter sets each tile's column span inline.
+local.add('--footer-span')
 const used = (css: string) => [...new Set([...css.matchAll(/var\((--[a-z0-9-]+)/g)].map(m => m[1]))]
 
 describe('design tokens', () => {
