@@ -65,4 +65,6 @@ Later, when a page needs them: `@nuxt/scripts` (Stripe.js), `@nuxtjs/mcp-toolkit
 - Live sources: the design system and the site design canvas (links in `design/README.md`).
 - Nuxt docs: the `nuxt` MCP server in `.mcp.json` (current docs, modules, changelog). Prefer it over memory.
 - Skills: `reeve-design-system`, `reeve-copy`, `page-from-board` (ours); `nuxt`, `vue`, `vitest`, `vue-best-practices`, `vue-testing-best-practices`, `vue-debug-guides`, `nuxt-content`, `nuxt-i18n`, `nuxt-seo` (vendored, see `.claude/skills/VENDORED.md`).
+- Interface checks (vendored): `better-accessibility`, `better-layout`, `better-writing`, `better-typography`, `better-colors`, `better-ui`, `better-motion`, `better-interface`, `mobile-native`, `interrupt-ui`; user-invoked `/interface-review`, `/break`, `/state-machine`, `/viewport-audit`. Where they disagree with Citation or `reeve-copy`, ours win (`.claude/skills/VENDORED.md`).
+- Engineering (vendored): `tdd`, `codebase-design`, `diagnosing-bugs`, `grilling`, `writing-for-agents`; user-invoked `/grill-me`, `/handoff`.
 - Path-specific rules load from `.claude/rules/`.
