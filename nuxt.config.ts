@@ -6,6 +6,10 @@ const configuredUrl = process.env.NUXT_PUBLIC_SITE_URL?.trim()
 const siteUrl = configuredUrl || 'https://reeve.invalid'
 const onCloudflare = process.env.NITRO_PRESET?.startsWith('cloudflare') ?? false
 const purgeSchedule = '0 3 * * *'
+// Workers Builds deploys each pull request with `wrangler preview`, which refuses to run
+// without a `previews` block. Nitro's Wrangler types predate the key, so it is spread in
+// from here rather than written in the object literal.
+const workerPreviews = { previews: {} }
 
 export default defineNuxtConfig({
   modules: [
@@ -75,7 +79,7 @@ export default defineNuxtConfig({
     // Retention for beta sign-up requests, daily at 03:00 UTC.
     scheduledTasks: { [purgeSchedule]: ['beta:purge'] },
     // Nitro runs the task when the Worker's Cron Trigger fires, but doesn't declare the trigger itself.
-    cloudflare: { wrangler: { triggers: { crons: [purgeSchedule] } } },
+    cloudflare: { wrangler: { ...workerPreviews, triggers: { crons: [purgeSchedule] } } },
   },
 
   // NuxtHub: a local SQLite file in development and CI; Cloudflare D1 when built with
