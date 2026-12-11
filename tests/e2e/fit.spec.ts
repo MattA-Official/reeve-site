@@ -9,10 +9,10 @@ const clipped = (els: Element[]) =>
   els.filter(el => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
     .map(el => (el.textContent ?? '').trim().slice(0, 40))
 
-test('the home masthead keeps its header, heading and action inside its cell between the board widths', async ({ page, isMobile }) => {
+test('the home masthead keeps its header, heading and action inside its cell at every width', async ({ page, isMobile }) => {
   test.skip(isMobile, 'runs once, at its own widths')
   await page.goto('/')
-  for (const width of [860, 900, 960, 1040, 1119, 1120, 1200, 1359, 1360, 1440]) {
+  for (const width of [320, 340, 360, 390, 860, 900, 960, 1040, 1119, 1120, 1200, 1359, 1360, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     const hero = page.locator('.rv-bento-hero')
     expect(await hero.evaluateAll(clipped), `at ${width}px`).toEqual([])

@@ -35,6 +35,7 @@ const cards = computed(() => [
   <NuxtLayout>
     <main
       id="content"
+      tabindex="-1"
       class="rv-main"
     >
       <div class="rv-grid">

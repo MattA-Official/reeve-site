@@ -39,6 +39,7 @@ const checkCards = ['before', 'after', 'monthly'] as const
 <template>
   <main
     id="content"
+    tabindex="-1"
     class="rv-main"
   >
     <div class="rv-grid">

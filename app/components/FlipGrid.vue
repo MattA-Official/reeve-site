@@ -54,7 +54,9 @@ async function setOpen(id: string | null, focus: string | null) {
   const tokens = getComputedStyle(el)
   // Above content-max the page is zoomed (site.css): rectangles come in screen pixels, transforms in the
   // grid's own, so divide by the zoom or the cards would fly past their places.
-  const zoom = (el as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom ?? 1
+  // currentCSSZoom is missing in older Safari; there, the ratio of drawn to laid-out width gives the same.
+  const zoom = (el as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom
+    ?? (el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1)
   if (!reduceMotion) {
     const duration = toMs(tokens.getPropertyValue('--grow-duration'))
     const easing = tokens.getPropertyValue('--ease-settle').trim() || 'ease'

@@ -42,6 +42,16 @@ test('on narrow screens the masthead Menu opens over the page and Escape closes 
   await button.click()
   await menu.getByRole('button', { name: 'Close menu' }).click()
   await expect(menu).toBeHidden()
+  // Focus leaving the menu closes it, so it never covers the control that has focus.
+  await button.click()
+  await page.keyboard.press('Shift+Tab')
+  await expect(menu).toBeHidden()
+  await expect(button).toBeFocused()
+  await button.click()
+  await menu.getByRole('link', { name: 'AI moderation' }).focus()
+  await page.keyboard.press('Tab')
+  await expect(menu).toBeHidden()
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
 })
 
 test('the skip link is the first stop and lands past the logo and nav', async ({ page }) => {
@@ -53,6 +63,7 @@ test('the skip link is the first stop and lands past the logo and nav', async ({
     await expect(skip).toBeInViewport()
     await skip.press('Enter')
     await expect(page).toHaveURL(/#content$/)
+    await expect(page.locator('#content')).toBeFocused()
     await expect(page.locator('#content')).toContainText(path === '/' ? 'A Discord moderation bot' : 'How Reeve handles moderation')
   }
 })

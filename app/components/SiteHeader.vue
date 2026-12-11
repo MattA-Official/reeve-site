@@ -29,6 +29,15 @@ function onToggle(event: Event) {
   if (menuOpen.value) menu.value?.querySelector<HTMLElement>('.rv-menu-close')?.focus()
 }
 
+// The open popover covers the Menu button and the page behind it, so the menu closes when focus leaves it:
+// Shift+Tab back to the Menu button, or Tab past its last link.
+function onFocusOut(event: FocusEvent) {
+  if (!props.masthead || !menuOpen.value) return
+  const next = event.relatedTarget
+  if (next instanceof Node && menu.value?.contains(next)) return
+  closeMenu()
+}
+
 // Close the menu when the page changes, and on Escape (focus returns to the Menu button).
 watch(() => route.fullPath, closeMenu)
 
@@ -123,6 +132,7 @@ function closeOnEscape() {
         :hidden="masthead ? undefined : !menuOpen"
         :popover="masthead ? '' : undefined"
         @toggle="onToggle"
+        @focusout="onFocusOut"
       >
         <button
           v-if="masthead"

@@ -41,6 +41,13 @@
   .rv-bento-hero.rv-masthead { padding: var(--space-8) var(--space-8) var(--space-14) var(--space-14); }
   .rv-masthead-body { gap: var(--space-10); padding-right: var(--space-6); }
 }
+/* On the narrowest phones the heading runs to five lines at title-xl and pushes the action out of the card.
+   360px is where four lines stop fitting; there is no token for it. */
+@container rv-page (max-width: 359px) {
+  .rv-bento-hero.rv-masthead h1 { font-size: var(--type-title-m-size); }
+}
+/* The skip link's target takes focus (tabindex="-1") but isn't a control, so it draws no ring. */
+#content:focus { outline: none; }
 /* Its menu floats over the page as a popover, since the card can't grow to hold it. */
 .rv-menu[popover] { position: fixed; inset: var(--space-12) var(--space-16) auto; width: auto; max-height: calc(100dvh - var(--space-24)); margin: 0; box-sizing: border-box; padding: var(--space-8) var(--space-16) var(--space-18); overflow: auto; border: 1px solid var(--card-border); border-radius: var(--radius-card); background: var(--card-bg); color: var(--ink); box-shadow: var(--shadow-menu); }
 .rv-menu[popover]:not(:popover-open) { display: none; }

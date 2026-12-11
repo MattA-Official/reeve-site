@@ -16,12 +16,15 @@ const companyLine = computed(() => {
 })
 
 // Column spans on the wide grid, so the row always fills six columns: the promise takes three (two when there
-// are three link columns), a lone link column takes two, and the small print takes what is left.
+// are three link columns), a lone link column takes two, and the small print takes what is left. The site
+// has at most three link columns (useSiteLinks); if a fourth ever fills the row, the small print gets a row
+// of its own.
 const spans = computed(() => {
   const columns = footer.value.length
   const promise = columns >= 3 ? 2 : 3
   const column = columns === 1 ? 2 : 1
-  return { promise, column, base: Math.max(1, 6 - promise - columns * column) }
+  const left = 6 - promise - columns * column
+  return { promise, column, base: left >= 1 ? left : 6 }
 })
 </script>
 
