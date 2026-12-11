@@ -108,6 +108,10 @@ export default defineNuxtConfig({
     defaultLocale: 'en-GB',
     strategy: 'prefix_except_default',
     baseUrl: siteUrl,
+    // No language detection: it sets the i18n_redirected cookie on every visitor, and the site promises
+    // to set no cookies (see the privacy notes in reeve-site#10). Turn it on with a cookie-free setting,
+    // and a privacy review, when a second locale arrives.
+    detectBrowserLanguage: false,
     locales: [
       { code: 'en-GB', language: 'en-GB', name: 'English (UK)', file: 'en-GB.json' },
     ],

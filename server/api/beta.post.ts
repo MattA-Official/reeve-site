@@ -3,6 +3,10 @@
 import { db } from 'hub:db'
 
 export default defineEventHandler(async (event) => {
+  // The same switch as the form. Until sign-up opens there is no notice at the point of collection and no
+  // privacy page, so nothing is collected, whoever sends the request.
+  if (!useAppConfig().reeve.betaSignup) throw createError({ statusCode: 404, statusMessage: 'Not found' })
+
   const problem = requestProblem({
     contentType: getRequestHeader(event, 'content-type'),
     fetchSite: getRequestHeader(event, 'sec-fetch-site'),

@@ -29,6 +29,8 @@ Set `NUXT_PUBLIC_SITE_URL` (see `.env.example`) once the domain is chosen. Until
 
 The site is built to run on Cloudflare Workers with a D1 database; there is no deploy workflow yet. Locally and in CI, NuxtHub uses a SQLite file in `.data/db/` instead.
 
+`/api/beta` answers 404 and stores nothing until `betaSignup` is on in `app/app.config.ts`; the checklist for turning it on is issue #10.
+
 1. Create a D1 database and set its ID as `NUXT_HUB_D1_DATABASE_ID`.
 2. Build with `NITRO_PRESET=cloudflare_module bun run build`. The binding is called `DB`.
 3. Apply the migrations to D1 before the new code goes live; deploying does not run them. The build copies them to `.output/server/db/migrations/sqlite/` and names them in `.output/server/wrangler.json`, so `wrangler d1 migrations apply DB --remote` run from `.output/server` applies them.
