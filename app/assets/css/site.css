@@ -1,5 +1,6 @@
 /* Site-only rules the design system leaves to each page, taken from the bento citation boards. Tokens only. */
-.rv-page { min-height: 100vh; }
+/* svh on phones, so a short page's footer isn't pushed under the browser's toolbar; vh where svh is unknown. */
+.rv-page { min-height: 100vh; min-height: 100svh; }
 .rv-main { max-width: var(--content-max); margin: 0 auto; box-sizing: border-box; padding: var(--space-24) var(--space-40) var(--space-40); }
 
 @container rv-page (max-width: 859px) {
@@ -77,7 +78,16 @@
   /* At most two lines of description on a 1 × 1 front, so narrower wide layouts don't overflow. */
   .rv-bento-cell[data-desk-size="small"] .rv-flip-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 }
+/* Between breakpoint-nav and here, two lines are not enough for the longer 1 × 1 descriptions, which ended
+   in an ellipsis, so they go as they do below breakpoint-nav and the card's back says the rest. 1360px is
+   where the longest one (Concerns) fits in two lines; there is no token for it. */
+@container rv-page (min-width: 1120px) and (max-width: 1359px) {
+  .rv-bento-cell[data-desk-size="small"] .rv-flip-desc { display: none; }
+}
 @container rv-page (min-width: 860px) and (max-width: 1119px) {
+  /* The hero cell is two columns wide here, so the wide heading runs to six lines and the cell clips its
+     kicker and its action. The narrow h1 size keeps all of it inside the cell. */
+  .rv-bento-cell[data-desk-wide] h1 { font-size: var(--type-h1-narrow-size); }
   .rv-bento-cell[data-desk-size="small"] .rv-flip-front { padding: var(--space-14); }
   .rv-bento-cell[data-desk-size="small"] .rv-flip-title { font-size: var(--type-flip-title-compact-size); }
   .rv-bento-cell[data-desk-size="small"] .rv-flip-desc { display: none; }
@@ -110,8 +120,9 @@
 .rv-band .rv-title { color: var(--accent-fg); }
 /* The mock-up's buttons are pictures, so they don't look clickable. */
 .rv-dc-btn { cursor: default; }
-/* Contents links are navigation, so they get the full target height. */
-.rv-contents nav a { min-height: var(--target-min); }
+/* Contents links are navigation, so they get the full target height. The selector matches citation.css's
+   own, which sets 40px, so this one wins. */
+.rv-card.rv-contents nav a { min-height: var(--target-min); }
 
 /* AI moderation (Site-Citation-AI): the names example in stage 2, the decision buttons on the override card,
    and the numbered never-cards, which are a list. */
@@ -127,3 +138,14 @@
 .rv-ai-limits { font-size: var(--type-intro-size); color: var(--t-fg); }
 .rv-ai-limits-list > li { font-size: var(--type-prose-size); }
 .rv-ai-never .rv-text { color: var(--t-fg); }
+
+/* Discord mock-ups on the narrowest phones: below about 300px the two-column fields squeeze each value to a
+   word a line, and the result line can't wrap, so the box clipped them (WCAG 1.4.10). The fields stack,
+   name above value, and the result wraps. 300px is where the side-by-side fields stop fitting; there is no
+   token for it. */
+.rv-dc-box { container: rv-dc / inline-size; }
+.rv-dc-result { flex-wrap: wrap; }
+@container rv-dc (max-width: 299px) {
+  .rv-dc-fields { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  .rv-dc-fields dd + dt { margin-top: var(--space-6); }
+}
