@@ -28,3 +28,14 @@ test('fonts and styles come from the site itself', async ({ page, baseURL }) => 
   expect(families.join()).toContain('Spline Sans Mono')
   expect(outside).toEqual([])
 })
+
+// The privacy notes promise no cookies. Language detection would set i18n_redirected. The router keeps
+// scroll positions for the tab in sessionStorage, which the privacy page has to mention; nothing else is stored.
+test('the site sets no cookies and stores only the tab\'s scroll positions', async ({ page, context }) => {
+  const response = await page.goto('/')
+  expect(response?.headers()['set-cookie']).toBeUndefined()
+  await page.waitForFunction(() => Boolean((document.querySelector('#__nuxt') as { __vue_app__?: unknown } | null)?.__vue_app__))
+  expect(await context.cookies()).toEqual([])
+  expect(await page.evaluate(() => localStorage.length)).toBe(0)
+  expect(await page.evaluate(() => Object.keys(sessionStorage).filter(key => key !== 'vue-router:scroll'))).toEqual([])
+})
