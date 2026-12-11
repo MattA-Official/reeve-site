@@ -52,6 +52,9 @@ async function setOpen(id: string | null, focus: string | null) {
   open.value = id
   await nextTick()
   const tokens = getComputedStyle(el)
+  // Above content-max the page is zoomed (site.css): rectangles come in screen pixels, transforms in the
+  // grid's own, so divide by the zoom or the cards would fly past their places.
+  const zoom = (el as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom ?? 1
   if (!reduceMotion) {
     const duration = toMs(tokens.getPropertyValue('--grow-duration'))
     const easing = tokens.getPropertyValue('--ease-settle').trim() || 'ease'
@@ -59,8 +62,8 @@ async function setOpen(id: string | null, focus: string | null) {
       const a = first.get(item.dataset.card)
       const b = item.getBoundingClientRect()
       if (!a || !b.width || !b.height) continue
-      const dx = a.left - b.left
-      const dy = a.top - b.top
+      const dx = (a.left - b.left) / zoom
+      const dy = (a.top - b.top) / zoom
       const sx = a.width / b.width
       const sy = a.height / b.height
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) continue

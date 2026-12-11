@@ -1,11 +1,74 @@
 /* Site-only rules the design system leaves to each page, taken from the bento citation boards. Tokens only. */
 /* svh on phones, so a short page's footer isn't pushed under the browser's toolbar; vh where svh is unknown. */
 .rv-page { min-height: 100vh; min-height: 100svh; }
-.rv-main { max-width: var(--content-max); margin: 0 auto; box-sizing: border-box; padding: var(--space-24) var(--space-40) var(--space-40); }
+.rv-main { max-width: var(--content-max); margin: 0 auto; box-sizing: border-box; padding: var(--space-24) var(--space-40) 0; }
+/* Under the header tile, the page starts one bento gap down, as if the header were the grid's first row. */
+.rv-header + .rv-main { padding-top: var(--space-14); }
 
 @container rv-page (max-width: 859px) {
-  .rv-main { padding: var(--space-18) var(--space-16) var(--space-32); }
+  .rv-main { padding: var(--space-12) var(--space-16) 0; }
+  .rv-header + .rv-main { padding-top: var(--space-12); }
 }
+
+/* Chrome-Citation boards: the header and footer are tiles in the same grid as the cards, not bars. */
+/* The header is a card across all six columns. citation.css folds its nav into the Menu by the header's own
+   width; here it folds by the page's, like everything else, so the header is no longer a container. */
+.rv-header { container: none; max-width: var(--content-max); margin: 0 auto; box-sizing: border-box; padding: var(--space-24) var(--space-40) 0; border-bottom: 0; background: none; }
+.rv-header .rv-header-tile { border: 1px solid var(--card-border); border-radius: var(--radius-card); background: var(--card-bg); }
+.rv-header .rv-header-in { max-width: none; margin: 0; padding: var(--space-12) var(--space-12) var(--space-12) var(--space-20); }
+@container rv-page (max-width: 1119px) {
+  .rv-header-in > .rv-nav, .rv-header-in > .rv-header-actions, .rv-header-in .rv-badge { display: none; }
+  .rv-menu-btn { display: inline-flex; }
+}
+@container rv-page (min-width: 1120px) {
+  .rv-header .rv-menu { display: none; }
+}
+@container rv-page (max-width: 859px) {
+  .rv-header { padding: var(--space-12) var(--space-16) 0; }
+  .rv-header .rv-header-in { padding: var(--space-8) var(--space-8) var(--space-8) var(--space-14); }
+}
+
+/* The home page's masthead card (Chrome-Citation-Home): the hero cell becomes a card, with the header's logo,
+   nav and Menu along its top and the heading, lead and action below. */
+.rv-bento-hero.rv-masthead { justify-content: space-between; padding: var(--space-22) var(--space-24) var(--space-24); border: 1px solid var(--card-border); border-radius: var(--radius-card); background: var(--card-bg); }
+.rv-masthead-bar .rv-header-in { max-width: none; margin: 0; padding: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-12) var(--space-20); }
+.rv-masthead-bar .rv-nav { margin-left: auto; }
+.rv-masthead-body { display: flex; flex-direction: column; gap: var(--space-14); }
+@container rv-page (min-width: 1120px) {
+  .rv-masthead .rv-kicker[data-repeats-badge] { display: none; }
+}
+@container rv-page (max-width: 859px) {
+  .rv-bento-hero.rv-masthead { padding: var(--space-8) var(--space-8) var(--space-14) var(--space-14); }
+  .rv-masthead-body { gap: var(--space-10); padding-right: var(--space-6); }
+}
+/* Its menu floats over the page as a popover, since the card can't grow to hold it. */
+.rv-menu[popover] { position: fixed; inset: var(--space-12) var(--space-16) auto; width: auto; max-height: calc(100dvh - var(--space-24)); margin: 0; box-sizing: border-box; padding: var(--space-8) var(--space-16) var(--space-18); overflow: auto; border: 1px solid var(--card-border); border-radius: var(--radius-card); background: var(--card-bg); color: var(--ink); box-shadow: var(--shadow-menu); }
+.rv-menu[popover]:not(:popover-open) { display: none; }
+.rv-menu-close { align-self: flex-end; min-height: var(--target-min); padding: 0 var(--space-14); border: 1px solid var(--border-control); border-radius: var(--radius-control); background: transparent; color: var(--ink); font: inherit; font-size: var(--type-body-size); font-weight: 700; cursor: pointer; }
+.rv-menu-close { margin-bottom: var(--space-12); }
+
+/* The footer: tiles on the six-column grid, one bento gap below the page. SiteFooter sets each tile's span. */
+.rv-footer { max-width: var(--content-max); margin: 0 auto; box-sizing: border-box; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-14); padding: var(--space-14) var(--space-40) var(--space-40); border-top: 0; }
+.rv-footer-tile { grid-column: span var(--footer-span, 1); min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--space-4); padding: var(--space-18) var(--space-20); border: 1px solid var(--card-border); border-radius: var(--radius-card); background: var(--card-bg); }
+.rv-footer-lead { gap: var(--space-10); }
+.rv-footer-lead p { margin: 0; max-width: var(--lead-measure); font-size: var(--type-body-size); line-height: 1.55; color: var(--body); }
+.rv-footer-links { display: flex; flex-wrap: wrap; column-gap: var(--space-24); }
+.rv-footer-fine { justify-content: flex-end; gap: var(--space-6); font-size: var(--type-note-size); line-height: 1.5; color: var(--muted); }
+@container rv-page (max-width: 859px) {
+  .rv-footer { grid-template-columns: minmax(0, 1fr); gap: var(--space-12); padding: var(--space-12) var(--space-16) var(--space-32); }
+  .rv-footer-tile { grid-column: auto; }
+  .rv-footer-links { flex-direction: column; }
+}
+
+/* Above content-max the whole page scales up, type included, instead of growing empty margins
+   (Chrome-Citation-Home-1920). Each step is the width at which the 1440px page fills the screen again, so
+   between steps the margins grow by less than one step. zoom keeps layout, focus outlines and hit areas in
+   step. Media queries can't read tokens; 1440px is content-max. */
+@media (min-width: 1600px) { .rv-scale { zoom: 1.1111; } }
+@media (min-width: 1760px) { .rv-scale { zoom: 1.2222; } }
+@media (min-width: 1920px) { .rv-scale { zoom: 1.3333; } }
+@media (min-width: 2240px) { .rv-scale { zoom: 1.5556; } }
+@media (min-width: 2560px) { .rv-scale { zoom: 1.7778; } }
 
 /* The Menu button's + and − are drawn in CSS; give them an empty text alternative so the button's name
    is just "Menu". The design system's rule sets the same glyphs without one. */
@@ -83,6 +146,16 @@
    where the longest one (Concerns) fits in two lines; there is no token for it. */
 @container rv-page (min-width: 1120px) and (max-width: 1359px) {
   .rv-bento-cell[data-desk-size="small"] .rv-flip-desc { display: none; }
+}
+/* The masthead card also holds the header, so below 1360px its lead steps aside and the heading drops to the
+   narrow size, keeping the action inside the card (tests/e2e/fit.spec.ts). */
+@container rv-page (min-width: 860px) and (max-width: 1359px) {
+  .rv-bento-cell[data-desk-wide] .rv-masthead .rv-bento-lead { display: none; }
+  .rv-bento-cell[data-desk-wide] .rv-masthead h1 { font-size: var(--type-h1-narrow-size); }
+}
+/* Below breakpoint-nav the card is narrow enough that the heading runs to six lines at that size. */
+@container rv-page (min-width: 860px) and (max-width: 1119px) {
+  .rv-bento-cell[data-desk-wide] .rv-masthead h1 { font-size: var(--type-doc-h1-narrow-size); }
 }
 @container rv-page (min-width: 860px) and (max-width: 1119px) {
   /* The hero cell is two columns wide here, so the wide heading runs to six lines and the cell clips its
