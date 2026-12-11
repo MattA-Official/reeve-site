@@ -495,7 +495,7 @@
         "transcripts": {
           "tag": "transcripts",
           "title": "A transcript when it closes",
-          "text": "Each category sets how long its transcripts are kept. Complaints about staff are kept for at least 3 years, and safeguarding tickets for 3 years by default. Moderators and support staff can't see them; only the staff given access to those categories can."
+          "text": "Each category sets how long its transcripts are kept. Complaints about staff and safeguarding tickets are kept for at least 3 years. Moderators and support staff can't see them; only the staff given access to those categories can."
         }
       }
     },
