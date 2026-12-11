@@ -23,8 +23,10 @@ function closeMenu() {
 }
 
 // The masthead's Menu button opens its popover without script (popovertarget); this keeps aria-expanded in step.
+// It also moves focus into the menu on opening, since the open menu covers the Menu button.
 function onToggle(event: Event) {
   menuOpen.value = (event as ToggleEvent).newState === 'open'
+  if (menuOpen.value) menu.value?.querySelector<HTMLElement>('.rv-menu-close')?.focus()
 }
 
 // Close the menu when the page changes, and on Escape (focus returns to the Menu button).

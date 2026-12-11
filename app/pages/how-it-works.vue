@@ -46,7 +46,10 @@ const team = ['lookup', 'escalation', 'permissions', 'staffReports'] as const
 </script>
 
 <template>
-  <main class="rv-main">
+  <main
+    id="content"
+    class="rv-main"
+  >
     <div class="rv-grid">
       <div class="rv-hero rv-span-4">
         <span class="rv-kicker">{{ t('howItWorks.kicker') }}</span>

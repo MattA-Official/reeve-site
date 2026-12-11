@@ -68,7 +68,11 @@ const docsBuilt = computed(() => isBuilt('/docs'))
           class="rv-bento-hero rv-masthead"
         >
           <SiteHeader masthead />
-          <div class="rv-masthead-body">
+          <!-- The skip link lands here, past the masthead's logo and nav. -->
+          <div
+            id="content"
+            class="rv-masthead-body"
+          >
             <!-- Before launch, wide layouts show the logo's private beta badge, so this kicker steps aside there. -->
             <span
               class="rv-kicker"

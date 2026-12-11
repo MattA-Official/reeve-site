@@ -33,7 +33,10 @@ const cards = computed(() => [
 <template>
   <NuxtRouteAnnouncer />
   <NuxtLayout>
-    <main class="rv-main">
+    <main
+      id="content"
+      class="rv-main"
+    >
       <div class="rv-grid">
         <div class="rv-hero rv-span-4">
           <span class="rv-kicker">{{ error.statusCode || 500 }}</span>

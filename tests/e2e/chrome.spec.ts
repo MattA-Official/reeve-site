@@ -31,6 +31,8 @@ test('on narrow screens the masthead Menu opens over the page and Escape closes 
   await button.click()
   await expect(button).toHaveAttribute('aria-expanded', 'true')
   const menu = page.getByRole('navigation', { name: 'Site menu' })
+  // The open menu covers the Menu button, so focus moves into it.
+  await expect(menu.getByRole('button', { name: 'Close menu' })).toBeFocused()
   await expect(menu.getByRole('link', { name: 'How it works' })).toBeVisible()
   await expect(menu.getByRole('link', { name: 'How it works' })).toBeInViewport()
   await page.keyboard.press('Escape')
@@ -40,6 +42,19 @@ test('on narrow screens the masthead Menu opens over the page and Escape closes 
   await button.click()
   await menu.getByRole('button', { name: 'Close menu' }).click()
   await expect(menu).toBeHidden()
+})
+
+test('the skip link is the first stop and lands past the logo and nav', async ({ page }) => {
+  for (const path of ['/', '/how-it-works']) {
+    await gotoHydrated(page, path)
+    await page.keyboard.press('Tab')
+    const skip = page.getByRole('link', { name: 'Skip to content' })
+    await expect(skip).toBeFocused()
+    await expect(skip).toBeInViewport()
+    await skip.press('Enter')
+    await expect(page).toHaveURL(/#content$/)
+    await expect(page.locator('#content')).toContainText(path === '/' ? 'A Discord moderation bot' : 'How Reeve handles moderation')
+  }
 })
 
 // Chrome-Citation-Home-1920: above content-max the whole page scales instead of growing margins.
