@@ -9,7 +9,6 @@ Neither the Nuxt nor the Vue organisation publishes official agent skills yet (t
 | `vue`, `nuxt`, `vitest` | https://github.com/antfu/skills | `d524ed287eef22757297827ce42e3cad88abd20c` | MIT (`.claude/licences/antfu-skills.md`) | Generated from the official `vuejs/docs`, `nuxt/nuxt` and `vitest-dev/vitest` docs by Anthony Fu (Vue and Nuxt core teams) |
 | `vue-best-practices`, `vue-testing-best-practices`, `vue-debug-guides` | https://github.com/vuejs-ai/skills | `198f0cd8f7f9c0a3d9b566ccc16de6677519ee78` | MIT (`.claude/licences/vuejs-ai-skills.md`) | Community, self-described early experiment |
 | `nuxt-content`, `nuxt-i18n`, `nuxt-seo` | https://github.com/onmax/nuxt-skills | `7c157c8e1d1756287914c0a8f3b2dc081d6a780a` | MIT (per its README and `plugin.json`; the repo has no licence file) | Written by onmax, a Nuxt collaborator. The `agents/` folders (OpenAI agent metadata) were left out |
-
 | `better-accessibility`, `better-layout`, `better-writing`, `better-typography`, `better-colors`, `better-ui`, `better-motion`, `better-interface`, `interface-review`, `break`, `state-machine`, `viewport-audit` | https://github.com/jakubkrehel/skills | `db4bc36c5ad3689c880b638a9d97aefee2ce25d4` | MIT (`.claude/licences/jakubkrehel-skills.md`) | Jakub Krehel's Interfaces skills. `better-interface` and `interface-review` call the seven `better-*` skills, so they come as a set. The `agents/` folders (OpenAI agent metadata) were left out. `viewport-audit` ships two local scripts, `measure.js` and `sweep.mjs`, that drive the project's own Playwright; they fetch nothing |
 | `mobile-native`, `interrupt-ui` | https://github.com/emilkowalski/skills | `8191efe18fc813cc77854c0b7dc10960d18130fa` | MIT (`.claude/licences/emilkowalski-skills.md`) | Emil Kowalski's AI for UI skills |
 | `grilling`, `grill-me`, `handoff`, `writing-for-agents`, `tdd`, `codebase-design`, `diagnosing-bugs` | https://github.com/mattpocock/skills | `26fa27ad68141638ee4bc87a99b37dbca79a13da` | MIT (`.claude/licences/mattpocock-skills.md`) | Matt Pocock's general engineering skills. `grill-me` only calls `grilling`; `tdd` calls `codebase-design`. The `agents/` folders were left out. `diagnosing-bugs` ships `scripts/hitl-loop.template.sh`, a local prompt-and-read template that runs only when copied and edited |
@@ -24,7 +23,8 @@ The vendored skills are written for any web project, and many of their examples 
 - Citation is dark only, so ignore light-mode and theme-switch advice, such as `mobile-native`'s two `theme-color` tags.
 - Copy follows `reeve-copy` and British English. `better-writing` checks clarity and consistency, not voice.
 - Install nothing a skill suggests (`agent-browser`, ffmpeg, new packages). Use the Playwright and Vitest the repo already has, and Bun for anything else.
-- `viewport-audit` saves its evidence to the desktop, or to `viewport-audit/` at the repo root in a cloud session. Keep that folder out of commits.
+- `viewport-audit` saves its evidence to the desktop, or to `viewport-audit/` at the repo root in a cloud session. `.gitignore` keeps that folder out of commits.
+- `break` and `state-machine` build a throwaway page inside the app. Put it under `app/pages/scratch/<component>/`, which `.gitignore` keeps out of commits, and delete it when you're done, because `nuxt build` prerenders whatever is there.
 
 ## Looked at and left out
 

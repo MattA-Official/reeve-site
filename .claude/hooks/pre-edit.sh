@@ -21,6 +21,7 @@ case "$rel" in
   .nuxt/*|.output/*|.data/*|node_modules/*) block "$rel is generated; change the source instead." ;;
   .env|.env.*|*/.env|*/.env.*)
     [[ "$rel" == .env.example || "$rel" == */.env.example ]] || block "env files hold secrets; edit .env.example instead." ;;
+  .claude/licences/*) block "licence files are upstream copies; re-copy them with the skill (see .claude/skills/VENDORED.md)." ;;
   design/citation/*) block "design/citation/ is a copy of the design system; re-copy it from the artifact (see design/README.md)." ;;
 esac
 
