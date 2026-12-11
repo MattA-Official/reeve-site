@@ -28,3 +28,7 @@ coverage
 .env.*
 !.env.example
 .wrangler
+
+# Scratch output from vendored skills (see .claude/skills/VENDORED.md)
+/viewport-audit/
+/app/pages/scratch/
