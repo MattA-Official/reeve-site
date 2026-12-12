@@ -36,6 +36,17 @@ test('a call with a query is refused, since the signature does not cover it', as
   expect(response.status()).toBe(400)
 })
 
+test('leases and usage need a request ID, and answer 404 for an unknown server', async ({ request }) => {
+  for (const route of ['leases', 'usage']) {
+    const path = `${unknown}/${route}`
+    const body = route === 'leases' ? '{}' : JSON.stringify({ hour: new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000).toISOString(), rows: [] })
+    const bare = await request.post(path, { data: body, headers: await signed('POST', path, body) })
+    expect(bare.status()).toBe(400)
+    const withId = await request.post(path, { data: body, headers: { ...await signed('POST', path, body), 'x-reeve-request-id': 'req-00001' } })
+    expect(withId.status()).toBe(404)
+  }
+})
+
 test('a version from /config set needs a request ID', async ({ request }) => {
   const path = `${unknown}/config-versions`
   const body = JSON.stringify({ files: { 'warden.toml': '' }, savedBy: '223456789012345678', basedOn: null })
