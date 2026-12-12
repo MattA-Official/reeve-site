@@ -50,20 +50,33 @@ export class MeterBusy extends Error {
   }
 }
 
-// The period a server's allowance runs for: its subscription's billing period, or the calendar month in
-// UTC when it has none (a trial without Stripe, or an operator grant).
-export async function currentPeriod(db: BatchDatabase, guild: string, now: Date): Promise<{ start: Date, end: Date }> {
+// The period a server's allowance runs for.
+// - With a subscription: its billing period. If that period has ended and Stripe's renewal hasn't landed
+//   yet, the last period stays in force (`ended`), so its spent balance is never replaced by a fresh one.
+// - Without one (a trial without Stripe, or an operator grant): months counted from when the server was
+//   added, so a server added on the 31st doesn't get two allowances in two days.
+export async function currentPeriod(db: BatchDatabase, guild: string, now: Date): Promise<{ start: Date, end: Date, ended: boolean }> {
   const [subscription] = await db.select({ start: subscriptions.currentPeriodStart, end: subscriptions.currentPeriodEnd })
     .from(subscriptions)
     .where(eq(subscriptions.serverId, guild))
-    .orderBy(sql`${subscriptions.updatedAt} DESC`)
+    .orderBy(sql`${subscriptions.updatedAt} DESC`, sql`${subscriptions.id} DESC`)
     .limit(1)
-  if (subscription?.start && subscription.end && subscription.start <= now && now < subscription.end) {
-    return { start: subscription.start, end: subscription.end }
+  if (subscription?.start && subscription.end) {
+    return { start: subscription.start, end: subscription.end, ended: now >= subscription.end }
   }
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
-  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1))
-  return { start, end }
+  const [server] = await db.select({ createdAt: servers.createdAt }).from(servers).where(eq(servers.id, guild))
+  const anchor = server?.createdAt ?? now
+  let months = (now.getUTCFullYear() - anchor.getUTCFullYear()) * 12 + now.getUTCMonth() - anchor.getUTCMonth()
+  if (addMonths(anchor, months) > now) months--
+  return { start: addMonths(anchor, months), end: addMonths(anchor, months + 1), ended: false }
+}
+
+// The same day and time `months` later, on the month's last day where it is shorter (31 Jan, 28 Feb).
+export function addMonths(date: Date, months: number): Date {
+  const target = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months, 1, date.getUTCHours(), date.getUTCMinutes(), date.getUTCSeconds()))
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate()
+  target.setUTCDate(Math.min(date.getUTCDate(), lastDay))
+  return target
 }
 
 export function paygLimitUnits(budgetPence: number | null, settings: MeterSettings): number {
@@ -164,7 +177,7 @@ async function tryIssue(db: BatchDatabase, guild: string, request: LeaseRequest,
   const refusal = (reason: RefusalReason, retryAfter: Date) => ({ id: null, units: 0 as const, reason, retryAfter })
   let refused: ReturnType<typeof refusal> | null = null
   if (!server || server.state === 'onboarding' || !entitlement) refused = refusal('no_plan', later)
-  else if (STOPPED_STATES.has(server.state)) refused = refusal('cancelled', later)
+  else if (STOPPED_STATES.has(server.state) || (server.state === 'cancelled' && period.ended)) refused = refusal('cancelled', later)
   else if (!SCREENING_STATES.has(server.state)) refused = refusal('suspended', later)
 
   let grant: { split: Split, packSpends: { packId: number, units: number }[] } | null = null
@@ -177,7 +190,8 @@ async function tryIssue(db: BatchDatabase, guild: string, request: LeaseRequest,
       grant = await planGrant(db, guild, period, refund, settings, now)
       if (grant.split.allowance + grant.split.pack + grant.split.payg === 0) {
         grant = null
-        refused = refusal('spent', period.end)
+        // After a period ends, Stripe's renewal is due any moment: ask again soon.
+        refused = refusal('spent', period.ended ? later : period.end)
       }
     }
   }
@@ -203,7 +217,10 @@ async function tryIssue(db: BatchDatabase, guild: string, request: LeaseRequest,
       ? [db.update(usagePeriods).set({ allowanceUsed: sql`${usagePeriods.allowanceUsed} + ${split.allowance}` })
           .where(and(eq(usagePeriods.serverId, guild), eq(usagePeriods.periodStart, period.start)))]
       : []),
-    ...packSpends.map(each => db.update(messagePacks).set({ unitsLeft: sql`${messagePacks.unitsLeft} - ${each.units}` })
+    // A pack that expired since it was read would take units_left below zero, so its check fails the
+    // batch rather than the update quietly matching nothing.
+    ...packSpends.map(each => db.update(messagePacks)
+      .set({ unitsLeft: sql`${messagePacks.unitsLeft} - CASE WHEN ${messagePacks.expiresAt} > ${Math.floor(now.getTime() / 1000)} THEN ${each.units} ELSE ${messagePacks.unitsLeft} + 1 END` })
       .where(eq(messagePacks.id, each.packId))),
     ...(split.payg > 0
       ? [db.update(usagePeriods).set({ paygUsed: sql`${usagePeriods.paygUsed} + ${split.payg}` })
@@ -291,6 +308,9 @@ function settleStatements(db: BatchDatabase, guild: string, settle: { id: string
   ]
 }
 
+// Pay as you go is billed from usage_hourly (source payg), not from usage_periods.payg_used: a lease
+// settled after its period closed gives its pay-as-you-go units back to that closed period, which only
+// matters for the budget check, never for the bill.
 export interface UsageRow {
   source: typeof usageHourly.$inferInsert.source
   gateUnits: number

@@ -4,10 +4,10 @@ import { createClient } from '@libsql/client'
 import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/libsql'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { entitlements, messagePacks, servers, usageHourly, usageLeases, usagePeriods } from '../../server/db/schema/control'
+import { entitlements, messagePacks, plans, servers, subscriptions, usageHourly, usageLeases, usagePeriods } from '../../server/db/schema/control'
 import type { ServerState } from '../../server/db/schema/control'
 import type { BatchDatabase } from '../../server/utils/config-store'
-import { currentPeriod, issueLease, paygLimitUnits, recordUsage, refundFor } from '../../server/utils/meter'
+import { addMonths, currentPeriod, issueLease, paygLimitUnits, recordUsage, refundFor } from '../../server/utils/meter'
 
 const migrationsDir = resolve(__dirname, '../../server/db/migrations/sqlite')
 const now = new Date('2027-01-04T12:00:00Z')
@@ -41,7 +41,7 @@ describe('leases', () => {
   it('spend the allowance first, up to the lease size', async () => {
     await entitle(250_000)
     const lease = await issueLease(db, guild, { requestId: 'req-00001' }, settings, now)
-    expect(lease).toMatchObject({ units: 10_000, split: { allowance: 10_000, pack: 0, payg: 0, byok: 0 }, periodEnd: new Date('2027-02-01T00:00:00Z') })
+    expect(lease).toMatchObject({ units: 10_000, split: { allowance: 10_000, pack: 0, payg: 0, byok: 0 }, periodEnd: new Date('2027-02-04T12:00:00Z') })
     expect((await period())?.allowanceUsed).toBe(10_000)
   })
 
@@ -67,7 +67,7 @@ describe('leases', () => {
     await entitle(10_000)
     await issueLease(db, guild, { requestId: 'req-00001' }, settings, now)
     expect(await issueLease(db, guild, { requestId: 'req-00002' }, settings, now))
-      .toEqual({ id: null, units: 0, reason: 'spent', retryAfter: new Date('2027-02-01T00:00:00Z') })
+      .toEqual({ id: null, units: 0, reason: 'spent', retryAfter: new Date('2027-02-04T12:00:00Z') })
   })
 
   it('give unspent units back when settled, last spent first', async () => {
@@ -128,6 +128,31 @@ describe('leases', () => {
   })
 })
 
+describe('a subscription\'s period', () => {
+  async function subscribed(start: string, end: string) {
+    const [plan] = await db.insert(plans).values({ key: 'small', memberLimit: 5_000, monthlyUnits: 10_000, triageLimit: 0, unitRates: { gate: 1, full: 6, edit: 1 }, supportLevel: 'standard', monthlyPricePence: 900, activeFrom: now }).returning()
+    await db.insert(subscriptions).values({ serverId: guild, planId: plan!.id, stripeCustomerId: 'cus_test', stripeSubscriptionId: 'sub_test', status: 'active', currentPeriodStart: new Date(start), currentPeriodEnd: new Date(end), updatedAt: now })
+  }
+
+  it('stays in force after it ends until Stripe renews it, so no fresh allowance appears', async () => {
+    await subscribed('2026-12-15T00:00:00Z', '2027-01-15T00:00:00Z')
+    await entitle(10_000)
+    await issueLease(db, guild, { requestId: 'req-00001' }, settings, new Date('2027-01-10T00:00:00Z'))
+    const late = new Date('2027-01-15T00:05:00Z')
+    expect(await issueLease(db, guild, { requestId: 'req-00002' }, settings, late))
+      .toEqual({ id: null, units: 0, reason: 'spent', retryAfter: new Date(late.getTime() + 3_600_000) })
+    expect(await db.select().from(usagePeriods)).toHaveLength(1)
+  })
+
+  it('ends a cancelled server\'s leases with its paid period', async () => {
+    await subscribed('2026-12-15T00:00:00Z', '2027-01-15T00:00:00Z')
+    await entitle(250_000)
+    await db.update(servers).set({ state: 'cancelled' })
+    expect(await issueLease(db, guild, { requestId: 'req-00001' }, settings, new Date('2027-01-10T00:00:00Z'))).toMatchObject({ units: 10_000 })
+    expect(await issueLease(db, guild, { requestId: 'req-00002' }, settings, new Date('2027-03-01T00:00:00Z'))).toMatchObject({ units: 0, reason: 'cancelled' })
+  })
+})
+
 describe('the meter\'s sums', () => {
   it('turn a budget into units', () => {
     expect(paygLimitUnits(300, settings)).toBe(100_000)
@@ -139,8 +164,16 @@ describe('the meter\'s sums', () => {
     expect(refundFor(lease, 110)).toEqual({ payg: 50, packs: [{ packId: 2, units: 20 }, { packId: 1, units: 30 }], allowance: 10, periodStart: now })
   })
 
-  it('use the calendar month without a subscription', async () => {
-    expect(await currentPeriod(db, guild, now)).toEqual({ start: new Date('2027-01-01T00:00:00Z'), end: new Date('2027-02-01T00:00:00Z') })
+  it('count months from when the server was added, without a subscription', async () => {
+    expect(await currentPeriod(db, guild, new Date('2027-03-10T00:00:00Z')))
+      .toEqual({ start: new Date('2027-03-04T12:00:00Z'), end: new Date('2027-04-04T12:00:00Z'), ended: false })
+    expect(await currentPeriod(db, guild, new Date('2027-03-04T11:00:00Z')))
+      .toEqual({ start: new Date('2027-02-04T12:00:00Z'), end: new Date('2027-03-04T12:00:00Z'), ended: false })
+  })
+
+  it('end a month on its last day when it is shorter', () => {
+    expect(addMonths(new Date('2027-01-31T00:00:00Z'), 1)).toEqual(new Date('2027-02-28T00:00:00Z'))
+    expect(addMonths(new Date('2027-01-31T00:00:00Z'), 2)).toEqual(new Date('2027-03-31T00:00:00Z'))
   })
 })
 
