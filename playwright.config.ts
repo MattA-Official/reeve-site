@@ -25,6 +25,7 @@ export default defineConfig({
       NITRO_HOST: '127.0.0.1',
       NUXT_APP_SECRET: 'e2e-only-secret-that-is-long-enough-to-seal',
       NUXT_DASHBOARD_ENABLED: 'true',
+      NUXT_INTERNAL_LINK_SECRET: 'e2e-only-internal-link-secret-of-enough-length',
       NUXT_DISCORD_CLIENT_ID: '100000000000000000',
       NUXT_DISCORD_CLIENT_SECRET: 'e2e-not-a-secret',
       NUXT_DISCORD_REDIRECT_URI: `http://127.0.0.1:${port}/api/auth/callback`,

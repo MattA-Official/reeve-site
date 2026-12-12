@@ -19,6 +19,7 @@ const workerPreviews = { previews: {} }
 // deploy` replaces any set by hand. Secrets (NUXT_APP_SECRET, NUXT_DISCORD_CLIENT_SECRET) are set on the
 // Worker and survive deploys.
 const environment = process.env.REEVE_ENVIRONMENT?.trim() || ''
+const runtimeService = process.env.REEVE_RUNTIME_SERVICE?.trim() || ''
 const workerVars = {
   REEVE_ENVIRONMENT: environment,
   // The dashboard and Discord sign-in run on staging only, until production has its pages, privacy notice
@@ -76,6 +77,9 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
+    // Signs the runtime's calls to /api/internal (server/utils/internal-link.ts). A Worker secret,
+    // NUXT_INTERNAL_LINK_SECRET; without it every internal route answers 401.
+    internalLinkSecret: '',
     public: {
       // Where the beta form posts (server/api/beta.post.ts).
       betaEndpoint: '/api/beta',
@@ -115,6 +119,9 @@ export default defineNuxtConfig({
         ...workerPreviews,
         triggers: { crons: [purgeSchedule] },
         vars: workerVars,
+        // The runtime's ControlLink entrypoint (C3). Only once the runtime Worker exists and exports it, or
+        // the deploy fails: set REEVE_RUNTIME_SERVICE on the build to its Worker name.
+        ...(runtimeService ? { services: [{ binding: 'RUNTIME', service: runtimeService, entrypoint: 'ControlLink' }] } : {}),
         // Workers Builds deploys under the Worker's own name; this names local builds the same way.
         ...(environment ? { name: environment === 'production' ? 'reeve-site' : `reeve-site-${environment}` } : {}),
       },

@@ -178,8 +178,10 @@ export const usageLeases = sqliteTable('usage_leases', {
 export const configVersions = sqliteTable('config_versions', {
   serverId: text('server_id').notNull().references(() => servers.id),
   version: integer('version').notNull(),
-  toml: text('toml').notNull(),
-  // SHA-256 of the text, hex.
+  // The bot's config bundle: file name to text (warden.toml, automod.toml, rules/public.toml and so on).
+  // Written once; a change is a new version.
+  files: text('files', { mode: 'json' }).$type<Record<string, string>>().notNull().default({}),
+  // SHA-256 of the bundle's canonical JSON (keys sorted), hex.
   hash: text('hash').notNull(),
   // Saved on the website, or with /config set in Discord.
   savedFrom: text('saved_from', { enum: ['website', 'discord'] }).notNull(),
@@ -190,11 +192,27 @@ export const configVersions = sqliteTable('config_versions', {
   // The bot's errors in words, as JSON, when the check failed.
   validationErrors: text('validation_errors', { mode: 'json' }).$type<string[]>(),
   live: integer('live', { mode: 'boolean' }).notNull().default(false),
+  // The runtime's x-reeve-request-id for a version saved with /config set, so a retried call writes nothing
+  // new. Empty for versions saved on the website.
+  requestId: text('request_id'),
 }, table => [
   primaryKey({ columns: [table.serverId, table.version] }),
+  uniqueIndex('config_versions_request').on(table.serverId, table.requestId),
   // At most one live version per server.
   uniqueIndex('config_versions_one_live').on(table.serverId).where(sql`${table.live} = 1`),
 ])
+
+// The last health report from each server's runtime. Counts and times only, one row per server.
+export const serverHealth = sqliteTable('server_health', {
+  serverId: text('server_id').primaryKey().references(() => servers.id, { onDelete: 'cascade' }),
+  gatewayConnected: integer('gateway_connected', { mode: 'boolean' }).notNull(),
+  lastBatchAt: integer('last_batch_at', { mode: 'timestamp' }),
+  lastReviewAt: integer('last_review_at', { mode: 'timestamp' }),
+  configVersion: integer('config_version'),
+  // When the runtime measured it, and when it reached the site.
+  measuredAt: integer('measured_at', { mode: 'timestamp' }).notNull(),
+  receivedAt: integer('received_at', { mode: 'timestamp' }).notNull(),
+})
 
 // Every change of a server's lifecycle state, and why.
 export const lifecycleEvents = sqliteTable('lifecycle_events', {

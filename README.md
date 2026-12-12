@@ -48,6 +48,7 @@ so migrations reach D1 before the new code goes live, and a failed migration sto
 | --- | --- | --- |
 | `NUXT_APP_SECRET` | Both | Seals the sign-in cookies. Different per environment; changing it signs everyone out |
 | `NUXT_DISCORD_CLIENT_SECRET` | Staging | The Discord application's OAuth2 client secret |
+| `NUXT_INTERNAL_LINK_SECRET` | Staging | Signs the runtime's calls to `/api/internal/**`. The same value as the runtime's `INTERNAL_LINK_SECRET` |
 
 `/api/beta` answers 404 and stores nothing until `betaSignup` is on in `app/app.config.ts`; the checklist for turning it on is issue #10. The `beta:purge` task runs daily at 03:00 UTC through the Cron Trigger the build declares, and deletes sign-up requests past their retention: 30 days after a place is offered or declined, and a year after the request at the latest.
 
@@ -58,6 +59,15 @@ The owner dashboard lives in `layers/dashboard` (a Nuxt layer, registered automa
 Until the dashboard has its privacy notice and retention rules, sign-in is closed to everyone but the Discord user IDs in `NUXT_DASHBOARD_ALLOWED_USERS` (a comma-separated build variable on the staging Worker). Anyone else is turned away before anything about them is stored, and their token is revoked. Signing in stores an `accounts` row (Discord user ID and two times) and `server_managers` rows: both need a retention rule and a place in the privacy notice before the list is opened up.
 
 Sign-in asks Discord for `identify` and `guilds` only. The session is a sealed, HttpOnly cookie (`reeve-session`, at most 7 days); nothing about it is stored on the server. Signing out revokes its Discord token, so a copied cookie stops working too. `/api/auth/**` is rate limited by IP. Anything sensitive asks Discord again whether the person owns or has Manage Server in the server (`requireManager`). Every `/api` request that changes data must come from this site (`server/middleware/same-origin.ts`), except `/api/stripe/` and `/api/internal/`, which check their own signatures.
+
+### The link to the runtime
+
+The control plane and hosted Reeve's runtime Worker (`hosting/reeve-runtime` in the Warden repo) call each other by service binding; the contract is `hosting/c3-c4-contract.md` in the project's files.
+
+- **Site to runtime**: the `RUNTIME` binding, RPC on the runtime's `ControlLink` entrypoint (`server/utils/runtime.ts`). The build adds it only when `REEVE_RUNTIME_SERVICE` names the runtime Worker, because a deploy fails while the entrypoint doesn't exist. Without it, routes that need the runtime answer 503.
+- **Runtime to site**: `/api/internal/servers/<guild>/…` (`config-versions`, `config`, `health`), each signed with HMAC-SHA256 in `x-reeve-signature` (`server/utils/internal-link.ts`). Unsigned, wrongly signed or stale calls get 401.
+
+The config service keeps each server's config bundle in `config_versions` (one live version per server). The dashboard's `/api/servers/<guild>/config` routes check with the bot, save, push and only then make a version live; a version saved with `/config set` in Discord arrives from the runtime and goes live only if it was based on the live one.
 
 ### Closing a request
 
