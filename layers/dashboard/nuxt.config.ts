@@ -37,5 +37,16 @@ export default defineNuxtConfig({
         },
       },
     }])),
+    // Each call asks Discord for the person's servers and may start a bot to check a config.
+    '/api/servers/**': {
+      headers: { 'cache-control': 'no-store' },
+      security: {
+        rateLimiter: {
+          tokensPerInterval: 60,
+          interval: 600_000,
+          ipHeader: process.env.NITRO_PRESET?.startsWith('cloudflare') ? 'cf-connecting-ip' : undefined,
+        },
+      },
+    },
   },
 })

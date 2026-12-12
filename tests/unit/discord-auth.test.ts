@@ -47,9 +47,9 @@ describe('which servers a person may manage', () => {
       { id: '5', name: 'Broken', permissions: 'not a number' },
     ]
     expect(manageableGuilds(guilds)).toEqual([
-      { id: '1', name: 'Owned', isOwner: true },
-      { id: '2', name: 'Manage', isOwner: false },
-      { id: '3', name: 'Admin', isOwner: false },
+      { id: '1', name: 'Owned', isOwner: true, isAdmin: true },
+      { id: '2', name: 'Manage', isOwner: false, isAdmin: false },
+      { id: '3', name: 'Admin', isOwner: false, isAdmin: true },
     ])
   })
 })

@@ -15,6 +15,13 @@
       "when": 1797103102299,
       "tag": "0001_control_plane",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797116368455,
+      "tag": "0002_config_bundles",
+      "breakpoints": true
     }
   ]
 }
