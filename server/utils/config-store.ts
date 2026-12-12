@@ -183,3 +183,8 @@ export async function recordHealth(db: BatchDatabase, guild: string, report: Hea
   await db.insert(serverHealth).values({ serverId: guild, ...row })
     .onConflictDoUpdate({ target: serverHealth.serverId, set: row })
 }
+
+// The member count the runtime reads from Discord, for the daily plan-limit check.
+export async function recordMemberCount(db: BatchDatabase, guild: string, members: number, at: Date): Promise<void> {
+  await db.update(servers).set({ approximateMemberCount: members, memberCountReadAt: at }).where(eq(servers.id, guild))
+}

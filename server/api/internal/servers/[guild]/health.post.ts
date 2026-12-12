@@ -15,8 +15,11 @@ export default defineEventHandler(async (event) => {
   const lastBatchAt = time(input?.lastBatchAt)
   const lastReviewAt = time(input?.lastReviewAt)
   const configVersion = input?.configVersion ?? null
+  // Discord's approximate member count, for the daily plan-limit check.
+  const memberCount = input?.memberCount ?? null
   if (typeof input?.gateway !== 'boolean' || !measuredAt || lastBatchAt === undefined || lastReviewAt === undefined
-    || (configVersion !== null && !Number.isInteger(configVersion))) {
+    || (configVersion !== null && !Number.isInteger(configVersion))
+    || (memberCount !== null && !(Number.isInteger(memberCount) && (memberCount as number) >= 0))) {
     throw createError({ statusCode: 400, statusMessage: 'Bad report' })
   }
   if (!await serverExists(db, guild)) throw createError({ statusCode: 404, statusMessage: 'Not found' })
@@ -27,6 +30,7 @@ export default defineEventHandler(async (event) => {
     configVersion: configVersion as number | null,
     measuredAt,
   }, new Date())
+  if (memberCount !== null) await recordMemberCount(db, guild, memberCount as number, measuredAt)
   const live = await liveConfig(db, guild)
   if (configVersion !== null && live && live.version !== configVersion) {
     console.warn(`config: ${guild} runs version ${String(configVersion)} but version ${live.version} is live`)
