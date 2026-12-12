@@ -26,6 +26,6 @@ export default defineTask({
       }
     }
     // Counts only.
-    return { result: { plansOpened: opened.length, moved: outcome.moved.length, removed, notRemoved } }
+    return { result: { plansOpened: opened.length, moved: outcome.moved.length, failed: outcome.failed, removed, notRemoved } }
   },
 })

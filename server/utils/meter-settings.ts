@@ -2,7 +2,7 @@
 // volumes are measured.
 import type { MeterSettings } from './meter'
 import type { PlanSettings } from './plans'
-import { DRAFT_PLANS } from './plans'
+import { DRAFT_PLANS, parsePlanSettings } from './plans'
 
 export function meterSettings(): MeterSettings {
   const config = useRuntimeConfig().metering as { leaseUnits?: unknown, paygPencePer100k?: unknown } | undefined
@@ -20,5 +20,8 @@ function positive(value: unknown, fallback: number): number {
 // The plans on sale, from NUXT_METERING_PLANS (a JSON array of PlanSettings), or the drafts.
 export function planSettings(): readonly PlanSettings[] {
   const configured = (useRuntimeConfig().metering as { plans?: unknown } | undefined)?.plans
-  return Array.isArray(configured) && configured.length > 0 ? configured as PlanSettings[] : DRAFT_PLANS
+  if (!Array.isArray(configured) || configured.length === 0) return DRAFT_PLANS
+  const parsed = parsePlanSettings(configured)
+  if (!parsed) console.warn('metering: NUXT_METERING_PLANS is malformed; using the draft plans')
+  return parsed ?? DRAFT_PLANS
 }

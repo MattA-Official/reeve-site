@@ -8,7 +8,7 @@ import { entitlements, lifecycleEvents, plans, servers, subscriptions, usagePeri
 import type { ServerState } from '../../server/db/schema/control'
 import type { BatchDatabase } from '../../server/utils/config-store'
 import { applySubscription, canMove, dailyCheck, LifecycleError, markDeleted, moveServer, stateForSubscription } from '../../server/utils/lifecycle'
-import { DRAFT_PLANS, syncPlans } from '../../server/utils/plans'
+import { DRAFT_PLANS, parsePlanSettings, syncPlans } from '../../server/utils/plans'
 
 const migrationsDir = resolve(__dirname, '../../server/db/migrations/sqlite')
 const now = new Date('2027-01-04T12:00:00Z')
@@ -62,7 +62,35 @@ describe('plans from config', () => {
   })
 })
 
+describe('plans from config', () => {
+  it('close a plan no longer in the settings', async () => {
+    await syncPlans(db, DRAFT_PLANS.filter(plan => plan.key !== 'large'), later(1))
+    expect((await db.select().from(plans).where(eq(plans.key, 'large')))[0]?.activeTo).toEqual(later(1))
+  })
+
+  it('refuse malformed settings rather than sell an unlimited plan', () => {
+    expect(parsePlanSettings(DRAFT_PLANS)).not.toBeNull()
+    const { memberLimit: _, ...missing } = DRAFT_PLANS[0]!
+    expect(parsePlanSettings([missing])).toBeNull()
+    expect(parsePlanSettings([{ ...DRAFT_PLANS[0], unitRates: { gate: 1 } }])).toBeNull()
+    expect(parsePlanSettings('[]')).toBeNull()
+  })
+})
+
 describe('moves', () => {
+  it('record one event when the same move is made twice in the same second', async () => {
+    expect(await moveServer(db, guild, 'onboarding', 'trial', 'first', { type: 'stripe' }, now)).toBe(true)
+    expect(await moveServer(db, guild, 'onboarding', 'trial', 'again', { type: 'stripe' }, now)).toBe(false)
+    expect(await db.select().from(lifecycleEvents)).toHaveLength(1)
+  })
+
+  it('record nothing for a move that lost a race in the same second', async () => {
+    await moveServer(db, guild, 'onboarding', 'active', 'paid', { type: 'stripe' }, now)
+    await moveServer(db, guild, 'active', 'cancelled', 'owner cancelled', { type: 'stripe' }, now)
+    expect(await moveServer(db, guild, 'grace', 'cancelled', 'stale', { type: 'stripe' }, now)).toBe(false)
+    expect((await db.select().from(lifecycleEvents)).map(event => event.reason)).toEqual(['paid', 'owner cancelled'])
+  })
+
   it('follow the lifecycle and are recorded', async () => {
     expect(await moveServer(db, guild, 'onboarding', 'trial', 'payment details taken', { type: 'stripe' }, now)).toBe(true)
     const [event] = await db.select().from(lifecycleEvents)
@@ -115,7 +143,7 @@ describe('the daily check', () => {
   async function activeWith(members: number) {
     await subscribe('active')
     await applySubscription(db, guild, meter, now)
-    await db.update(servers).set({ approximateMemberCount: members })
+    await db.update(servers).set({ approximateMemberCount: members, memberCountReadAt: now })
   }
 
   it('gives a server over its plan limit 30 days\' grace with the next plan\'s allowance', async () => {
@@ -135,14 +163,39 @@ describe('the daily check', () => {
   it('makes it active again once back under the limit', async () => {
     await activeWith(6_000)
     await dailyCheck(db, meter, now)
-    await db.update(servers).set({ approximateMemberCount: 4_000 })
+    await db.update(servers).set({ approximateMemberCount: 4_000, memberCountReadAt: later(1) })
     expect((await dailyCheck(db, meter, later(1))).moved).toEqual([{ guild, from: 'grace', to: 'active' }])
+  })
+
+  it('ends grace from when it began, even without the entitlement\'s date', async () => {
+    await activeWith(6_000)
+    await dailyCheck(db, meter, now)
+    await db.update(entitlements).set({ source: 'operator', graceEndsAt: null })
+    await db.update(servers).set({ memberCountReadAt: later(30) })
+    expect((await dailyCheck(db, meter, later(30))).moved).toEqual([{ guild, from: 'grace', to: 'limited' }])
+  })
+
+  it('returns a server to limited, not fresh grace, after a failed payment is paid', async () => {
+    await activeWith(6_000)
+    await dailyCheck(db, meter, now)
+    await dailyCheck(db, meter, later(30))
+    await setStatus('past_due')
+    expect(await applySubscription(db, guild, meter, later(31))).toBe('past_due')
+    await setStatus('active')
+    expect(await applySubscription(db, guild, meter, later(32))).toBe('limited')
+    await db.update(servers).set({ memberCountReadAt: later(33) })
+    expect((await dailyCheck(db, meter, later(33))).moved).toEqual([])
+  })
+
+  it('ignores a member count more than a week old', async () => {
+    await activeWith(6_000)
+    expect((await dailyCheck(db, meter, later(8))).moved).toEqual([])
   })
 
   it('never puts the largest plan in grace', async () => {
     await subscribe('active', {}, 'large')
     await applySubscription(db, guild, meter, now)
-    await db.update(servers).set({ approximateMemberCount: 500_000 })
+    await db.update(servers).set({ approximateMemberCount: 500_000, memberCountReadAt: now })
     expect((await dailyCheck(db, meter, now)).moved).toEqual([])
   })
 

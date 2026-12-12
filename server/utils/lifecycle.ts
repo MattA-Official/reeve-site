@@ -23,7 +23,8 @@ const MOVES: Record<ServerState, readonly ServerState[]> = {
   active: ['grace', 'past_due', 'cancelled'],
   grace: ['active', 'limited', 'past_due', 'cancelled'],
   limited: ['active', 'past_due', 'cancelled'],
-  past_due: ['active', 'cancelled'],
+  // Back to whichever state it was in before the payment failed.
+  past_due: ['active', 'grace', 'limited', 'cancelled'],
   cancelled: ['active', 'pending_deletion'],
   pending_deletion: ['active', 'trial', 'deleted'],
   deleted: [],
@@ -46,7 +47,8 @@ export async function moveServer(db: BatchDatabase, guild: string, from: ServerS
   const actorId = 'id' in actor ? actor.id : null
   const [moved] = await db.batch([
     db.update(servers).set({ state: to, updatedAt: now }).where(and(eq(servers.id, guild), eq(servers.state, from))).returning({ id: servers.id }),
-    // Recorded only if the move above happened.
+    // Recorded only if the update above changed a row: changes() reads the statement just before, in the
+    // same batch on the same connection.
     db.insert(lifecycleEvents).select(db.select({
       id: sql`NULL`.as('id'),
       serverId: servers.id,
@@ -56,7 +58,7 @@ export async function moveServer(db: BatchDatabase, guild: string, from: ServerS
       actorType: sql`${actor.type}`.as('actor_type'),
       actorId: sql`${actorId}`.as('actor_id'),
       at: sql`${Math.floor(now.getTime() / 1000)}`.as('at'),
-    }).from(servers).where(and(eq(servers.id, guild), eq(servers.state, to), eq(servers.updatedAt, now)))),
+    }).from(servers).where(and(eq(servers.id, guild), sql`changes() > 0`))),
   ])
   return moved.length > 0
 }
@@ -68,6 +70,30 @@ export async function enteredAt(db: BatchDatabase, guild: string, state: ServerS
     .orderBy(desc(lifecycleEvents.at), desc(lifecycleEvents.id))
     .limit(1)
   return row?.at ?? null
+}
+
+// When the server's current spell of grace began: its last move into grace from active. A return to grace
+// after a failed payment doesn't start a fresh 30 days.
+export async function graceStartedAt(db: BatchDatabase, guild: string): Promise<Date | null> {
+  const [row] = await db.select({ at: lifecycleEvents.at }).from(lifecycleEvents)
+    .where(and(eq(lifecycleEvents.serverId, guild), eq(lifecycleEvents.fromState, 'active'), eq(lifecycleEvents.toState, 'grace')))
+    .orderBy(desc(lifecycleEvents.at), desc(lifecycleEvents.id))
+    .limit(1)
+  return row?.at ?? null
+}
+
+export async function graceEndsAt(db: BatchDatabase, guild: string): Promise<Date | null> {
+  const start = await graceStartedAt(db, guild)
+  return start ? new Date(start.getTime() + GRACE_DAYS * DAY_MS) : null
+}
+
+// The state a server was in before it went past due.
+async function stateBeforePastDue(db: BatchDatabase, guild: string): Promise<ServerState | null> {
+  const [row] = await db.select({ from: lifecycleEvents.fromState }).from(lifecycleEvents)
+    .where(and(eq(lifecycleEvents.serverId, guild), eq(lifecycleEvents.toState, 'past_due')))
+    .orderBy(desc(lifecycleEvents.at), desc(lifecycleEvents.id))
+    .limit(1)
+  return row?.from ?? null
 }
 
 export async function latestSubscription(db: BatchDatabase, guild: string) {
@@ -112,9 +138,9 @@ export async function refreshEntitlement(db: BatchDatabase, guild: string, meter
 
   const onSale = await plansOnSale(db)
   const { monthlyAllowance, source } = allowanceFor(server.state, current.plan, nextPlanUp(onSale, current.plan))
-  const graceEndsAt = server.state === 'grace' ? (existing?.graceEndsAt ?? new Date(now.getTime() + GRACE_DAYS * DAY_MS)) : null
+  const graceEnd = server.state === 'grace' ? await graceEndsAt(db, guild) : null
   const limitedFrom = server.state === 'limited' ? (existing?.limitedFrom ?? now) : null
-  const row = { monthlyAllowance, source, graceEndsAt, limitedFrom, updatedAt: now }
+  const row = { monthlyAllowance, source, graceEndsAt: graceEnd, limitedFrom, updatedAt: now }
   await db.insert(entitlements).values({ serverId: guild, ...row })
     .onConflictDoUpdate({ target: entitlements.serverId, set: row })
   await syncPeriod(db, guild, await currentPeriod(db, guild, now), { monthlyAllowance, paygBudgetPence: existing?.paygBudgetPence ?? null }, meter)
@@ -126,7 +152,11 @@ export async function applySubscription(db: BatchDatabase, guild: string, meter:
   const [server] = await db.select({ state: servers.state }).from(servers).where(eq(servers.id, guild))
   const current = await latestSubscription(db, guild)
   if (!server || !current) return null
-  const to = stateForSubscription(current.subscription.status, current.subscription.cancelAtPeriodEnd, server.state)
+  let to = stateForSubscription(current.subscription.status, current.subscription.cancelAtPeriodEnd, server.state)
+  if (server.state === 'past_due' && to === 'active') {
+    const before = await stateBeforePastDue(db, guild)
+    if (before === 'grace' || before === 'limited') to = before
+  }
   let moved: ServerState | null = null
   if (to && to !== server.state && canMove(server.state, to)) {
     if (await moveServer(db, guild, server.state, to, `subscription ${current.subscription.status}`, { type: 'stripe' }, now)) moved = to
@@ -139,46 +169,75 @@ export interface DailyOutcome {
   moved: { guild: string, from: ServerState, to: ServerState }[]
   // Servers past their 30 days that the runtime should now remove.
   toRemove: string[]
+  // Servers whose check threw; tried again the next day.
+  failed: number
 }
 
+// A member count older than this is not trusted for a plan-limit decision.
+export const MEMBER_COUNT_MAX_AGE_DAYS = 7
+
 // The daily check: plan limits from the member count, grace running out, paid periods ending, and the
-// 30 days before deletion.
+// 30 days before deletion. One server failing doesn't stop the rest.
 export async function dailyCheck(db: BatchDatabase, meter: MeterSettings, now: Date): Promise<DailyOutcome> {
-  const outcome: DailyOutcome = { moved: [], toRemove: [] }
+  const outcome: DailyOutcome = { moved: [], toRemove: [], failed: 0 }
   const onSale = await plansOnSale(db)
-  const rows = await db.select({ id: servers.id, state: servers.state, members: servers.approximateMemberCount }).from(servers)
+  const rows = await db.select({ id: servers.id, state: servers.state, members: servers.approximateMemberCount, readAt: servers.memberCountReadAt }).from(servers)
 
   for (const server of rows) {
-    const move = async (to: ServerState, reason: string) => {
-      if (await moveServer(db, server.id, server.state, to, reason, { type: 'system' }, now)) {
-        outcome.moved.push({ guild: server.id, from: server.state, to })
-        await refreshEntitlement(db, server.id, meter, now)
-      }
+    try {
+      await checkServer(db, server, onSale, meter, now, outcome)
     }
-
-    if (server.state === 'active' || server.state === 'grace' || server.state === 'limited') {
-      const current = await latestSubscription(db, server.id)
-      if (!current || server.members === null) continue
-      const over = server.members > current.plan.memberLimit && nextPlanUp(onSale, current.plan) !== null
-      const [entitlement] = await db.select({ graceEndsAt: entitlements.graceEndsAt }).from(entitlements).where(eq(entitlements.serverId, server.id))
-      if (server.state === 'active' && over) await move('grace', `member count ${server.members} over the plan limit`)
-      else if (server.state !== 'active' && !over) await move('active', `member count ${server.members} within the plan limit`)
-      else if (server.state === 'grace' && entitlement?.graceEndsAt && entitlement.graceEndsAt <= now) await move('limited', `${GRACE_DAYS} days of grace ended`)
-    }
-    else if (server.state === 'cancelled') {
-      const current = await latestSubscription(db, server.id)
-      const end = current?.subscription.currentPeriodEnd
-      if (!end || end <= now) await move('pending_deletion', 'paid period ended')
-    }
-    else if (server.state === 'pending_deletion') {
-      const since = await enteredAt(db, server.id, 'pending_deletion')
-      if (since && now.getTime() - since.getTime() >= DELETION_DAYS * DAY_MS) outcome.toRemove.push(server.id)
+    catch {
+      outcome.failed++
     }
   }
   return outcome
 }
 
+async function checkServer(
+  db: BatchDatabase,
+  server: { id: string, state: ServerState, members: number | null, readAt: Date | null },
+  onSale: PlanRow[],
+  meter: MeterSettings,
+  now: Date,
+  outcome: DailyOutcome,
+): Promise<void> {
+  const move = async (to: ServerState, reason: string) => {
+    if (await moveServer(db, server.id, server.state, to, reason, { type: 'system' }, now)) {
+      outcome.moved.push({ guild: server.id, from: server.state, to })
+      await refreshEntitlement(db, server.id, meter, now)
+    }
+  }
+
+  if (server.state === 'active' || server.state === 'grace' || server.state === 'limited') {
+    const current = await latestSubscription(db, server.id)
+    if (!current) return
+    if (server.state === 'grace') {
+      const end = await graceEndsAt(db, server.id)
+      if (end && end <= now) return move('limited', `${GRACE_DAYS} days of grace ended`)
+    }
+    const fresh = server.members !== null && server.readAt !== null
+      && now.getTime() - server.readAt.getTime() <= MEMBER_COUNT_MAX_AGE_DAYS * DAY_MS
+    if (!fresh) return
+    const over = server.members! > current.plan.memberLimit && nextPlanUp(onSale, current.plan) !== null
+    if (server.state === 'active' && over) await move('grace', `member count ${server.members} over the plan limit`)
+    else if (server.state !== 'active' && !over) await move('active', `member count ${server.members} within the plan limit`)
+  }
+  else if (server.state === 'cancelled') {
+    const current = await latestSubscription(db, server.id)
+    const end = current?.subscription.currentPeriodEnd
+    if (!end || end <= now) await move('pending_deletion', 'paid period ended')
+  }
+  else if (server.state === 'pending_deletion') {
+    const since = await enteredAt(db, server.id, 'pending_deletion')
+    if (since && now.getTime() - since.getTime() >= DELETION_DAYS * DAY_MS) outcome.toRemove.push(server.id)
+  }
+}
+
 // Records the deletion once the runtime has destroyed the server's database, key and config.
+// Any entitlement goes with it, an operator's included.
 export async function markDeleted(db: BatchDatabase, guild: string, now: Date): Promise<boolean> {
-  return moveServer(db, guild, 'pending_deletion', 'deleted', `${DELETION_DAYS} days after the paid period ended`, { type: 'system' }, now)
+  const moved = await moveServer(db, guild, 'pending_deletion', 'deleted', `${DELETION_DAYS} days after the paid period ended`, { type: 'system' }, now)
+  if (moved) await db.delete(entitlements).where(eq(entitlements.serverId, guild))
+  return moved
 }

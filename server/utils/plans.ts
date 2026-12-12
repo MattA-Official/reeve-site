@@ -2,8 +2,7 @@
 // model"), so they live in runtime config, not code: syncPlans writes them to the plans table, closing a
 // plan whose figures changed and opening its replacement, so past subscriptions keep the plan they had.
 import { and, asc, eq, isNull } from 'drizzle-orm'
-import type { USAGE_METHODS } from '../db/schema/control'
-import { plans } from '../db/schema/control'
+import { plans, USAGE_METHODS } from '../db/schema/control'
 import type { BatchDatabase } from './config-store'
 
 export interface PlanSettings {
@@ -40,9 +39,34 @@ function same(row: PlanRow, plan: PlanSettings): boolean {
     && (row.stripePriceId ?? null) === (plan.stripePriceId ?? null)
 }
 
-// Returns the keys of plans opened.
+// Checks plans read from config. Null if any is malformed, so the caller can fall back to the drafts
+// rather than sell a plan with a missing limit as unlimited.
+export function parsePlanSettings(value: unknown): PlanSettings[] | null {
+  if (!Array.isArray(value) || value.length === 0) return null
+  const count = (n: unknown) => Number.isInteger(n) && (n as number) >= 0
+  const keys = new Set<string>()
+  for (const plan of value as Record<string, unknown>[]) {
+    const rates = plan?.unitRates as Record<string, unknown> | undefined
+    const valid = typeof plan?.key === 'string' && plan.key.length > 0 && !keys.has(plan.key)
+      && (plan.memberLimit === null || (count(plan.memberLimit) && (plan.memberLimit as number) > 0))
+      && count(plan.monthlyUnits) && count(plan.triageLimit) && count(plan.monthlyPricePence)
+      && typeof plan.supportLevel === 'string'
+      && (plan.stripePriceId === undefined || plan.stripePriceId === null || typeof plan.stripePriceId === 'string')
+      && typeof rates === 'object' && rates !== null && Object.keys(rates).length === USAGE_METHODS.length
+      && USAGE_METHODS.every(method => count(rates[method]))
+    if (!valid) return null
+    keys.add(plan.key as string)
+  }
+  return value as PlanSettings[]
+}
+
+// Returns the keys of plans opened. A plan no longer in the settings is closed; its subscriptions keep it.
 export async function syncPlans(db: BatchDatabase, settings: readonly PlanSettings[], now: Date): Promise<string[]> {
   const opened: string[] = []
+  const wanted = new Set(settings.map(plan => plan.key))
+  for (const row of await plansOnSale(db)) {
+    if (!wanted.has(row.key)) await db.update(plans).set({ activeTo: now }).where(eq(plans.id, row.id))
+  }
   for (const plan of settings) {
     const [current] = await db.select().from(plans).where(and(eq(plans.key, plan.key), isNull(plans.activeTo)))
     if (current && same(current, plan)) continue
