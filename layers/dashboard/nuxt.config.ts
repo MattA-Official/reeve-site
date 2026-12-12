@@ -1,0 +1,39 @@
+// The owner dashboard for hosted Reeve (Warden's hosted build plan, parts C2 and D). Nuxt registers every
+// folder in layers/ by itself, so this layer needs no `extends` in the root config.
+//
+// Everything here is off unless NUXT_DASHBOARD_ENABLED is true. Production stays off until the dashboard's
+// pages, its privacy notice and the domain exist; staging turns it on.
+export default defineNuxtConfig({
+  runtimeConfig: {
+    dashboard: {
+      enabled: false,
+      // Discord user IDs allowed to sign in, comma-separated (NUXT_DASHBOARD_ALLOWED_USERS). Until the
+      // dashboard's privacy notice and retention exist, nobody else is let in or recorded.
+      allowedUsers: '',
+    },
+    // A Discord application's OAuth2 client. Set with NUXT_DISCORD_CLIENT_ID, NUXT_DISCORD_CLIENT_SECRET and
+    // NUXT_DISCORD_REDIRECT_URI. The redirect is the full URL of /api/auth/callback on this deploy, and must
+    // be listed under the application's OAuth2 redirects. The secret is a Worker secret, never a variable.
+    discord: {
+      clientId: '',
+      clientSecret: '',
+      redirectUri: '',
+    },
+  },
+
+  routeRules: {
+    // Sign-in answers change with the session, so no cache may keep them.
+    // Each callback calls Discord, so sign-in is rate limited by IP like the beta form. Cloudflare's own
+    // header is used on Workers, because X-Forwarded-For can be forged.
+    '/api/auth/**': {
+      headers: { 'cache-control': 'no-store' },
+      security: {
+        rateLimiter: {
+          tokensPerInterval: 20,
+          interval: 600_000,
+          ipHeader: process.env.NITRO_PRESET?.startsWith('cloudflare') ? 'cf-connecting-ip' : undefined,
+        },
+      },
+    },
+  },
+})

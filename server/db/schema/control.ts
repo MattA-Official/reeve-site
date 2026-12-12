@@ -1,0 +1,249 @@
+// The control plane for hosted Reeve: who the customers are, what they pay for, what they used and their
+// configuration. The tables follow the hosted plan's section 5 (Warden, docs/project/hosted-plan.md).
+//
+// Moderation data never comes here. Cases, reports, tickets, appeals, messages and evidence stay in each
+// server's own database, owned by the bot. Nothing in these tables names a member of a community: the
+// only people recorded are those who sign in to manage a server, and the operators.
+//
+// Discord IDs are snowflakes, kept as text so they never lose precision in JavaScript. Times are Unix
+// seconds (Drizzle's `timestamp` mode). Money is in pence.
+import { sql } from 'drizzle-orm'
+import { check, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+
+// Where a server is in its life with Reeve. `onboarding` means the bot is in the server, or the owner has
+// started signing up, but there is no trial or subscription yet. The rest follow the plan's state diagram.
+export const SERVER_STATES = [
+  'onboarding',
+  'trial',
+  'active',
+  'grace',
+  'limited',
+  'past_due',
+  'cancelled',
+  'pending_deletion',
+  'deleted',
+] as const
+export type ServerState = typeof SERVER_STATES[number]
+
+// The ways a screened message is counted, as in the allowance model.
+export const USAGE_METHODS = ['gate', 'full', 'edit'] as const
+// Where counted units were paid from, in the order they are spent.
+export const USAGE_SOURCES = ['allowance', 'pack', 'payg'] as const
+
+// One row per person who signs in with Discord to manage a server. Not a member record.
+export const accounts = sqliteTable('accounts', {
+  // The Discord user ID.
+  id: text('id').primaryKey(),
+  // Written by the Stripe webhook (build plan B3) from the checkout, never asked of Discord: sign-in has no
+  // email scope. Empty until the person pays.
+  email: text('email'),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+  lastSeenAt: integer('last_seen_at', { mode: 'timestamp' }).notNull(),
+})
+
+// The tenant: one row per Discord server Reeve is in or has been signed up for.
+export const servers = sqliteTable('servers', {
+  // The Discord guild ID.
+  id: text('id').primaryKey(),
+  // Cached from Discord for the dashboard; Discord is the source.
+  name: text('name').notNull(),
+  approximateMemberCount: integer('approximate_member_count'),
+  memberCountReadAt: integer('member_count_read_at', { mode: 'timestamp' }),
+  state: text('state', { enum: SERVER_STATES }).notNull(),
+  // Who signed the server up and pays for it.
+  // Emptied if the account is erased; the server and its billing history stay.
+  ownerAccountId: text('owner_account_id').references(() => accounts.id, { onDelete: 'set null' }),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
+}, table => [
+  index('servers_state').on(table.state),
+  index('servers_owner').on(table.ownerAccountId),
+])
+
+// Who may manage which server: the owner, or anyone with Manage Server. A cache of Discord's answer,
+// refreshed at each sign-in and checked again with Discord before anything sensitive.
+export const serverManagers = sqliteTable('server_managers', {
+  serverId: text('server_id').notNull().references(() => servers.id, { onDelete: 'cascade' }),
+  accountId: text('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  isOwner: integer('is_owner', { mode: 'boolean' }).notNull(),
+  checkedAt: integer('checked_at', { mode: 'timestamp' }).notNull(),
+}, table => [
+  primaryKey({ columns: [table.serverId, table.accountId] }),
+  index('server_managers_account').on(table.accountId),
+])
+
+// Plans are versioned: a change of price or rate is a new row, so history keeps the terms it ran under.
+export const plans = sqliteTable('plans', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  // small, medium or large.
+  key: text('key').notNull(),
+  memberLimit: integer('member_limit').notNull(),
+  monthlyUnits: integer('monthly_units').notNull(),
+  // Report triages a month under fair use.
+  triageLimit: integer('triage_limit').notNull(),
+  // Units counted for each screened message, by method: { "gate": 1, "full": 6, "edit": 1 }.
+  unitRates: text('unit_rates', { mode: 'json' }).$type<Record<typeof USAGE_METHODS[number], number>>().notNull(),
+  supportLevel: text('support_level').notNull(),
+  monthlyPricePence: integer('monthly_price_pence').notNull(),
+  stripePriceId: text('stripe_price_id'),
+  activeFrom: integer('active_from', { mode: 'timestamp' }).notNull(),
+  // Empty while the plan is on sale.
+  activeTo: integer('active_to', { mode: 'timestamp' }),
+}, table => [
+  uniqueIndex('plans_key_active_from').on(table.key, table.activeFrom),
+])
+
+// Stripe's view of a server's subscription. Written only by the Stripe webhook handler.
+export const subscriptions = sqliteTable('subscriptions', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  serverId: text('server_id').notNull().references(() => servers.id),
+  planId: integer('plan_id').notNull().references(() => plans.id),
+  stripeCustomerId: text('stripe_customer_id').notNull(),
+  stripeSubscriptionId: text('stripe_subscription_id').notNull(),
+  // Stripe's own status string (trialing, active, past_due, canceled and so on).
+  status: text('status').notNull(),
+  trialEndsAt: integer('trial_ends_at', { mode: 'timestamp' }),
+  currentPeriodStart: integer('current_period_start', { mode: 'timestamp' }),
+  currentPeriodEnd: integer('current_period_end', { mode: 'timestamp' }),
+  cancelAtPeriodEnd: integer('cancel_at_period_end', { mode: 'boolean' }).notNull().default(false),
+  updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
+}, table => [
+  uniqueIndex('subscriptions_stripe_id').on(table.stripeSubscriptionId),
+  index('subscriptions_server').on(table.serverId),
+])
+
+// What the bot obeys for a server, derived from its subscription, grace, packs and operator grants.
+export const entitlements = sqliteTable('entitlements', {
+  serverId: text('server_id').primaryKey().references(() => servers.id),
+  monthlyAllowance: integer('monthly_allowance').notNull(),
+  graceEndsAt: integer('grace_ends_at', { mode: 'timestamp' }),
+  limitedFrom: integer('limited_from', { mode: 'timestamp' }),
+  // Pay as you go: empty when it is off, otherwise the most the owner will spend in a month.
+  paygBudgetPence: integer('payg_budget_pence'),
+  bringYourOwnKeys: integer('bring_your_own_keys', { mode: 'boolean' }).notNull().default(false),
+  source: text('source', { enum: ['plan', 'grace', 'operator'] }).notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
+}, table => [
+  check('entitlements_allowance_not_negative', sql`${table.monthlyAllowance} >= 0`),
+])
+
+// Top-ups. Spent oldest first, after the monthly allowance and before pay as you go.
+export const messagePacks = sqliteTable('message_packs', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  serverId: text('server_id').notNull().references(() => servers.id),
+  unitsBought: integer('units_bought').notNull(),
+  unitsLeft: integer('units_left').notNull(),
+  boughtAt: integer('bought_at', { mode: 'timestamp' }).notNull(),
+  expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
+  // Empty for packs an operator grants.
+  stripePaymentId: text('stripe_payment_id'),
+}, table => [
+  index('message_packs_server').on(table.serverId, table.boughtAt),
+  uniqueIndex('message_packs_stripe_payment').on(table.stripePaymentId),
+  check('message_packs_units_left', sql`${table.unitsLeft} >= 0 AND ${table.unitsLeft} <= ${table.unitsBought}`),
+])
+
+// Counts only, never content. One row per server, hour and source of payment.
+export const usageHourly = sqliteTable('usage_hourly', {
+  serverId: text('server_id').notNull().references(() => servers.id),
+  // The start of the hour.
+  hour: integer('hour', { mode: 'timestamp' }).notNull(),
+  source: text('source', { enum: USAGE_SOURCES }).notNull(),
+  gateUnits: integer('gate_units').notNull().default(0),
+  fullUnits: integer('full_units').notNull().default(0),
+  editUnits: integer('edit_units').notNull().default(0),
+  triageCount: integer('triage_count').notNull().default(0),
+}, table => [
+  primaryKey({ columns: [table.serverId, table.hour, table.source] }),
+])
+
+// Units handed to a server's bot in advance, so it can count locally without a call per batch.
+// Unspent units come back when the next lease is issued.
+export const usageLeases = sqliteTable('usage_leases', {
+  // A random ID the bot quotes when it settles the lease.
+  id: text('id').primaryKey(),
+  serverId: text('server_id').notNull().references(() => servers.id),
+  unitsIssued: integer('units_issued').notNull(),
+  // Empty until the lease is settled.
+  unitsReturned: integer('units_returned'),
+  issuedAt: integer('issued_at', { mode: 'timestamp' }).notNull(),
+  settledAt: integer('settled_at', { mode: 'timestamp' }),
+}, table => [
+  index('usage_leases_server').on(table.serverId, table.issuedAt),
+  check('usage_leases_returned', sql`${table.unitsReturned} IS NULL OR (${table.unitsReturned} >= 0 AND ${table.unitsReturned} <= ${table.unitsIssued})`),
+])
+
+// Each saved reeve.toml. In hosted mode this is where the bot's configuration comes from. The text may
+// name roles and channels, never members.
+export const configVersions = sqliteTable('config_versions', {
+  serverId: text('server_id').notNull().references(() => servers.id),
+  version: integer('version').notNull(),
+  toml: text('toml').notNull(),
+  // SHA-256 of the text, hex.
+  hash: text('hash').notNull(),
+  // Saved on the website, or with /config set in Discord.
+  savedFrom: text('saved_from', { enum: ['website', 'discord'] }).notNull(),
+  // The Discord user ID of whoever saved it.
+  savedBy: text('saved_by').notNull(),
+  savedAt: integer('saved_at', { mode: 'timestamp' }).notNull(),
+  validation: text('validation', { enum: ['unchecked', 'valid', 'invalid'] }).notNull(),
+  // The bot's errors in words, as JSON, when the check failed.
+  validationErrors: text('validation_errors', { mode: 'json' }).$type<string[]>(),
+  live: integer('live', { mode: 'boolean' }).notNull().default(false),
+}, table => [
+  primaryKey({ columns: [table.serverId, table.version] }),
+  // At most one live version per server.
+  uniqueIndex('config_versions_one_live').on(table.serverId).where(sql`${table.live} = 1`),
+])
+
+// Every change of a server's lifecycle state, and why.
+export const lifecycleEvents = sqliteTable('lifecycle_events', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  serverId: text('server_id').notNull().references(() => servers.id),
+  fromState: text('from_state', { enum: SERVER_STATES }),
+  toState: text('to_state', { enum: SERVER_STATES }).notNull(),
+  reason: text('reason').notNull(),
+  actorType: text('actor_type', { enum: ['owner', 'operator', 'stripe', 'system'] }).notNull(),
+  // The Discord user ID for an owner or operator; empty for Stripe and the system.
+  actorId: text('actor_id'),
+  at: integer('at', { mode: 'timestamp' }).notNull(),
+}, table => [
+  index('lifecycle_events_server').on(table.serverId, table.at),
+])
+
+// Exports a manager asked for. The download link lasts 7 days.
+export const exports = sqliteTable('exports', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  serverId: text('server_id').notNull().references(() => servers.id),
+  // Emptied if the account is erased.
+  requestedBy: text('requested_by').references(() => accounts.id, { onDelete: 'set null' }),
+  state: text('state', { enum: ['queued', 'running', 'ready', 'failed', 'expired'] }).notNull(),
+  objectKey: text('object_key'),
+  requestedAt: integer('requested_at', { mode: 'timestamp' }).notNull(),
+  expiresAt: integer('expires_at', { mode: 'timestamp' }),
+}, table => [
+  index('exports_server').on(table.serverId, table.requestedAt),
+])
+
+// Every operator action, including looking at a server.
+export const adminAudit = sqliteTable('admin_audit', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  // The operator's Discord user ID.
+  operatorId: text('operator_id').notNull(),
+  action: text('action').notNull(),
+  serverId: text('server_id').references(() => servers.id),
+  reason: text('reason').notNull(),
+  at: integer('at', { mode: 'timestamp' }).notNull(),
+}, table => [
+  index('admin_audit_at').on(table.at),
+  index('admin_audit_server').on(table.serverId, table.at),
+])
+
+// Stripe events already handled, so a redelivery changes nothing.
+export const webhookEvents = sqliteTable('webhook_events', {
+  // Stripe's event ID.
+  id: text('id').primaryKey(),
+  type: text('type').notNull(),
+  receivedAt: integer('received_at', { mode: 'timestamp' }).notNull(),
+  processedAt: integer('processed_at', { mode: 'timestamp' }),
+})

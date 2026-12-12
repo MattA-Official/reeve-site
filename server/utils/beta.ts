@@ -1,4 +1,6 @@
 // Validation and retention rules for beta sign-up requests, kept apart from the route so they can be tested.
+import { isCrossSite } from './same-origin'
+
 export const ROLES = ['owner', 'admin', 'moderator'] as const
 export const SIZES = ['small', 'medium', 'large'] as const
 
@@ -42,19 +44,10 @@ export function retentionCutoffs(now: Date) {
 }
 
 // Turns away requests another site could send on a visitor's behalf. A plain HTML form can't send JSON,
-// and a cross-site script sending JSON triggers a CORS preflight that fails. Browsers also say where a
-// request came from: anything they mark as cross-site is refused. Clients that aren't browsers send
-// neither header and are left to validation and the rate limit.
+// and a cross-site script sending JSON triggers a CORS preflight that fails. The cross-site check itself
+// is shared with every other route that changes data (server/utils/same-origin.ts).
 export function requestProblem(headers: { contentType?: string, fetchSite?: string, origin?: string, host?: string }): 415 | 403 | null {
   if (!headers.contentType?.toLowerCase().startsWith('application/json')) return 415
-  if (headers.fetchSite && headers.fetchSite !== 'same-origin') return 403
-  if (headers.origin && headers.host) {
-    try {
-      if (new URL(headers.origin).host !== headers.host) return 403
-    }
-    catch {
-      return 403
-    }
-  }
+  if (isCrossSite(headers)) return 403
   return null
 }

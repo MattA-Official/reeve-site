@@ -2,7 +2,7 @@
 
 The marketing and documentation site for Reeve, moderation for a single Discord community.
 
-Built with Nuxt 4.6.4 and Bun in the Citation design (the bento citation layout). Every page is prerendered; only the beta sign-up API (`/api/beta`) runs on the server, with NuxtHub and Cloudflare D1.
+Built with Nuxt 4.6.4 and Bun in the Citation design (the bento citation layout). Every page is prerendered; only the `/api` routes (the beta sign-up and, on staging, Discord sign-in for the dashboard) run on the server, with NuxtHub and Cloudflare D1.
 
 ## Getting started
 
@@ -27,14 +27,37 @@ Set `NUXT_PUBLIC_SITE_URL` (see `.env.example`) once the domain is chosen. Until
 
 ## Deploying
 
-The site is built to run on Cloudflare Workers with a D1 database; there is no deploy workflow yet. Locally and in CI, NuxtHub uses a SQLite file in `.data/db/` instead.
+The site runs on Cloudflare Workers with a D1 database, deployed by Workers Builds from `main`. Locally and in CI, NuxtHub uses a SQLite file in `.data/db/` instead.
 
-`/api/beta` answers 404 and stores nothing until `betaSignup` is on in `app/app.config.ts`; the checklist for turning it on is issue #10.
+| Environment | Worker | D1 database (EU jurisdiction) | Deploys |
+| --- | --- | --- | --- |
+| Staging | `reeve-site-staging` (on the account's workers.dev subdomain) | `reeve-staging` | On every push to `main` |
+| Production | `reeve-site` | `reeve-production` | By hand: start a build of `main` from the Worker's Builds tab. Automatic builds are off until launch |
 
-1. Create a D1 database and set its ID as `NUXT_HUB_D1_DATABASE_ID`.
-2. Build with `NITRO_PRESET=cloudflare_module bun run build`. The binding is called `DB`.
-3. Apply the migrations to D1 before the new code goes live; deploying does not run them. The build copies them to `.output/server/db/migrations/sqlite/` and names them in `.output/server/wrangler.json`, so `wrangler d1 migrations apply DB --remote` run from `.output/server` applies them.
-4. The `beta:purge` task runs daily at 03:00 UTC through the Cron Trigger the build declares, and deletes sign-up requests past their retention: 30 days after a place is offered or declined, and a year after the request at the latest.
+Each Worker's build sets `NUXT_HUB_D1_DATABASE_ID` and `REEVE_ENVIRONMENT` (`staging` or `production`), builds with `bun run build`, then runs:
+
+```sh
+bunx wrangler@4.173.1 d1 migrations apply DB --remote --config .output/server/wrangler.json && bunx wrangler@4.173.1 deploy
+```
+
+so migrations reach D1 before the new code goes live, and a failed migration stops the deploy. Migrations are forward-only: the old code must keep working against the new schema for the moments between the two steps. The build copies them to `.output/server/db/migrations/sqlite/`.
+
+`REEVE_ENVIRONMENT` also writes the Worker's plain variables into `wrangler.json` (see `nuxt.config.ts`), because a deploy replaces any set by hand. Secrets are set on each Worker and survive deploys:
+
+| Secret | Where | What |
+| --- | --- | --- |
+| `NUXT_APP_SECRET` | Both | Seals the sign-in cookies. Different per environment; changing it signs everyone out |
+| `NUXT_DISCORD_CLIENT_SECRET` | Staging | The Discord application's OAuth2 client secret |
+
+`/api/beta` answers 404 and stores nothing until `betaSignup` is on in `app/app.config.ts`; the checklist for turning it on is issue #10. The `beta:purge` task runs daily at 03:00 UTC through the Cron Trigger the build declares, and deletes sign-up requests past their retention: 30 days after a place is offered or declined, and a year after the request at the latest.
+
+### The dashboard and Discord sign-in
+
+The owner dashboard lives in `layers/dashboard` (a Nuxt layer, registered automatically). Its routes answer 404 unless `NUXT_DASHBOARD_ENABLED` is true, which the build sets on staging only. Sign-in also needs a Discord application: set `NUXT_DISCORD_CLIENT_ID` and `NUXT_DISCORD_REDIRECT_URI` (the full URL of `/api/auth/callback`, also listed under the application's OAuth2 redirects) as build variables on the staging Worker, and the client secret as a Worker secret.
+
+Until the dashboard has its privacy notice and retention rules, sign-in is closed to everyone but the Discord user IDs in `NUXT_DASHBOARD_ALLOWED_USERS` (a comma-separated build variable on the staging Worker). Anyone else is turned away before anything about them is stored, and their token is revoked. Signing in stores an `accounts` row (Discord user ID and two times) and `server_managers` rows: both need a retention rule and a place in the privacy notice before the list is opened up.
+
+Sign-in asks Discord for `identify` and `guilds` only. The session is a sealed, HttpOnly cookie (`reeve-session`, at most 7 days); nothing about it is stored on the server. Signing out revokes its Discord token, so a copied cookie stops working too. `/api/auth/**` is rate limited by IP. Anything sensitive asks Discord again whether the person owns or has Manage Server in the server (`requireManager`). Every `/api` request that changes data must come from this site (`server/middleware/same-origin.ts`), except `/api/stripe/` and `/api/internal/`, which check their own signatures.
 
 ### Closing a request
 
