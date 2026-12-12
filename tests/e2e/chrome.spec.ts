@@ -43,11 +43,15 @@ test('on narrow screens the masthead Menu opens over the page and Escape closes 
   await menu.getByRole('button', { name: 'Close menu' }).click()
   await expect(menu).toBeHidden()
   // Focus leaving the menu closes it, so it never covers the control that has focus.
+  // The popover reports opening with an asynchronous toggle event, and only then does focus move in, so
+  // wait for that before pressing keys: otherwise Shift+Tab moves from the Menu button, not from the menu.
   await button.click()
+  await expect(menu.getByRole('button', { name: 'Close menu' })).toBeFocused()
   await page.keyboard.press('Shift+Tab')
   await expect(menu).toBeHidden()
   await expect(button).toBeFocused()
   await button.click()
+  await expect(menu.getByRole('button', { name: 'Close menu' })).toBeFocused()
   await menu.getByRole('link', { name: 'AI moderation' }).focus()
   await page.keyboard.press('Tab')
   await expect(menu).toBeHidden()
