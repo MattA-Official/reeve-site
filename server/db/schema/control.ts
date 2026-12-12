@@ -28,7 +28,8 @@ export type ServerState = typeof SERVER_STATES[number]
 // The ways a screened message is counted, as in the allowance model.
 export const USAGE_METHODS = ['gate', 'full', 'edit'] as const
 // Where counted units were paid from, in the order they are spent.
-export const USAGE_SOURCES = ['allowance', 'pack', 'payg'] as const
+// `byok`: the server brings its own keys, so its units are counted but never limited.
+export const USAGE_SOURCES = ['allowance', 'pack', 'payg', 'byok'] as const
 
 // One row per person who signs in with Discord to manage a server. Not a member record.
 export const accounts = sqliteTable('accounts', {
@@ -158,19 +159,49 @@ export const usageHourly = sqliteTable('usage_hourly', {
 ])
 
 // Units handed to a server's bot in advance, so it can count locally without a call per batch.
-// Unspent units come back when the next lease is issued.
+// Unspent units come back when the next lease is issued; a lease never settled counts as spent.
 export const usageLeases = sqliteTable('usage_leases', {
   // A random ID the bot quotes when it settles the lease.
   id: text('id').primaryKey(),
   serverId: text('server_id').notNull().references(() => servers.id),
   unitsIssued: integer('units_issued').notNull(),
+  // Where the units came from, in the order the bot spends them. The pack part is in packSpends.
+  fromAllowance: integer('from_allowance').notNull().default(0),
+  fromPayg: integer('from_payg').notNull().default(0),
+  fromByok: integer('from_byok').notNull().default(0),
+  packSpends: text('pack_spends', { mode: 'json' }).$type<{ packId: number, units: number }[]>().notNull().default([]),
+  // The usage period the allowance and pay-as-you-go parts were spent from.
+  periodStart: integer('period_start', { mode: 'timestamp' }).notNull(),
+  // The runtime's x-reeve-request-id that asked for it, so a retry gets the same lease.
+  requestId: text('request_id').notNull(),
   // Empty until the lease is settled.
   unitsReturned: integer('units_returned'),
+  // The request ID of the call that settled it, so its refunds run once.
+  settledBy: text('settled_by'),
   issuedAt: integer('issued_at', { mode: 'timestamp' }).notNull(),
   settledAt: integer('settled_at', { mode: 'timestamp' }),
 }, table => [
   index('usage_leases_server').on(table.serverId, table.issuedAt),
+  uniqueIndex('usage_leases_request').on(table.serverId, table.requestId),
   check('usage_leases_returned', sql`${table.unitsReturned} IS NULL OR (${table.unitsReturned} >= 0 AND ${table.unitsReturned} <= ${table.unitsIssued})`),
+])
+
+// A server's balance for one usage period (its Stripe billing period, or a calendar month without one).
+// The checks make a lease that would overspend fail its whole batch, so no two leases spend the same units.
+export const usagePeriods = sqliteTable('usage_periods', {
+  serverId: text('server_id').notNull().references(() => servers.id),
+  periodStart: integer('period_start', { mode: 'timestamp' }).notNull(),
+  periodEnd: integer('period_end', { mode: 'timestamp' }).notNull(),
+  // The allowance in force, raised or lowered as the entitlement changes, never below what is used.
+  allowance: integer('allowance').notNull(),
+  allowanceUsed: integer('allowance_used').notNull().default(0),
+  // The pay-as-you-go budget in units; 0 when it is off.
+  paygLimit: integer('payg_limit').notNull().default(0),
+  paygUsed: integer('payg_used').notNull().default(0),
+}, table => [
+  primaryKey({ columns: [table.serverId, table.periodStart] }),
+  check('usage_periods_allowance', sql`${table.allowanceUsed} >= 0 AND ${table.allowanceUsed} <= ${table.allowance}`),
+  check('usage_periods_payg', sql`${table.paygUsed} >= 0 AND ${table.paygUsed} <= ${table.paygLimit}`),
 ])
 
 // Each saved reeve.toml. In hosted mode this is where the bot's configuration comes from. The text may

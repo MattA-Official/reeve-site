@@ -69,6 +69,10 @@ The control plane and hosted Reeve's runtime Worker (`hosting/reeve-runtime` in 
 
 The config service keeps each server's config bundle in `config_versions` (one live version per server). The dashboard's `/api/servers/<guild>/config` routes check with the bot, save, push and only then make a version live; a version saved with `/config set` in Discord arrives from the runtime and goes live only if it was based on the live one.
 
+### The usage meter
+
+The runtime asks `POST /api/internal/servers/<guild>/leases` for units to spend, and reports hourly totals to `…/usage` (contract section 7). Each lease is one D1 batch: settle the last lease, give back what it didn't spend, spend from the allowance, then packs, then pay as you go. Table checks stop two leases spending the same units. The lease size and the pay-as-you-go price are drafts, set by `NUXT_METERING_LEASE_UNITS` (default 10,000) and `NUXT_METERING_PAYG_PENCE_PER100K` (default 300).
+
 ### Closing a request
 
 When a place is offered or a request is declined, set `closed_at` so the 30-day clock starts. From `.output/server`, with the server name and address from the request:

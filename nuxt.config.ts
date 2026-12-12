@@ -80,6 +80,12 @@ export default defineNuxtConfig({
     // Signs the runtime's calls to /api/internal (server/utils/internal-link.ts). A Worker secret,
     // NUXT_INTERNAL_LINK_SECRET; without it every internal route answers 401.
     internalLinkSecret: '',
+    // The usage meter's draft figures (server/utils/meter-settings.ts): NUXT_METERING_LEASE_UNITS and
+    // NUXT_METERING_PAYG_PENCE_PER100K.
+    metering: {
+      leaseUnits: 10_000,
+      paygPencePer100k: 300,
+    },
     public: {
       // Where the beta form posts (server/api/beta.post.ts).
       betaEndpoint: '/api/beta',
