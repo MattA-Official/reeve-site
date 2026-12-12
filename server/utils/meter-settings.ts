@@ -17,11 +17,13 @@ function positive(value: unknown, fallback: number): number {
   return Number.isInteger(number) && number > 0 ? number : fallback
 }
 
-// The plans on sale, from NUXT_METERING_PLANS (a JSON array of PlanSettings), or the drafts.
-export function planSettings(): readonly PlanSettings[] {
+// The plans on sale, from NUXT_METERING_PLANS (a JSON array of PlanSettings), or the drafts when nothing is
+// configured. Null when it is set but malformed: then the plans in the database stay as they are, rather
+// than a typo swapping them for the drafts.
+export function planSettings(): readonly PlanSettings[] | null {
   const configured = (useRuntimeConfig().metering as { plans?: unknown } | undefined)?.plans
-  if (!Array.isArray(configured) || configured.length === 0) return DRAFT_PLANS
+  if (configured === undefined || configured === null || configured === '' || (Array.isArray(configured) && configured.length === 0)) return DRAFT_PLANS
   const parsed = parsePlanSettings(configured)
-  if (!parsed) console.warn('metering: NUXT_METERING_PLANS is malformed; using the draft plans')
-  return parsed ?? DRAFT_PLANS
+  if (!parsed) console.warn('metering: NUXT_METERING_PLANS is malformed; the plans on sale are unchanged')
+  return parsed
 }

@@ -9,7 +9,8 @@ export default defineTask({
   meta: { name: 'lifecycle:daily', description: 'Move servers between lifecycle states and refresh what they are entitled to' },
   async run({ context }) {
     const now = new Date()
-    const opened = await syncPlans(db, planSettings(), now)
+    const settings = planSettings()
+    const opened = settings ? await syncPlans(db, settings, now) : []
     const outcome = await dailyCheck(db, meterSettings(), now)
 
     let removed = 0
@@ -26,6 +27,6 @@ export default defineTask({
       }
     }
     // Counts only.
-    return { result: { plansOpened: opened.length, moved: outcome.moved.length, failed: outcome.failed, removed, notRemoved } }
+    return { result: { plansOpened: opened.length, plansSkipped: settings === null, moved: outcome.moved.length, failed: outcome.failed, removed, notRemoved } }
   },
 })
