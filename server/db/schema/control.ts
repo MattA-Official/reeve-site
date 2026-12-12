@@ -214,10 +214,12 @@ export const configVersions = sqliteTable('config_versions', {
   files: text('files', { mode: 'json' }).$type<Record<string, string>>().notNull().default({}),
   // SHA-256 of the bundle's canonical JSON (keys sorted), hex.
   hash: text('hash').notNull(),
-  // Saved on the website, or with /config set in Discord.
-  savedFrom: text('saved_from', { enum: ['website', 'discord'] }).notNull(),
-  // The Discord user ID of whoever saved it.
-  savedBy: text('saved_by').notNull(),
+  // Saved on the website, with /config set in Discord, or by a timed /config set running out (ADR 0033).
+  savedFrom: text('saved_from', { enum: ['website', 'discord', 'expiry'] }).notNull(),
+  // The Discord user ID of whoever saved it. Empty for a timed change running out.
+  savedBy: text('saved_by'),
+  // The setting a timed change restored, such as `llm.enabled`. Empty otherwise.
+  changedKey: text('changed_key'),
   savedAt: integer('saved_at', { mode: 'timestamp' }).notNull(),
   validation: text('validation', { enum: ['unchecked', 'valid', 'invalid'] }).notNull(),
   // The bot's errors in words, as JSON, when the check failed.

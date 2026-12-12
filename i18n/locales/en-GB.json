@@ -757,5 +757,14 @@
         "link": "Read the AI transparency statement"
       }
     }
+  },
+  "dashboard": {
+    "config": {
+      "versionNote": {
+        "website": "Saved on the website by {member}",
+        "discord": "Changed in Discord by {member}",
+        "expiry": "{key} went back to its earlier value (timed change ended)"
+      }
+    }
   }
 }

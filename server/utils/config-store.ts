@@ -33,6 +33,7 @@ export function configHistory(db: BatchDatabase, guild: string, limit = 20) {
     hash: configVersions.hash,
     savedFrom: configVersions.savedFrom,
     savedBy: configVersions.savedBy,
+    changedKey: configVersions.changedKey,
     savedAt: configVersions.savedAt,
     live: configVersions.live,
   }).from(configVersions).where(eq(configVersions.serverId, guild)).orderBy(desc(configVersions.version)).limit(limit)
@@ -112,7 +113,7 @@ export type DiscordSave
 export async function recordDiscordVersion(
   db: BatchDatabase,
   guild: string,
-  save: { files: ConfigFiles, savedBy: string, basedOn: number | null, requestId: string },
+  save: { files: ConfigFiles, source: 'discord' | 'expiry', savedBy: string | null, key?: string | null, basedOn: number | null, requestId: string },
   now: Date,
 ): Promise<DiscordSave> {
   const earlier = await versionForRequest(db, guild, save.requestId)
@@ -137,8 +138,9 @@ export async function recordDiscordVersion(
         version,
         files: save.files,
         hash: await bundleHash(save.files),
-        savedFrom: 'discord',
+        savedFrom: save.source,
         savedBy: save.savedBy,
+        changedKey: save.key ?? null,
         savedAt: now,
         validation: 'valid',
         live: true,
