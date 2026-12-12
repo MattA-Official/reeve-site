@@ -3,10 +3,10 @@ import { resolve } from 'node:path'
 import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { adminAudit, entitlements, exports, messagePacks, servers } from '../../server/db/schema/control'
+import { adminAudit, entitlements, exports, messagePacks, plans, servers, subscriptions } from '../../server/db/schema/control'
 import type { BatchDatabase } from '../../server/utils/config-store'
 import { issueLease } from '../../server/utils/meter'
-import { findServers, grantMessages, queueExport, requestDeletion, serverOverview, setSuspended } from '../../server/utils/operator-store'
+import { findServers, grantMessages, lifecycleStops, queueExport, requestDeletion, serverOverview, setSuspended } from '../../server/utils/operator-store'
 
 const migrationsDir = resolve(__dirname, '../../server/db/migrations/sqlite')
 const now = new Date('2027-01-04T12:00:00Z')
@@ -87,5 +87,39 @@ describe('deletion', () => {
     expect(await requestDeletion(db, '223456789012345678', by)).toBe('started')
     expect(await requestDeletion(db, '223456789012345678', by)).toBe('already')
     expect(await auditActions()).toEqual([['delete', '223456789012345678']])
+  })
+
+  it('waits until a cancelled server has no paid time left', async () => {
+    const cancelled = '223456789012345678'
+    const end = await paidTo(cancelled, 5)
+    expect(await requestDeletion(db, cancelled, by)).toBe('paid_time_left')
+    expect(await auditActions()).toEqual([])
+    expect(await requestDeletion(db, cancelled, { ...by, now: new Date(end.getTime() + 1) })).toBe('started')
+  })
+})
+
+async function paidTo(serverId: string, days: number): Promise<Date> {
+  const [plan] = await db.insert(plans).values({
+    key: 'small', memberLimit: 1000, monthlyUnits: 250_000, triageLimit: 100, unitRates: { gate: 1, full: 6, edit: 1 },
+    supportLevel: 'standard', monthlyPricePence: 900, activeFrom: now,
+  }).returning({ id: plans.id })
+  const end = new Date(now.getTime() + days * 24 * 60 * 60 * 1000)
+  await db.insert(subscriptions).values({
+    serverId, planId: plan!.id, stripeCustomerId: 'cus_test', stripeSubscriptionId: 'sub_test', status: 'active',
+    currentPeriodStart: now, currentPeriodEnd: end, cancelAtPeriodEnd: true, updatedAt: now,
+  })
+  return end
+}
+
+describe('what the lifecycle keeps stopped', () => {
+  it('keeps a server stopped once deletion starts or its paid time runs out', async () => {
+    const cancelled = '223456789012345678'
+    expect(await lifecycleStops(db, guild, 'active', now)).toBe(false)
+    expect(await lifecycleStops(db, guild, 'pending_deletion', now)).toBe(true)
+    expect(await lifecycleStops(db, guild, 'deleted', now)).toBe(true)
+    expect(await lifecycleStops(db, cancelled, 'cancelled', now)).toBe(true)
+    const end = await paidTo(cancelled, 5)
+    expect(await lifecycleStops(db, cancelled, 'cancelled', now)).toBe(false)
+    expect(await lifecycleStops(db, cancelled, 'cancelled', end)).toBe(true)
   })
 })

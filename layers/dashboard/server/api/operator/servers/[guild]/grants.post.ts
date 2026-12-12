@@ -4,7 +4,7 @@ import { db } from 'hub:db'
 import { grantMessages, MAX_GRANT_UNITS } from '../../../../../../../server/utils/operator-store'
 import { guildParam } from '../../../../utils/config-routes'
 import { requireOperator } from '../../../../utils/dashboard-session'
-import { actionBy, knownServer, reasonFrom } from '../../../../utils/operator-routes'
+import { actionBy, knownServer, reasonFrom, refuseIfGone } from '../../../../utils/operator-routes'
 
 export default defineEventHandler(async (event) => {
   const { userId } = await requireOperator(event)
@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
   const reason = reasonFrom(body)
   const units = body?.units
   if (!Number.isInteger(units) || (units as number) < 1 || (units as number) > MAX_GRANT_UNITS) throw createError({ status: 400, statusText: 'units' })
-  await knownServer(guild)
+  refuseIfGone((await knownServer(guild)).state, true)
   const pack = await grantMessages(db, guild, units as number, actionBy(userId, reason))
   setResponseStatus(event, 201)
   return { pack }

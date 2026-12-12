@@ -4,7 +4,7 @@
 // counts, states and times only.
 import { and, desc, eq, gte, isNull, like, or, sql } from 'drizzle-orm'
 import {
-  adminAudit, entitlements, exports, lifecycleEvents, messagePacks, servers, serverHealth, usageHourly, usagePeriods,
+  adminAudit, entitlements, exports, lifecycleEvents, messagePacks, servers, serverHealth, subscriptions, usageHourly, usagePeriods,
 } from '../db/schema/control'
 import type { BatchDatabase } from './config-store'
 import { canMove, latestSubscription, moveServer } from './lifecycle'
@@ -138,15 +138,40 @@ export async function queueExport(db: BatchDatabase, guild: string, by: Operator
   return inserted[0]!.id
 }
 
-export type DeletionAnswer = 'started' | 'cancel_first' | 'already'
+export type DeletionAnswer = 'started' | 'cancel_first' | 'paid_time_left' | 'already'
 
-// Starts the 30 days before deletion. Only for a server with nothing to pay for: a cancelled one, or one
-// that never got a plan. Anything paid must be cancelled in Stripe first, so nobody is billed for a server
+// The end of the time a server has paid for: its latest subscription's period end. Null without one.
+async function paidUntil(db: BatchDatabase, guild: string): Promise<Date | null> {
+  const [row] = await db.select({ end: subscriptions.currentPeriodEnd }).from(subscriptions)
+    .where(eq(subscriptions.serverId, guild))
+    .orderBy(desc(subscriptions.updatedAt), desc(subscriptions.id))
+    .limit(1)
+  return row?.end ?? null
+}
+
+// Whether the lifecycle keeps a server's bot stopped, whatever an operator does: once deletion has started,
+// and once a cancelled server's paid time has run out. Lifting an operator's suspension then only clears
+// the flag.
+export async function lifecycleStops(db: BatchDatabase, guild: string, state: string, now: Date): Promise<boolean> {
+  if (state === 'pending_deletion' || state === 'deleted') return true
+  if (state !== 'cancelled') return false
+  const end = await paidUntil(db, guild)
+  return end === null || end.getTime() <= now.getTime()
+}
+
+// Starts the 30 days before deletion. Only for a server with nothing to pay for: a cancelled one whose
+// paid time has run out, or one that never got a plan. Anything paid must be cancelled in Stripe first, so nobody is billed for a server
 // being deleted.
 export async function requestDeletion(db: BatchDatabase, guild: string, by: OperatorAction): Promise<DeletionAnswer> {
   const [server] = await db.select({ state: servers.state }).from(servers).where(eq(servers.id, guild))
   if (!server || server.state === 'pending_deletion' || server.state === 'deleted') return 'already'
   if (!canMove(server.state, 'pending_deletion')) return 'cancel_first'
+  // A server is marked cancelled as soon as it is set to cancel at the period's end, so the owner may
+  // still have paid time left. Deletion waits until it has run out.
+  if (server.state === 'cancelled') {
+    const end = await paidUntil(db, guild)
+    if (end && end.getTime() > by.now.getTime()) return 'paid_time_left'
+  }
   // The lifecycle event records the operator and reason too, so the audit row following separately is
   // belt and braces rather than the only record.
   const moved = await moveServer(db, guild, server.state, 'pending_deletion', by.reason, { type: 'operator', id: by.operatorId }, by.now)

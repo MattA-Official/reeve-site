@@ -11,7 +11,11 @@ export default defineEventHandler(async (event) => {
   const { userId } = await requireOperator(event)
   const guild = guildParam(getRouterParam(event, 'guild'))
   const reason = reasonFrom(await readBody(event).catch(() => null))
-  await knownServer(guild)
+  const server = await knownServer(guild)
+  if (server.suspendedAt) {
+    setResponseStatus(event, 409)
+    return { suspended: false }
+  }
   const link = controlLink(event)
   // The runtime first: if it can't be reached, nothing is recorded and the operator tries again.
   await callRuntime(() => link.suspend(guild)).catch(runtimeFailure)

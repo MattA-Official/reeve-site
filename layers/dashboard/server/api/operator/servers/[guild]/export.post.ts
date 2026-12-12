@@ -4,13 +4,13 @@ import { db } from 'hub:db'
 import { queueExport } from '../../../../../../../server/utils/operator-store'
 import { guildParam } from '../../../../utils/config-routes'
 import { requireOperator } from '../../../../utils/dashboard-session'
-import { actionBy, knownServer, reasonFrom } from '../../../../utils/operator-routes'
+import { actionBy, knownServer, reasonFrom, refuseIfGone } from '../../../../utils/operator-routes'
 
 export default defineEventHandler(async (event) => {
   const { userId } = await requireOperator(event)
   const guild = guildParam(getRouterParam(event, 'guild'))
   const reason = reasonFrom(await readBody(event).catch(() => null))
-  await knownServer(guild)
+  refuseIfGone((await knownServer(guild)).state, false)
   const id = await queueExport(db, guild, actionBy(userId, reason))
   if (id === null) {
     setResponseStatus(event, 409)
