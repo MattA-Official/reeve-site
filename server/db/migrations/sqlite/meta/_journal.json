@@ -29,6 +29,13 @@
       "when": 1797117730496,
       "tag": "0003_usage_meter",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797118973673,
+      "tag": "0004_config_expiry",
+      "breakpoints": true
     }
   ]
 }

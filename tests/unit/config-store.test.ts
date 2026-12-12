@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createClient } from '@libsql/client'
+import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/libsql'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { configVersions, serverHealth, servers } from '../../server/db/schema/control'
@@ -43,13 +44,13 @@ describe('versions saved with /config set', () => {
   it('go live when based on the live version', async () => {
     await addWebsiteVersion(db, guild, files('one'), person, now)
     await makeLive(db, guild, 1, null)
-    expect(await recordDiscordVersion(db, guild, { files: files('two'), savedBy: person, basedOn: 1, requestId: 'req-00001' }, now))
+    expect(await recordDiscordVersion(db, guild, { files: files('two'), source: 'discord' as const, savedBy: person, basedOn: 1, requestId: 'req-00001' }, now))
       .toEqual({ outcome: 'created', version: 2 })
     expect(await liveConfig(db, guild)).toEqual({ version: 2, files: files('two') })
   })
 
   it('can be the first version', async () => {
-    expect(await recordDiscordVersion(db, guild, { files: files('one'), savedBy: person, basedOn: null, requestId: 'req-00001' }, now))
+    expect(await recordDiscordVersion(db, guild, { files: files('one'), source: 'discord' as const, savedBy: person, basedOn: null, requestId: 'req-00001' }, now))
       .toEqual({ outcome: 'created', version: 1 })
   })
 
@@ -58,13 +59,13 @@ describe('versions saved with /config set', () => {
     await makeLive(db, guild, 1, null)
     await addWebsiteVersion(db, guild, files('two'), person, now)
     await makeLive(db, guild, 2, 1)
-    expect(await recordDiscordVersion(db, guild, { files: files('three'), savedBy: person, basedOn: 1, requestId: 'req-00001' }, now))
+    expect(await recordDiscordVersion(db, guild, { files: files('three'), source: 'discord' as const, savedBy: person, basedOn: 1, requestId: 'req-00001' }, now))
       .toEqual({ outcome: 'conflict', live: 2 })
     expect(await db.select().from(configVersions)).toHaveLength(2)
   })
 
   it('write once however often the same request is retried', async () => {
-    const save = { files: files('one'), savedBy: person, basedOn: null, requestId: 'req-00001' }
+    const save = { files: files('one'), source: 'discord' as const, savedBy: person, basedOn: null, requestId: 'req-00001' }
     expect(await recordDiscordVersion(db, guild, save, now)).toEqual({ outcome: 'created', version: 1 })
     expect(await recordDiscordVersion(db, guild, save, now)).toEqual({ outcome: 'created', version: 1 })
     expect(await db.select().from(configVersions)).toHaveLength(1)
@@ -72,7 +73,7 @@ describe('versions saved with /config set', () => {
 })
 
 describe('saves that cross', () => {
-  const discord = (basedOn: number | null, requestId = 'req-00001') => ({ files: files('discord'), savedBy: person, basedOn, requestId })
+  const discord = (basedOn: number | null, requestId = 'req-00001') => ({ files: files('discord'), source: 'discord' as const, savedBy: person, basedOn, requestId })
 
   it('do not make a website version live over a /config set that landed during its check', async () => {
     await addWebsiteVersion(db, guild, files('one'), person, now)
@@ -118,6 +119,17 @@ describe('saves that cross', () => {
     await addWebsiteVersion(db, guild, files('two'), person, now)
     await forceLive(db, guild, 2)
     expect((await liveConfig(db, guild))?.version).toBe(2)
+  })
+})
+
+describe('versions from a timed /config set running out', () => {
+  it('are kept with the setting they restored and no member', async () => {
+    await addWebsiteVersion(db, guild, files('one'), person, now)
+    await makeLive(db, guild, 1, null)
+    expect(await recordDiscordVersion(db, guild, { files: files('restored'), source: 'expiry', savedBy: null, key: 'llm.enabled', basedOn: 1, requestId: 'req-00002' }, now))
+      .toEqual({ outcome: 'created', version: 2 })
+    const [row] = await db.select().from(configVersions).where(eq(configVersions.version, 2))
+    expect(row).toMatchObject({ savedFrom: 'expiry', savedBy: null, changedKey: 'llm.enabled', live: true })
   })
 })
 

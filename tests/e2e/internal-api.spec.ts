@@ -47,6 +47,17 @@ test('leases and usage need a request ID, and answer 404 for an unknown server',
   }
 })
 
+test('a version from a timed change running out names the setting and no member', async ({ request }) => {
+  const path = `${unknown}/config-versions`
+  const headers = (body: string) => signed('POST', path, body).then(h => ({ ...h, 'x-reeve-request-id': 'req-00001' }))
+  const withMember = JSON.stringify({ files: { 'warden.toml': '' }, source: 'expiry', savedBy: '223456789012345678', key: 'llm.enabled', basedOn: 1 })
+  expect((await request.post(path, { data: withMember, headers: await headers(withMember) })).status()).toBe(400)
+  const noKey = JSON.stringify({ files: { 'warden.toml': '' }, source: 'expiry', savedBy: null, basedOn: 1 })
+  expect((await request.post(path, { data: noKey, headers: await headers(noKey) })).status()).toBe(400)
+  const good = JSON.stringify({ files: { 'warden.toml': '' }, source: 'expiry', savedBy: null, key: 'llm.enabled', basedOn: 1 })
+  expect((await request.post(path, { data: good, headers: await headers(good) })).status()).toBe(404)
+})
+
 test('a version from /config set needs a request ID', async ({ request }) => {
   const path = `${unknown}/config-versions`
   const body = JSON.stringify({ files: { 'warden.toml': '' }, savedBy: '223456789012345678', basedOn: null })
