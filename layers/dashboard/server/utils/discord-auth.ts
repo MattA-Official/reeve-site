@@ -117,6 +117,16 @@ export function manageableGuilds(guilds: DiscordGuild[]): ManageableGuild[] {
   }).map(guild => ({ id: guild.id, name: guild.name, isOwner: guild.owner === true }))
 }
 
+// Who may sign in. Until the dashboard has its privacy notice and retention, staging lets in only the
+// Discord user IDs listed in NUXT_DASHBOARD_ALLOWED_USERS (comma-separated), and refuses everyone else
+// before anything about them is stored. An empty list lets no one in.
+// The value is a JSON array of strings on Workers, or a comma-separated string. A number is refused: an
+// ID that has been through a JavaScript number may no longer be the same ID.
+export function parseAllowedUsers(value: unknown): Set<string> {
+  const items = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',') : []
+  return new Set(items.filter((id): id is string => typeof id === 'string').map(id => id.trim()).filter(id => /^\d{17,20}$/.test(id)))
+}
+
 export function displayName(user: DiscordUser): string {
   return user.global_name || user.username
 }
@@ -156,6 +166,30 @@ export async function exchangeCode(
   const granted = typeof body.scope === 'string' ? body.scope.split(' ') : []
   if (!SCOPES.every(scope => granted.includes(scope))) throw new DiscordError(403, 'the scopes granted')
   return { accessToken: body.access_token, expiresAt: options.now + body.expires_in * 1000 }
+}
+
+// Tells Discord the token is finished with, so a copy of the session cookie stops working with it.
+// Best effort: signing out on this site doesn't wait on Discord.
+export async function revokeToken(
+  options: { clientId: string, clientSecret: string, token: string },
+  fetcher: Fetch = fetch,
+): Promise<boolean> {
+  try {
+    const response = await fetcher(`${DISCORD_API}/oauth2/token/revoke`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        token: options.token,
+        token_type_hint: 'access_token',
+        client_id: options.clientId,
+        client_secret: options.clientSecret,
+      }),
+    })
+    return response.ok
+  }
+  catch {
+    return false
+  }
 }
 
 async function discordGet<T>(path: string, accessToken: string, fetcher: Fetch): Promise<T> {

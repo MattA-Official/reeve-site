@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  authorizeUrl, DEFAULT_RETURN, DiscordError, exchangeCode, isSignedIn, manageableGuilds, newState, safeReturnPath, statesMatch,
+  authorizeUrl, DEFAULT_RETURN, DiscordError, exchangeCode, isSignedIn, manageableGuilds, newState, parseAllowedUsers, revokeToken, safeReturnPath, statesMatch,
 } from '../../layers/dashboard/server/utils/discord-auth'
 
 describe('the Discord authorise link', () => {
@@ -81,5 +81,36 @@ describe('swapping the code for a token', () => {
 
   it('refuses when Discord says no', async () => {
     await expect(exchangeCode(options, answer(400, { error: 'invalid_grant' }))).rejects.toBeInstanceOf(DiscordError)
+  })
+})
+
+describe('who may sign in for now', () => {
+  it('reads a JSON array or a comma-separated list of Discord IDs', () => {
+    expect(parseAllowedUsers(['123456789012345678', ' 223456789012345678 '])).toEqual(new Set(['123456789012345678', '223456789012345678']))
+    expect(parseAllowedUsers('123456789012345678, 223456789012345678')).toEqual(new Set(['123456789012345678', '223456789012345678']))
+  })
+
+  it('lets no one in when the list is empty, malformed or a number', () => {
+    expect(parseAllowedUsers('').size).toBe(0)
+    expect(parseAllowedUsers(undefined).size).toBe(0)
+    expect(parseAllowedUsers('admin,12').size).toBe(0)
+    expect(parseAllowedUsers(Number.MAX_SAFE_INTEGER).size).toBe(0)
+  })
+})
+
+describe('revoking a token', () => {
+  it('sends the access token to Discord\'s revoke endpoint', async () => {
+    const fetcher = vi.fn(async () => new Response(null, { status: 200 }))
+    expect(await revokeToken({ clientId: 'id', clientSecret: 'secret', token: 'token' }, fetcher)).toBe(true)
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('https://discord.com/api/v10/oauth2/token/revoke')
+    expect(String(init.body)).toContain('token=token')
+  })
+
+  it('never throws when Discord is unreachable', async () => {
+    const fetcher = vi.fn(async () => {
+      throw new Error('offline')
+    })
+    expect(await revokeToken({ clientId: 'id', clientSecret: 'secret', token: 'token' }, fetcher)).toBe(false)
   })
 })

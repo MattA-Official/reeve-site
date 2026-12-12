@@ -5,7 +5,7 @@ import { db } from 'hub:db'
 import { recordSignIn } from '../../utils/account-store'
 import { dashboardSession, endSignIn, requireDashboard, signInSession } from '../../utils/dashboard-session'
 import type { DiscordGuild, DiscordToken, DiscordUser } from '../../utils/discord-auth'
-import { displayName, exchangeCode, fetchGuilds, fetchUser, manageableGuilds, safeReturnPath, statesMatch } from '../../utils/discord-auth'
+import { displayName, exchangeCode, parseAllowedUsers, revokeToken, fetchGuilds, fetchUser, manageableGuilds, safeReturnPath, statesMatch } from '../../utils/discord-auth'
 
 export default defineEventHandler(async (event) => {
   const config = requireDashboard(event)
@@ -35,6 +35,13 @@ export default defineEventHandler(async (event) => {
   }
   catch {
     return failed('discord')
+  }
+
+  // Only listed people may sign in for now. Anyone else is turned away before anything about them is
+  // stored, and the token Discord just gave is handed back.
+  if (!parseAllowedUsers(config.dashboard.allowedUsers).has(user.id)) {
+    await revokeToken({ clientId, clientSecret, token: token.accessToken })
+    return failed('closed')
   }
 
   await recordSignIn(db, user.id, manageableGuilds(guilds), new Date(now))

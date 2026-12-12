@@ -49,13 +49,13 @@ CREATE TABLE `entitlements` (
 CREATE TABLE `exports` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`server_id` text NOT NULL,
-	`requested_by` text NOT NULL,
+	`requested_by` text,
 	`state` text NOT NULL,
 	`object_key` text,
 	`requested_at` integer NOT NULL,
 	`expires_at` integer,
 	FOREIGN KEY (`server_id`) REFERENCES `servers`(`id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`requested_by`) REFERENCES `accounts`(`id`) ON UPDATE no action ON DELETE no action
+	FOREIGN KEY (`requested_by`) REFERENCES `accounts`(`id`) ON UPDATE no action ON DELETE set null
 );
 --> statement-breakpoint
 CREATE INDEX `exports_server` ON `exports` (`server_id`,`requested_at`);--> statement-breakpoint
@@ -121,7 +121,7 @@ CREATE TABLE `servers` (
 	`owner_account_id` text,
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL,
-	FOREIGN KEY (`owner_account_id`) REFERENCES `accounts`(`id`) ON UPDATE no action ON DELETE no action
+	FOREIGN KEY (`owner_account_id`) REFERENCES `accounts`(`id`) ON UPDATE no action ON DELETE set null
 );
 --> statement-breakpoint
 CREATE INDEX `servers_state` ON `servers` (`state`);--> statement-breakpoint

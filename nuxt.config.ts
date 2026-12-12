@@ -24,6 +24,10 @@ const workerVars = {
   // The dashboard and Discord sign-in run on staging only, until production has its pages, privacy notice
   // and domain.
   NUXT_DASHBOARD_ENABLED: environment === 'staging' ? 'true' : 'false',
+  // Who may sign in while the dashboard has no privacy notice (layers/dashboard/nuxt.config.ts). Given as a
+  // comma-separated build variable and written as a JSON array of strings: Nitro parses variables, and a
+  // lone ID would otherwise arrive as a number too large to hold exactly.
+  NUXT_DASHBOARD_ALLOWED_USERS: JSON.stringify((process.env.NUXT_DASHBOARD_ALLOWED_USERS ?? '').split(',').map(id => id.trim()).filter(Boolean)),
   NUXT_DISCORD_CLIENT_ID: process.env.NUXT_DISCORD_CLIENT_ID?.trim() || '',
   NUXT_DISCORD_REDIRECT_URI: process.env.NUXT_DISCORD_REDIRECT_URI?.trim() || '',
 }

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "3cc566fa-91bd-4070-9df7-c2bcbb81eb41",
+  "id": "9500b42d-e664-4721-90ba-47dce1b67b66",
   "prevId": "a637a2f7-eef1-4821-bf89-f9b08c398984",
   "tables": {
     "accounts": {
@@ -411,7 +411,7 @@
           "name": "requested_by",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
         "state": {
@@ -477,7 +477,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -932,7 +932,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },

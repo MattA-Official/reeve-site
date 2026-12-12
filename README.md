@@ -31,7 +31,7 @@ The site runs on Cloudflare Workers with a D1 database, deployed by Workers Buil
 
 | Environment | Worker | D1 database (EU jurisdiction) | Deploys |
 | --- | --- | --- | --- |
-| Staging | `reeve-site-staging` ([workers.dev](https://reeve-site-staging.matt-adcock.workers.dev)) | `reeve-staging` | On every push to `main` |
+| Staging | `reeve-site-staging` (on the account's workers.dev subdomain) | `reeve-staging` | On every push to `main` |
 | Production | `reeve-site` | `reeve-production` | By hand: start a build of `main` from the Worker's Builds tab. Automatic builds are off until launch |
 
 Each Worker's build sets `NUXT_HUB_D1_DATABASE_ID` and `REEVE_ENVIRONMENT` (`staging` or `production`), builds with `bun run build`, then runs:
@@ -55,7 +55,9 @@ so migrations reach D1 before the new code goes live, and a failed migration sto
 
 The owner dashboard lives in `layers/dashboard` (a Nuxt layer, registered automatically). Its routes answer 404 unless `NUXT_DASHBOARD_ENABLED` is true, which the build sets on staging only. Sign-in also needs a Discord application: set `NUXT_DISCORD_CLIENT_ID` and `NUXT_DISCORD_REDIRECT_URI` (the full URL of `/api/auth/callback`, also listed under the application's OAuth2 redirects) as build variables on the staging Worker, and the client secret as a Worker secret.
 
-Sign-in asks Discord for `identify` and `guilds` only. The session is a sealed, HttpOnly cookie (`reeve-session`, at most 7 days); nothing about it is stored on the server. Anything sensitive asks Discord again whether the person owns or has Manage Server in the server (`requireManager`). Every `/api` request that changes data must come from this site (`server/middleware/same-origin.ts`), except `/api/stripe/` and `/api/internal/`, which check their own signatures.
+Until the dashboard has its privacy notice and retention rules, sign-in is closed to everyone but the Discord user IDs in `NUXT_DASHBOARD_ALLOWED_USERS` (a comma-separated build variable on the staging Worker). Anyone else is turned away before anything about them is stored, and their token is revoked. Signing in stores an `accounts` row (Discord user ID and two times) and `server_managers` rows: both need a retention rule and a place in the privacy notice before the list is opened up.
+
+Sign-in asks Discord for `identify` and `guilds` only. The session is a sealed, HttpOnly cookie (`reeve-session`, at most 7 days); nothing about it is stored on the server. Signing out revokes its Discord token, so a copied cookie stops working too. `/api/auth/**` is rate limited by IP. Anything sensitive asks Discord again whether the person owns or has Manage Server in the server (`requireManager`). Every `/api` request that changes data must come from this site (`server/middleware/same-origin.ts`), except `/api/stripe/` and `/api/internal/`, which check their own signatures.
 
 ### Closing a request
 

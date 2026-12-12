@@ -34,7 +34,8 @@ export const USAGE_SOURCES = ['allowance', 'pack', 'payg'] as const
 export const accounts = sqliteTable('accounts', {
   // The Discord user ID.
   id: text('id').primaryKey(),
-  // Taken from Stripe at checkout, never from Discord. Empty until the person pays.
+  // Written by the Stripe webhook (build plan B3) from the checkout, never asked of Discord: sign-in has no
+  // email scope. Empty until the person pays.
   email: text('email'),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
   lastSeenAt: integer('last_seen_at', { mode: 'timestamp' }).notNull(),
@@ -50,7 +51,8 @@ export const servers = sqliteTable('servers', {
   memberCountReadAt: integer('member_count_read_at', { mode: 'timestamp' }),
   state: text('state', { enum: SERVER_STATES }).notNull(),
   // Who signed the server up and pays for it.
-  ownerAccountId: text('owner_account_id').references(() => accounts.id),
+  // Emptied if the account is erased; the server and its billing history stay.
+  ownerAccountId: text('owner_account_id').references(() => accounts.id, { onDelete: 'set null' }),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
 }, table => [
@@ -213,7 +215,8 @@ export const lifecycleEvents = sqliteTable('lifecycle_events', {
 export const exports = sqliteTable('exports', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   serverId: text('server_id').notNull().references(() => servers.id),
-  requestedBy: text('requested_by').notNull().references(() => accounts.id),
+  // Emptied if the account is erased.
+  requestedBy: text('requested_by').references(() => accounts.id, { onDelete: 'set null' }),
   state: text('state', { enum: ['queued', 'running', 'ready', 'failed', 'expired'] }).notNull(),
   objectKey: text('object_key'),
   requestedAt: integer('requested_at', { mode: 'timestamp' }).notNull(),

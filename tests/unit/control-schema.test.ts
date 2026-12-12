@@ -52,10 +52,10 @@ describe('the control plane schema', () => {
     await expect(db.insert(serverManagers).values({ serverId: '999', accountId: '100', isOwner: true, checkedAt: now })).rejects.toThrow()
   })
 
-  it('forgets who manages a server when their account goes', async () => {
+  it('lets an account be erased, forgetting what it managed and keeping the server', async () => {
     await db.insert(serverManagers).values({ serverId: '200', accountId: '100', isOwner: true, checkedAt: now })
-    await db.update(servers).set({ ownerAccountId: null })
     await db.delete(accounts)
     expect(await db.select().from(serverManagers)).toEqual([])
+    expect((await db.select().from(servers))[0]?.ownerAccountId).toBeNull()
   })
 })
