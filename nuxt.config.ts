@@ -85,6 +85,8 @@ export default defineNuxtConfig({
     metering: {
       leaseUnits: 10_000,
       paygPencePer100k: 300,
+      // Empty means the drafts in server/utils/plans.ts. NUXT_METERING_PLANS, a JSON array, overrides them.
+      plans: [],
     },
     public: {
       // Where the beta form posts (server/api/beta.post.ts).
@@ -118,7 +120,8 @@ export default defineNuxtConfig({
     },
     experimental: { tasks: true },
     // Retention for beta sign-up requests, daily at 03:00 UTC.
-    scheduledTasks: { [purgeSchedule]: ['beta:purge'] },
+    // The lifecycle check runs at the same time (server/tasks/lifecycle/daily.ts).
+    scheduledTasks: { [purgeSchedule]: ['beta:purge', 'lifecycle:daily'] },
     // Nitro runs the task when the Worker's Cron Trigger fires, but doesn't declare the trigger itself.
     cloudflare: {
       wrangler: {
