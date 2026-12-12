@@ -23,9 +23,11 @@ export default defineNuxtConfig({
 
   routeRules: {
     // Sign-in answers change with the session, so no cache may keep them.
-    // Each callback calls Discord, so sign-in is rate limited by IP like the beta form. Cloudflare's own
-    // header is used on Workers, because X-Forwarded-For can be forged.
-    '/api/auth/**': {
+    '/api/auth/**': { headers: { 'cache-control': 'no-store' } },
+    // Starting sign-in and the callback (which calls Discord) are rate limited by IP like the beta form.
+    // Checking the session is not: pages check it on every load, and sharing its bucket would lock a
+    // visitor out of signing in. Cloudflare's own header is used on Workers; X-Forwarded-For can be forged.
+    ...Object.fromEntries(['/api/auth/discord', '/api/auth/callback', '/api/auth/sign-out'].map(route => [route, {
       headers: { 'cache-control': 'no-store' },
       security: {
         rateLimiter: {
@@ -34,6 +36,6 @@ export default defineNuxtConfig({
           ipHeader: process.env.NITRO_PRESET?.startsWith('cloudflare') ? 'cf-connecting-ip' : undefined,
         },
       },
-    },
+    }])),
   },
 })
