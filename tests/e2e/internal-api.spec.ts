@@ -31,6 +31,11 @@ test('a signed call reaches the route', async ({ request }) => {
   expect(refused.status()).toBe(400)
 })
 
+test('a call with a query is refused, since the signature does not cover it', async ({ request }) => {
+  const response = await request.get(`${unknown}/config?version=1`, { headers: await signed('GET', `${unknown}/config`) })
+  expect(response.status()).toBe(400)
+})
+
 test('a version from /config set needs a request ID', async ({ request }) => {
   const path = `${unknown}/config-versions`
   const body = JSON.stringify({ files: { 'warden.toml': '' }, savedBy: '223456789012345678', basedOn: null })

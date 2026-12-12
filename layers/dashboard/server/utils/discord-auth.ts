@@ -31,6 +31,8 @@ export interface ManageableGuild {
   id: string
   name: string
   isOwner: boolean
+  // Owner or Administrator. Reading or replacing the bot's config needs this, not just Manage Server.
+  isAdmin: boolean
 }
 
 export interface DiscordToken {
@@ -105,16 +107,22 @@ export function safeReturnPath(value: unknown): string {
 // The servers this person may manage in Reeve: those they own, or where they have Manage Server or
 // Administrator. The same rule Discord uses for adding a bot.
 export function manageableGuilds(guilds: DiscordGuild[]): ManageableGuild[] {
-  return guilds.filter((guild) => {
-    if (guild.owner) return true
-    try {
-      const permissions = BigInt(guild.permissions ?? '0')
-      return (permissions & (ADMINISTRATOR | MANAGE_GUILD)) !== 0n
-    }
-    catch {
-      return false
-    }
-  }).map(guild => ({ id: guild.id, name: guild.name, isOwner: guild.owner === true }))
+  return guilds.flatMap((guild) => {
+    const permissions = permissionBits(guild.permissions)
+    const isOwner = guild.owner === true
+    const isAdmin = isOwner || (permissions & ADMINISTRATOR) !== 0n
+    if (!isAdmin && (permissions & MANAGE_GUILD) === 0n) return []
+    return [{ id: guild.id, name: guild.name, isOwner, isAdmin }]
+  })
+}
+
+function permissionBits(value: string | undefined): bigint {
+  try {
+    return BigInt(value ?? '0')
+  }
+  catch {
+    return 0n
+  }
 }
 
 // Who may sign in. Until the dashboard has its privacy notice and retention, staging lets in only the

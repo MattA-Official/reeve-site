@@ -7,6 +7,6 @@ import { requireManager } from '../../../utils/dashboard-session'
 
 export default defineEventHandler(async (event) => {
   const guild = guildParam(getRouterParam(event, 'guild'))
-  await requireManager(event, guild)
+  await requireManager(event, guild, 'admin')
   return { live: await liveConfig(db, guild), history: await configHistory(db, guild) }
 })

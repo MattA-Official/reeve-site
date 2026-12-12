@@ -7,7 +7,7 @@ import { requireManager } from '../../../../utils/dashboard-session'
 
 export default defineEventHandler(async (event) => {
   const guild = guildParam(getRouterParam(event, 'guild'))
-  await requireManager(event, guild)
+  await requireManager(event, guild, 'admin')
   const files = filesFrom(await readBody(event).catch(() => null))
   const link = controlLink(event)
   return await callRuntime(() => link.check(guild, files)).catch(runtimeFailure)

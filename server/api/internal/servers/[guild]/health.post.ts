@@ -27,6 +27,10 @@ export default defineEventHandler(async (event) => {
     configVersion: configVersion as number | null,
     measuredAt,
   }, new Date())
+  const live = await liveConfig(db, guild)
+  if (configVersion !== null && live && live.version !== configVersion) {
+    console.warn(`config: ${guild} runs version ${String(configVersion)} but version ${live.version} is live`)
+  }
   setResponseStatus(event, 204)
   return null
 })

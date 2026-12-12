@@ -8,10 +8,13 @@ const MAX_BODY_BYTES = 512 * 1024
 
 export async function requireRuntime(event: H3Event): Promise<{ guild: string, body: unknown, requestId?: string }> {
   const secret = String(useRuntimeConfig(event).internalLinkSecret ?? '')
+  // The signature covers the path, not a query, so no internal route takes one.
+  const url = getRequestURL(event)
+  if (url.search) throw createError({ statusCode: 400, statusMessage: 'No query' })
+  if (Number(getRequestHeader(event, 'content-length') ?? 0) > MAX_BODY_BYTES) throw createError({ statusCode: 413, statusMessage: 'Too large' })
   // GET has no body, and h3 refuses to read one.
   const raw = event.method === 'GET' ? '' : ((await readRawBody(event, 'utf8')) ?? '')
   if (raw.length > MAX_BODY_BYTES) throw createError({ statusCode: 413, statusMessage: 'Too large' })
-  const url = getRequestURL(event)
   const signed = await verifySignature(secret, getRequestHeader(event, SIGNATURE_HEADER), {
     method: event.method,
     path: url.pathname,

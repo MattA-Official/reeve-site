@@ -10,10 +10,15 @@ export interface ConfigBundle {
 
 export type CheckResult = { ok: true } | { ok: false, errors: string[] }
 
+// `changed`: the bot was not running `expected`, because a /config set landed first. Nothing changed.
+export type PushResult = { applied: true } | { applied: false, reason?: 'invalid' | 'changed', current?: number | null }
+
 export interface ControlLink {
   provision(guild: string, bundle: ConfigBundle): Promise<{ provisioned: true }>
   check(guild: string, files: ConfigFiles): Promise<CheckResult>
-  pushConfig(guild: string, bundle: ConfigBundle): Promise<{ applied: boolean }>
+  // `expected` is the version the save was based on. The runtime applies the bundle only if the bot runs
+  // that version, so the bot, not the site, decides the order of saves.
+  pushConfig(guild: string, bundle: ConfigBundle, expected: number | null): Promise<PushResult>
   suspend(guild: string): Promise<{ suspended: true }>
   resume(guild: string): Promise<{ resumed: true }>
   remove(guild: string): Promise<{ removed: true }>
