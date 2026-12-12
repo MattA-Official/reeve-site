@@ -19,12 +19,21 @@ export default defineConfig({
   webServer: {
     command: 'node .output/server/index.mjs',
     url: `http://127.0.0.1:${port}`,
-    env: { NITRO_PORT: String(port), NITRO_HOST: '127.0.0.1' },
+    // The dashboard is on, as on staging, with a made-up Discord client: the tests never reach Discord.
+    env: {
+      NITRO_PORT: String(port),
+      NITRO_HOST: '127.0.0.1',
+      NUXT_APP_SECRET: 'e2e-only-secret-that-is-long-enough-to-seal',
+      NUXT_DASHBOARD_ENABLED: 'true',
+      NUXT_DISCORD_CLIENT_ID: '100000000000000000',
+      NUXT_DISCORD_CLIENT_SECRET: 'e2e-not-a-secret',
+      NUXT_DISCORD_REDIRECT_URI: `http://127.0.0.1:${port}/api/auth/callback`,
+    },
     reuseExistingServer: !process.env.CI,
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
-    // The API test doesn't depend on the viewport, so it runs once, well inside the rate limit.
-    { name: 'phone', testIgnore: /beta-api/, use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
+    // The API tests don't depend on the viewport, so they run once, well inside the rate limit.
+    { name: 'phone', testIgnore: /-api\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
   ],
 })

@@ -2,7 +2,7 @@
 // against an in-memory SQLite database.
 import { lt, or } from 'drizzle-orm'
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core'
-import { betaRequests } from '../db/schema'
+import { betaRequests } from '../db/schema/beta'
 import type { BetaRequest } from './beta'
 import { retentionCutoffs } from './beta'
 

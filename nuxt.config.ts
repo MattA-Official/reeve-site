@@ -14,6 +14,19 @@ const pageGround = tokens.color.tokens.find(token => token.name === 'bg')?.value
 // without a `previews` block. Nitro's Wrangler types predate the key, so it is spread in
 // from here rather than written in the object literal.
 const workerPreviews = { previews: {} }
+// Which deploy this is: staging or production on Cloudflare (set on each Workers Builds trigger), or
+// nothing locally and in CI. Plain variables are written into the Worker's config, because `wrangler
+// deploy` replaces any set by hand. Secrets (NUXT_APP_SECRET, NUXT_DISCORD_CLIENT_SECRET) are set on the
+// Worker and survive deploys.
+const environment = process.env.REEVE_ENVIRONMENT?.trim() || ''
+const workerVars = {
+  REEVE_ENVIRONMENT: environment,
+  // The dashboard and Discord sign-in run on staging only, until production has its pages, privacy notice
+  // and domain.
+  NUXT_DASHBOARD_ENABLED: environment === 'staging' ? 'true' : 'false',
+  NUXT_DISCORD_CLIENT_ID: process.env.NUXT_DISCORD_CLIENT_ID?.trim() || '',
+  NUXT_DISCORD_REDIRECT_URI: process.env.NUXT_DISCORD_REDIRECT_URI?.trim() || '',
+}
 
 export default defineNuxtConfig({
   modules: [
@@ -93,7 +106,15 @@ export default defineNuxtConfig({
     // Retention for beta sign-up requests, daily at 03:00 UTC.
     scheduledTasks: { [purgeSchedule]: ['beta:purge'] },
     // Nitro runs the task when the Worker's Cron Trigger fires, but doesn't declare the trigger itself.
-    cloudflare: { wrangler: { ...workerPreviews, triggers: { crons: [purgeSchedule] } } },
+    cloudflare: {
+      wrangler: {
+        ...workerPreviews,
+        triggers: { crons: [purgeSchedule] },
+        vars: workerVars,
+        // Workers Builds deploys under the Worker's own name; this names local builds the same way.
+        ...(environment ? { name: environment === 'production' ? 'reeve-site' : `reeve-site-${environment}` } : {}),
+      },
+    },
   },
 
   // NuxtHub: a local SQLite file in development and CI; Cloudflare D1 when built with
