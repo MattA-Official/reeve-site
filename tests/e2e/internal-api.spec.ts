@@ -65,6 +65,16 @@ test('a version from /config set needs a request ID', async ({ request }) => {
   expect(response.status()).toBe(400)
 })
 
+test('the operator routes admit nothing to anyone not an operator', async ({ request }) => {
+  expect((await request.get('/api/operator/servers?q=reading')).status()).toBe(404)
+  expect((await request.get('/api/operator/servers/123456789012345678')).status()).toBe(404)
+  const grant = await request.post('/api/operator/servers/123456789012345678/grants', {
+    data: { units: 1000, reason: 'test' },
+    headers: { 'sec-fetch-site': 'same-origin' },
+  })
+  expect(grant.status()).toBe(404)
+})
+
 test('the dashboard\'s config routes need someone signed in', async ({ request }) => {
   expect((await request.get('/api/servers/123456789012345678/config')).status()).toBe(401)
   const save = await request.post('/api/servers/123456789012345678/config', {

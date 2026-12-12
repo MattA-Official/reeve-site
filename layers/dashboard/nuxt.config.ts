@@ -10,6 +10,9 @@ export default defineNuxtConfig({
       // Discord user IDs allowed to sign in, comma-separated (NUXT_DASHBOARD_ALLOWED_USERS). Until the
       // dashboard's privacy notice and retention exist, nobody else is let in or recorded.
       allowedUsers: '',
+      // Discord user IDs of Reeve's own operators (NUXT_DASHBOARD_OPERATORS), who may use /api/operator.
+      // Each must also be on the allowlist above. Everyone else gets 404 there.
+      operators: '',
     },
     // A Discord application's OAuth2 client. Set with NUXT_DISCORD_CLIENT_ID, NUXT_DISCORD_CLIENT_SECRET and
     // NUXT_DISCORD_REDIRECT_URI. The redirect is the full URL of /api/auth/callback on this deploy, and must
@@ -27,6 +30,17 @@ export default defineNuxtConfig({
     // Starting sign-in and the callback (which calls Discord) are rate limited by IP like the beta form.
     // Checking the session is not: pages check it on every load, and sharing its bucket would lock a
     // visitor out of signing in. Cloudflare's own header is used on Workers; X-Forwarded-For can be forged.
+    // Operator admin (C7): never cached, and rate limited by IP.
+    '/api/operator/**': {
+      headers: { 'cache-control': 'no-store' },
+      security: {
+        rateLimiter: {
+          tokensPerInterval: 120,
+          interval: 600_000,
+          ipHeader: process.env.NITRO_PRESET?.startsWith('cloudflare') ? 'cf-connecting-ip' : undefined,
+        },
+      },
+    },
     ...Object.fromEntries(['/api/auth/discord', '/api/auth/callback', '/api/auth/sign-out'].map(route => [route, {
       headers: { 'cache-control': 'no-store' },
       security: {
