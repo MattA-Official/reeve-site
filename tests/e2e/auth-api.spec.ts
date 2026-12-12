@@ -49,3 +49,10 @@ test('the sign-in return path never leaves the site', async ({ request }) => {
   const response = await request.get('/api/auth/callback?error=access_denied&state=forged', { maxRedirects: 0 })
   expect(response.headers().location).toBe('/dashboard?signIn=expired')
 })
+
+test('checking the session often never stops someone signing in', async ({ request }) => {
+  // Pages check the session on every load; only starting sign-in and the callback are rate limited.
+  for (let i = 0; i < 25; i++) expect((await request.get('/api/auth/session')).status()).toBe(200)
+  const start = await request.get('/api/auth/discord', { maxRedirects: 0 })
+  expect(start.status()).toBe(302)
+})
