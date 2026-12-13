@@ -15,6 +15,7 @@ const signUpBuilt = computed(() => isBuilt('/sign-up'))
 // Only tabs that are built. Billing waits on Stripe; Configuration and Data come in their own PRs.
 const tabs = [
   { key: 'overview', path: '/dashboard' },
+  { key: 'config', path: '/dashboard/configuration' },
   { key: 'status', path: '/dashboard/status' },
 ] as const
 

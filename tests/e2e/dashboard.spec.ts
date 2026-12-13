@@ -104,3 +104,58 @@ test('Status lists the connection, screening and review in words', async ({ page
   await expect(rows.nth(2)).toContainText('No review yet.')
   await expect(page.getByRole('link', { name: 'Status for all of Reeve' })).toHaveAttribute('href', '/status')
 })
+
+test('Configuration shows each file as a tab, checks with the bot and saves', async ({ page }) => {
+  await signedIn(page)
+  const live = { version: 4, files: { 'warden.toml': '# warden.toml\n[logging]\nmessage_store_days = 14\n', 'rules/public.toml': '# public rules\n' } }
+  await page.route(/\/api\/servers\/\d+\/config$/, async (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { live, history: [] } })
+    const body = route.request().postDataJSON() as { files: Record<string, string>, basedOn: number }
+    expect(body.basedOn).toBe(4)
+    expect(Object.keys(body.files).sort()).toEqual(['rules/public.toml', 'warden.toml'])
+    return route.fulfill({ status: 201, json: { version: 5 } })
+  })
+  let checks = 0
+  await page.route(/\/api\/servers\/\d+\/config\/check$/, route => route.fulfill({
+    json: checks++ === 0 ? { ok: false, errors: ['logging.message_store_days must be 7 to 30 days'] } : { ok: true },
+  }))
+
+  await page.goto(`/dashboard/configuration?server=${guild}`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Configuration')
+  const tabs = page.getByRole('tablist', { name: 'Configuration files' }).getByRole('tab')
+  await expect(tabs).toHaveText(['warden.toml', 'automod.toml', 'rules/public.toml', 'rules/internal.toml', 'rules/ethics.md'])
+  await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
+  const editor = page.getByRole('textbox', { name: 'warden.toml' })
+  await expect(editor).toHaveValue(/message_store_days = 14/)
+
+  // Arrow keys move between files.
+  await tabs.first().focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(tabs.nth(1)).toBeFocused()
+  await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('textbox', { name: 'automod.toml' })).toHaveValue('')
+  await expect(page.getByText('This file is empty. Leave it empty to go without it.')).toBeVisible()
+  await tabs.first().click()
+
+  await editor.fill('# warden.toml\n[logging]\nmessage_store_days = 60\n')
+  await page.getByRole('button', { name: 'Check' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'Nothing was saved' })).toBeVisible()
+  await expect(page.getByText('logging.message_store_days must be 7 to 30 days')).toBeVisible()
+
+  await editor.fill('# warden.toml\n[logging]\nmessage_store_days = 21\n')
+  await page.getByRole('button', { name: 'Check' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'No problems found' })).toBeVisible()
+  await page.getByRole('button', { name: 'Save and reload' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'Saved and reloaded' })).toBeVisible()
+  await expect(page.getByText(/made by Matt\.$/)).toBeVisible()
+})
+
+test('Configuration says so when someone saved a newer version first', async ({ page }) => {
+  await signedIn(page)
+  await page.route(/\/api\/servers\/\d+\/config$/, route => route.request().method() === 'GET'
+    ? route.fulfill({ json: { live: { version: 4, files: { 'warden.toml': '# x\n' } }, history: [] } })
+    : route.fulfill({ status: 409, json: { error: 'changed', live: 5 } }))
+  await page.goto(`/dashboard/configuration?server=${guild}`)
+  await page.getByRole('button', { name: 'Save and reload' }).click()
+  await expect(page.getByRole('alert')).toContainText('Someone saved a newer version while you were editing')
+})
