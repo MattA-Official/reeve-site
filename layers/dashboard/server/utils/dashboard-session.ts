@@ -58,14 +58,8 @@ export async function requireAccount(event: RequestEvent): Promise<Required<Dash
   return session
 }
 
-// For anything sensitive: asks Discord again, now, whether the person owns or has Manage Server in the
-// server, and that Reeve knows the server. The cached row in server_managers is never enough on its own.
-// `admin` also needs owner or Administrator: the config routes use it.
-export async function requireManager(event: RequestEvent, serverId: string, level: 'manage' | 'admin' = 'manage'): Promise<{ account: Required<DashboardSession>, guild: ManageableGuild }> {
-  const account = await requireAccount(event)
-  const [known] = await db.select({ id: servers.id }).from(servers).where(eq(servers.id, serverId))
-  if (!known) throw createError({ status: 404, statusText: 'Not found' })
-
+// The servers the person owns or has Manage Server in, asked of Discord now. A refused token ends the session.
+export async function manageableNow(event: RequestEvent, account: Required<DashboardSession>): Promise<ManageableGuild[]> {
   let guilds: DiscordGuild[]
   try {
     guilds = await fetchGuilds(account.accessToken)
@@ -77,7 +71,18 @@ export async function requireManager(event: RequestEvent, serverId: string, leve
     }
     throw createError({ status: 502, statusText: 'Discord did not answer' })
   }
-  const guild = manageableGuilds(guilds).find(candidate => candidate.id === serverId)
+  return manageableGuilds(guilds)
+}
+
+// For anything sensitive: asks Discord again, now, whether the person owns or has Manage Server in the
+// server, and that Reeve knows the server. The cached row in server_managers is never enough on its own.
+// `admin` also needs owner or Administrator: the config routes use it.
+export async function requireManager(event: RequestEvent, serverId: string, level: 'manage' | 'admin' = 'manage'): Promise<{ account: Required<DashboardSession>, guild: ManageableGuild }> {
+  const account = await requireAccount(event)
+  const [known] = await db.select({ id: servers.id }).from(servers).where(eq(servers.id, serverId))
+  if (!known) throw createError({ status: 404, statusText: 'Not found' })
+
+  const guild = (await manageableNow(event, account)).find(candidate => candidate.id === serverId)
   await recordManagerCheck(db, account.userId, serverId, guild, new Date())
   if (!guild) throw createError({ status: 403, statusText: 'You do not manage this server' })
   if (level === 'admin' && !guild.isAdmin) throw createError({ status: 403, statusText: 'Only the owner or an Administrator can change the bot' })

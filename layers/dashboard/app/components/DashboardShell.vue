@@ -9,8 +9,6 @@ const { t, n } = useI18n()
 const route = useRoute()
 const localePath = useLocalePath()
 const { state, user, servers, selectedId, selected, load, choose, tabLink, announcement } = useDashboard()
-const { isBuilt } = useSiteLinks()
-const signUpBuilt = computed(() => isBuilt('/sign-up'))
 
 // Only tabs that are built. Billing waits on Stripe.
 const tabs = [
@@ -127,14 +125,10 @@ useSeoMeta({ title: () => props.title, description: () => t('dashboard.descripti
               <b>{{ server.name }}</b>
               <span v-if="itemLine(server)">{{ itemLine(server) }}</span>
             </button>
-            <div
-              v-if="signUpBuilt"
-              class="rv-switcher-sep"
-            />
+            <div class="rv-switcher-sep" />
             <NuxtLink
-              v-if="signUpBuilt"
               class="rv-switcher-add"
-              :to="localePath('/sign-up')"
+              :to="localePath('/dashboard/add')"
             >
               {{ t('dashboard.switcher.add') }}
             </NuxtLink>
@@ -230,9 +224,8 @@ useSeoMeta({ title: () => props.title, description: () => t('dashboard.descripti
             {{ t('dashboard.state.noServers.text') }}
           </p>
           <NuxtLink
-            v-if="signUpBuilt"
             class="rv-btn rv-btn-primary"
-            :to="localePath('/sign-up')"
+            :to="localePath('/dashboard/add')"
           >
             {{ t('dashboard.state.noServers.action') }}
           </NuxtLink>

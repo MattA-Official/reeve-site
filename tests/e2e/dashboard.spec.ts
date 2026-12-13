@@ -220,3 +220,65 @@ test('Data says why Reeve can\'t be removed yet', async ({ page }) => {
   await main.getByRole('button', { name: 'Remove Reeve' }).click()
   await expect(main.getByRole('alert')).toHaveText('This server has a plan. Cancel the plan first, then remove Reeve.')
 })
+
+test('Add Reeve takes a server and a plan, then gives the install link', async ({ page }) => {
+  await signedIn(page)
+  let posted: unknown = null
+  await page.route('**/api/sign-up', (route) => {
+    if (route.request().method() === 'POST') {
+      posted = route.request().postDataJSON()
+      return route.fulfill({ status: 201, json: { installUrl: `https://discord.com/oauth2/authorize?client_id=1&guild_id=${other}` } })
+    }
+    return route.fulfill({ json: {
+      servers: [{ id: guild, name: 'The Reading Room', hasReeve: true }, { id: other, name: 'Night Owls', hasReeve: false }],
+      plans: [
+        { key: 'small', memberLimit: 5000, monthlyUnits: 250000, monthlyPricePence: 900 },
+        { key: 'large', memberLimit: null, monthlyUnits: 2000000, monthlyPricePence: 4900 },
+      ],
+      paymentOpen: false,
+    } })
+  })
+
+  await page.goto('/dashboard/add')
+  const main = page.getByRole('main')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add Reeve to your server')
+  const steps = main.getByRole('list', { name: 'Steps' }).getByRole('listitem')
+  await expect(steps.first()).toHaveAttribute('aria-current', 'step')
+
+  // A server Reeve already has can't be chosen.
+  const reading = main.getByRole('button', { name: /The Reading Room/ })
+  await expect(reading).toHaveAttribute('aria-disabled', 'true')
+  await reading.click({ force: true })
+  await expect(reading).toHaveAttribute('aria-pressed', 'false')
+  await expect(main.getByRole('button', { name: 'Continue to plan' })).toHaveAttribute('aria-disabled', 'true')
+  await main.getByRole('button', { name: /Night Owls/ }).click()
+  await expect(main.getByRole('button', { name: /Night Owls/ })).toContainText('Selected')
+  await main.getByRole('button', { name: 'Continue to plan' }).click()
+  await expect(main.getByRole('heading', { level: 2, name: 'Choose a plan' })).toBeFocused()
+  await expect(steps.nth(1)).toHaveAttribute('aria-current', 'step')
+  await expect(steps.first()).toContainText('Done')
+  await main.getByRole('button', { name: /Organisation/ }).click()
+  await expect(main.getByRole('button', { name: /Organisation/ })).toContainText('Any size · £49 a month')
+  await main.getByRole('button', { name: 'Continue to payment' }).click()
+
+  await expect(main.getByText('Night Owls', { exact: true })).toBeVisible()
+  await expect(main.getByText('£49 a month, plus VAT where it applies')).toBeVisible()
+  await main.getByRole('button', { name: 'Continue without paying' }).click()
+  await expect(main.getByRole('heading', { level: 2, name: 'Last step: add Reeve to Night Owls' })).toBeFocused()
+  expect(posted).toEqual({ guild: other, plan: 'large' })
+  await expect(main.getByRole('link', { name: 'Add to Discord' })).toHaveAttribute('href', /guild_id=223456789012345678/)
+})
+
+test('Add Reeve says so when someone else already has the server', async ({ page }) => {
+  await signedIn(page)
+  await page.route('**/api/sign-up', route => route.request().method() === 'POST'
+    ? route.fulfill({ status: 409, json: { error: 'taken' } })
+    : route.fulfill({ json: { servers: [{ id: other, name: 'Night Owls', hasReeve: false }], plans: [{ key: 'small', memberLimit: 5000, monthlyUnits: 250000, monthlyPricePence: 900 }], paymentOpen: false } }))
+  await page.goto('/dashboard/add')
+  const main = page.getByRole('main')
+  await main.getByRole('button', { name: /Night Owls/ }).click()
+  await main.getByRole('button', { name: 'Continue to plan' }).click()
+  await main.getByRole('button', { name: 'Continue to payment' }).click()
+  await main.getByRole('button', { name: 'Continue without paying' }).click()
+  await expect(main.getByRole('alert')).toHaveText('Someone else has already added Reeve to this server. Ask them to give you access.')
+})

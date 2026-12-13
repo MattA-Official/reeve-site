@@ -876,6 +876,73 @@
       "measured": "Last report from the bot {time}.",
       "all": "Status for all of Reeve"
     },
+    "add": {
+      "kicker": "add reeve",
+      "title": "Add Reeve to your server",
+      "intro": "Four steps: choose a server and a plan, confirm payment, then add Reeve in Discord.",
+      "steps": {
+        "label": "Steps",
+        "1": "Server",
+        "2": "Plan",
+        "3": "Payment",
+        "4": "Add to Discord",
+        "done": "Done",
+        "selected": "Selected"
+      },
+      "signedOut": {
+        "title": "Sign in to add Reeve"
+      },
+      "toPlan": "Continue to plan",
+      "toPayment": "Continue to payment",
+      "backToServer": "Back to server",
+      "backToPlan": "Back to plan",
+      "server": {
+        "title": "Choose a server",
+        "text": "These are the servers you own or have Manage Server in.",
+        "none": "You don't own or have Manage Server in any server. Ask the server's owner to add Reeve, or to give you Manage Server.",
+        "choose": "Not using Reeve yet",
+        "hasReeve": "Already using Reeve",
+        "pick": "Choose a server to continue."
+      },
+      "plan": {
+        "title": "Choose a plan",
+        "upTo": "Up to {members} members",
+        "anySize": "Any size",
+        "price": "{price} a month",
+        "vat": "Prices exclude VAT, which is added at checkout where it applies."
+      },
+      "payment": {
+        "title": "Payment details",
+        "server": "server",
+        "plan": "plan",
+        "messages": "screened messages",
+        "perMonth": "{count} a month",
+        "price": "price when billing opens",
+        "priceValue": "{price} a month, plus VAT where it applies",
+        "notOpen": "Payments aren't open yet, so nothing is charged and there's no card to add while we test Reeve.",
+        "action": "Continue without paying",
+        "working": "Setting up your server."
+      },
+      "install": {
+        "label": "set up",
+        "title": "Last step: add Reeve to {server}",
+        "text": "Discord will show the permissions Reeve needs. They include reading and sending messages in channels it can see, managing messages and threads, timing members out, kicking and banning members, managing the server for AutoMod, and viewing the audit log. Reeve never asks for Administrator.",
+        "action": "Add to Discord",
+        "configure": "Set up your configuration",
+        "after": "Reeve starts with a minimal configuration. Add your channels and roles on the Configuration tab before it can moderate."
+      },
+      "taken": "Someone else has already added Reeve to this server. Ask them to give you access.",
+      "unavailable": "We couldn't reach Reeve's bot service, so nothing is set up yet. Try again in a minute.",
+      "notManager": "You don't own or have Manage Server in this server any more.",
+      "get": {
+        "label": "what you get",
+        "items": [
+          "Every decision recorded, and a person can undo every AI action",
+          "The dashboard tells you when your server passes its plan's member limit",
+          "An export of your server's data, whenever you ask"
+        ]
+      }
+    },
     "data": {
       "notAdmin": "Only the server's owner or someone with Administrator can export its data or remove Reeve.",
       "export": {
