@@ -62,12 +62,14 @@ export async function requireAccount(event: RequestEvent): Promise<Required<Dash
 // The servers the person owns or has Manage Server in. Reads (GET) may use the list Discord gave in the last
 // minute; anything that changes something asks Discord now. A refused token ends the session.
 export async function manageableNow(event: RequestEvent, account: Required<DashboardSession>): Promise<ManageableGuild[]> {
-  return manageableGuilds((await guildsOf(event, account)).guilds)
+  return manageableGuilds((await guildsOf(event, account, false)).guilds)
 }
 
-async function guildsOf(event: RequestEvent, account: Required<DashboardSession>): Promise<{ guilds: DiscordGuild[], fresh: boolean }> {
+// `fresh` forces a new answer from Discord on a GET too: use it for any read that hands over records, such
+// as an export download (R11), not only a page's summary.
+async function guildsOf(event: RequestEvent, account: Required<DashboardSession>, fresh: boolean): Promise<{ guilds: DiscordGuild[], fresh: boolean }> {
   const now = Date.now()
-  if (event.req.method === 'GET') {
+  if (!fresh && event.req.method === 'GET') {
     const cached = guildCache.get(account.userId, account.accessToken, now)
     if (cached) {
       event.res.headers.append('server-timing', 'discord;desc="cached"')
@@ -95,12 +97,12 @@ async function guildsOf(event: RequestEvent, account: Required<DashboardSession>
 // Discord now; reads may use the last minute's answer (guild-cache.ts). The cached row in server_managers
 // is never enough on its own.
 // `admin` also needs owner or Administrator: the config routes use it.
-export async function requireManager(event: RequestEvent, serverId: string, level: 'manage' | 'admin' = 'manage'): Promise<{ account: Required<DashboardSession>, guild: ManageableGuild }> {
+export async function requireManager(event: RequestEvent, serverId: string, level: 'manage' | 'admin' = 'manage', options: { fresh?: boolean } = {}): Promise<{ account: Required<DashboardSession>, guild: ManageableGuild }> {
   const account = await requireAccount(event)
   // Both at once: the D1 read and the Discord call are each a round trip.
   const [[known], { guilds, fresh }] = await Promise.all([
     db.select({ id: servers.id }).from(servers).where(eq(servers.id, serverId)),
-    guildsOf(event, account),
+    guildsOf(event, account, options.fresh ?? false),
   ])
   if (!known) throw createError({ status: 404, statusText: 'Not found' })
 

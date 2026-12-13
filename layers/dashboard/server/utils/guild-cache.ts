@@ -1,6 +1,8 @@
 // A short memory of each person's Discord server list, so moving between dashboard pages doesn't ask
 // Discord every time (Discord's /users/@me/guilds is the slowest call a page makes). It lives in the
-// Worker's memory only, for one isolate, and is used for reads: every change asks Discord again.
+// Worker's memory only, for one isolate, and is used for reads: every change asks Discord again, and so
+// does any GET that hands over records (requireManager's `fresh`, for the R11 export download). Sign-out
+// forgets the person's list.
 import type { DiscordGuild } from './discord-auth'
 
 export const GUILD_CACHE_MS = 60_000

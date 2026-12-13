@@ -2,11 +2,13 @@
 // stops working too.
 import { defineEventHandler, setResponseStatus, useRuntimeConfig } from 'nuxt/server'
 import { currentSession, endDashboardSession, requireDashboard } from '../../utils/dashboard-session'
+import { guildCache } from '../../utils/guild-cache'
 import { revokeToken } from '../../utils/discord-auth'
 
 export default defineEventHandler(async (event) => {
   requireDashboard(event)
-  const { accessToken } = await currentSession(event)
+  const { accessToken, userId } = await currentSession(event)
+  if (userId) guildCache.forget(userId)
   const { clientId, clientSecret } = useRuntimeConfig().discord
   if (accessToken && clientId && clientSecret) await revokeToken({ clientId, clientSecret, token: accessToken })
   await endDashboardSession(event)

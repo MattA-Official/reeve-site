@@ -238,10 +238,10 @@ function onTabKey(event: KeyboardEvent, index: number) {
             spellcheck="false"
             autocomplete="off"
             rows="26"
-            :aria-describedby="files[current] === '' && current !== 'warden.toml' ? 'cfg-empty' : undefined"
+            :aria-describedby="files[current] === '' && current === 'automod.toml' ? 'cfg-empty' : undefined"
           />
           <p
-            v-if="files[current] === '' && current !== 'warden.toml'"
+            v-if="files[current] === '' && current === 'automod.toml'"
             id="cfg-empty"
             class="rv-dash-files-note"
           >
