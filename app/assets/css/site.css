@@ -45,8 +45,9 @@
    360px is where four lines stop fitting; there is no token for it. */
 @container rv-page (max-width: 359px) {
   .rv-bento-hero.rv-masthead h1 { font-size: var(--type-title-m-size); }
-  /* Half-width cards here are narrower than their longest chips, which wrapped to three lines and spilled. */
-  .rv-bento-cell[data-phone-size="small"] .rv-chips { display: none; }
+  /* Half-width cards here are narrower than their longest chips, which wrapped to three lines and spilled. An
+     action chip (Appeals) stays: it is the only front text naming the action, and it fits in two lines. */
+  .rv-bento-cell[data-phone-size="small"] .rv-chips > :not(.rv-chip-ui) { display: none; }
 }
 /* The skip link's target takes focus (tabindex="-1") but isn't a control, so it draws no ring. */
 #content:focus { outline: none; }
