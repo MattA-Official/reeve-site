@@ -181,12 +181,9 @@
   .rv-bento-cell[data-desk-size="small"] .rv-flip-front { padding: var(--space-14); }
   .rv-bento-cell[data-desk-size="small"] .rv-flip-title { font-size: var(--type-flip-title-compact-size); }
   .rv-bento-cell[data-desk-size="small"] .rv-flip-desc { display: none; }
-  /* A 1 × 1 card here is narrower than its longest chip, which wrapped to three lines, so the chip goes with the
-     description and the back says the rest. A two-column card keeps its first chip and two lines of description,
-     so it stays one row tall. */
-  .rv-bento-cell[data-desk-size="small"] .rv-chips { display: none; }
+  /* A two-column card keeps its first chip and up to three lines of description, so it stays one row tall. */
   .rv-bento-cell[data-desk-size="medium"] .rv-chips > :nth-child(n + 2) { display: none; }
-  .rv-bento-cell[data-desk-size="medium"] .rv-flip-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .rv-bento-cell[data-desk-size="medium"] .rv-flip-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
   /* The footer's link tiles are too narrow for their links here, so the promise takes a row of its own. */
   .rv-footer { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .rv-footer-tile { grid-column: auto; }
