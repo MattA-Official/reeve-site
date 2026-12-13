@@ -829,12 +829,12 @@
         "label": "screened messages this month",
         "used": "{used} of {allowance} used",
         "meter": "About {percent} per cent used",
-        "breakdown": "Gate {gate} · full checks {full} · edits {edit}. Resets on {date}. Packs left: {packs} messages. If the allowance and packs both run out, screening pauses until {date}. Reports, cases, tickets and AutoMod keep working."
+        "breakdown": "Gate {gate} · full checks {full} · edits {edit}. Resets on {date}. Packs left: {packs} messages. If the allowance, packs and any pay-as-you-go budget all run out, screening pauses until {date}. Reports, cases, tickets and AutoMod keep working."
       },
       "settings": {
         "label": "settings",
-        "title": "Change settings here or in Discord",
-        "text": "Edit the configuration files in Configuration, or change single settings with {command}.",
+        "title": "Change settings in Discord",
+        "text": "Change single settings with {command}.",
         "action": "Open Configuration"
       },
       "screening": {

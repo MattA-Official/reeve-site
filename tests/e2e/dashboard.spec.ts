@@ -63,7 +63,7 @@ test('the overview shows the plan, this period\'s screened messages and screenin
   await expect(page.getByText('£9 a month, plus VAT where it applies · renews 4 February 2027', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { level: 2, name: '205,000 of 250,000 used' })).toBeVisible()
   await expect(page.getByRole('img', { name: 'About 82 per cent used' })).toBeVisible()
-  await expect(page.getByText(/^Gate 180,000 · full checks 24,000 · edits 1,000\. Resets on 4 February 2027\. Packs left: 5,000 messages\. If the allowance and packs both run out/)).toBeVisible()
+  await expect(page.getByText(/^Gate 180,000 · full checks 24,000 · edits 1,000\. Resets on 4 February 2027\. Packs left: 5,000 messages\. If the allowance, packs and any pay-as-you-go budget all run out/)).toBeVisible()
   await expect(page.getByRole('heading', { level: 2, name: 'Working' })).toBeVisible()
   await expect(page.getByRole('heading', { level: 2, name: 'The Reading Room has passed 5,000 members' })).toBeVisible()
   await expect(page.getByText(/your screened-message allowance is Community Plus's/)).toBeVisible()
