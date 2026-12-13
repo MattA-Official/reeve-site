@@ -162,3 +162,61 @@ test('Configuration says so when someone saved a newer version first', async ({ 
   await page.getByRole('button', { name: 'Save and reload' }).click()
   await expect(page.getByRole('alert')).toContainText('Someone saved a newer version while you were editing')
 })
+
+test('Data shows the message log, asks for an export and removes Reeve after saying how', async ({ page }) => {
+  await signedIn(page)
+  let removed = false
+  let exportsAsked = 0
+  const later = (days: number) => new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString()
+  await page.route(/\/api\/servers\/\d+\/data$/, route => route.fulfill({ json: {
+    state: removed ? 'pending_deletion' : 'onboarding',
+    messageStoreDays: 21,
+    exports: exportsAsked ? [{ id: 1, state: 'queued', requestedAt: new Date().toISOString(), expiresAt: null }] : [],
+    removal: removed ? { deletesOn: later(30), exportsUntil: later(14) } : null,
+  } }))
+  await page.route(/\/api\/servers\/\d+\/exports$/, (route) => {
+    exportsAsked++
+    return route.fulfill({ status: 201, json: { export: 1 } })
+  })
+  await page.route(/\/api\/servers\/\d+\/removal$/, (route) => {
+    removed = true
+    return route.fulfill({ status: 202, json: { deletesOn: later(30) } })
+  })
+
+  await page.goto(`/dashboard/data?server=${guild}`)
+  const main = page.getByRole('main')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Data')
+  await expect(main.getByText('Message log: 21 days.')).toBeVisible()
+  await expect(main.locator('.rv-grid').getByRole('link', { name: 'Configuration', exact: true })).toHaveAttribute('href', `/dashboard/configuration?server=${guild}`)
+
+  await main.getByRole('button', { name: 'Request an export' }).click()
+  await expect(main.getByText('Export requested.')).toBeVisible()
+  await expect(main.getByText(/Waiting to start\.$/)).toBeVisible()
+  await expect(main.getByText(/Waiting to start\.$/)).toBeFocused()
+  await expect(main.getByRole('button', { name: 'Request an export' })).toHaveCount(0)
+
+  const how = main.getByRole('button', { name: 'How removal works' })
+  await expect(how).toHaveAttribute('aria-expanded', 'false')
+  await expect(main.getByRole('button', { name: 'Remove Reeve' })).toBeHidden()
+  await how.click()
+  await expect(how).toHaveAttribute('aria-expanded', 'true')
+  // Keep Reeve closes the panel and puts focus back on the button that opened it.
+  await main.getByRole('button', { name: 'Keep Reeve' }).click()
+  await expect(how).toBeFocused()
+  await expect(how).toHaveAttribute('aria-expanded', 'false')
+  await how.click()
+  await main.getByRole('button', { name: 'Remove Reeve' }).click()
+  await expect(main.getByRole('heading', { level: 2, name: /data will be deleted on/ })).toBeFocused()
+  await expect(main.getByText('Reeve has stopped working in the server.', { exact: false })).toBeVisible()
+})
+
+test('Data says why Reeve can\'t be removed yet', async ({ page }) => {
+  await signedIn(page)
+  await page.route(/\/api\/servers\/\d+\/data$/, route => route.fulfill({ json: { state: 'active', messageStoreDays: 14, exports: [], removal: null } }))
+  await page.route(/\/api\/servers\/\d+\/removal$/, route => route.fulfill({ status: 409, json: { error: 'cancel_first' } }))
+  await page.goto(`/dashboard/data?server=${guild}`)
+  const main = page.getByRole('main')
+  await main.getByRole('button', { name: 'How removal works' }).click()
+  await main.getByRole('button', { name: 'Remove Reeve' }).click()
+  await expect(main.getByRole('alert')).toHaveText('This server has a plan. Cancel the plan first, then remove Reeve.')
+})

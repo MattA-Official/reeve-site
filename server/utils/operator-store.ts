@@ -141,7 +141,7 @@ export async function queueExport(db: BatchDatabase, guild: string, by: Operator
 export type DeletionAnswer = 'started' | 'cancel_first' | 'paid_time_left' | 'already'
 
 // The end of the time a server has paid for: its latest subscription's period end. Null without one.
-async function paidUntil(db: BatchDatabase, guild: string): Promise<Date | null> {
+export async function paidUntil(db: BatchDatabase, guild: string): Promise<Date | null> {
   const [row] = await db.select({ end: subscriptions.currentPeriodEnd }).from(subscriptions)
     .where(eq(subscriptions.serverId, guild))
     .orderBy(desc(subscriptions.updatedAt), desc(subscriptions.id))

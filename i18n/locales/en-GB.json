@@ -876,6 +876,58 @@
       "measured": "Last report from the bot {time}.",
       "all": "Status for all of Reeve"
     },
+    "data": {
+      "notAdmin": "Only the server's owner or someone with Administrator can export its data or remove Reeve.",
+      "export": {
+        "label": "export",
+        "title": "Export {server}'s data",
+        "text": "An export of cases, reports, tickets and settings, as JSON and CSV files in one zip. It leaves out message text, ticket answers and transcripts, and who reported what.",
+        "action": "Request an export",
+        "requested": "Export requested. Its progress shows here.",
+        "requesting": "Requesting the export.",
+        "queued": "Export requested on {asked}. Waiting to start.",
+        "running": "Export requested on {asked}. Being built now.",
+        "ready": "Export requested on {asked} is ready. It stays available until {until}.",
+        "failed": "Export requested on {asked} didn't finish. Request another, or contact support if it happens again.",
+        "expired": "Export requested on {asked} has expired. Request a new one if you need it.",
+        "refused": {
+          "open": "An export is already being built. Wait for it to finish before you ask for another.",
+          "closed": "Exports closed 14 days after removal started."
+        }
+      },
+      "retention": {
+        "label": "retention",
+        "title": "What is kept",
+        "text": "Message log: {days}. Change it between 7 and 30 days in {configuration}, or with {command}.",
+        "days": {
+          "one": "{count} day",
+          "other": "{count} days"
+        },
+        "link": "The full retention schedule"
+      },
+      "remove": {
+        "label": "remove reeve",
+        "title": "Remove Reeve from {server} and delete its data",
+        "how": "How removal works",
+        "text": "Reeve stops working in the server straight away. Its data is kept for 30 days, and you can ask for an export in the first 14. Then it is deleted. Encrypted backups can't be opened once the data is deleted, and each one expires 35 days after it was made. If the server has a plan, cancel it first.",
+        "keep": "Keep Reeve",
+        "removing": "Removing Reeve.",
+        "reloadFailed": "Removal started. Reload this page to see the details.",
+        "action": "Remove Reeve",
+        "unavailable": "Reeve's bot for this server isn't answering, so nothing changed. Try again in a minute.",
+        "refused": {
+          "cancel_first": "This server has a plan. Cancel the plan first, then remove Reeve.",
+          "paid_time_left": "This server's plan is cancelled but paid until {date}. Removal starts by itself then.",
+          "already": "Removal has already started."
+        }
+      },
+      "removing": {
+        "label": "removal started",
+        "title": "{server}'s data will be deleted on {date}",
+        "text": "Reeve has stopped working in the server. You can ask for an export until {date}.",
+        "closed": "Reeve has stopped working in the server. Exports closed on {date}."
+      }
+    },
     "config": {
       "versionNote": {
         "website": "Saved on the website by {member}",

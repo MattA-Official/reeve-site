@@ -12,10 +12,11 @@ const { state, user, servers, selectedId, selected, load, choose, tabLink, annou
 const { isBuilt } = useSiteLinks()
 const signUpBuilt = computed(() => isBuilt('/sign-up'))
 
-// Only tabs that are built. Billing waits on Stripe; Configuration and Data come in their own PRs.
+// Only tabs that are built. Billing waits on Stripe.
 const tabs = [
   { key: 'overview', path: '/dashboard' },
   { key: 'config', path: '/dashboard/configuration' },
+  { key: 'data', path: '/dashboard/data' },
   { key: 'status', path: '/dashboard/status' },
 ] as const
 
