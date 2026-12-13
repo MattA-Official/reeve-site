@@ -29,7 +29,12 @@ export default defineEventHandler(async (event) => {
   const bundle = await liveOrStarter(db, guild.id, account.userId, new Date())
   const link = controlLink(event)
   try {
-    await callRuntime(() => link.provision(guild.id, bundle))
+    const provisioned = await callRuntime(() => link.provision(guild.id, bundle))
+    // Already provisioned (a retried sign-up, or a server set up by hand on staging): make sure the bot has
+    // the site's live version. A `changed` answer means a newer /config set landed first, which is fine.
+    if (provisioned.already && provisioned.configVersion !== bundle.version) {
+      await callRuntime(() => link.pushConfig(guild.id, bundle, provisioned.configVersion ?? null))
+    }
   }
   catch (error) {
     runtimeFailure(error)
