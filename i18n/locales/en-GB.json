@@ -809,7 +809,7 @@
         },
         "review": {
           "name": "Hosted AI review",
-          "desc": "Reviews of flagged messages, reports and appeals."
+          "desc": "Reviews of flagged messages and reports, and appeal summaries when a moderator asks."
         },
         "website": {
           "name": "Website and dashboard",
