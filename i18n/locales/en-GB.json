@@ -833,8 +833,8 @@
       },
       "settings": {
         "label": "settings",
-        "title": "Change settings in Discord",
-        "text": "Change single settings with {command}.",
+        "title": "Change settings here or in Discord",
+        "text": "Edit the configuration files in Configuration, or change single settings with {command}.",
         "action": "Open Configuration"
       },
       "screening": {
@@ -881,6 +881,50 @@
         "website": "Saved on the website by {member}",
         "discord": "Changed in Discord by {member}",
         "expiry": "{key} went back to its earlier value (timed change ended)"
+      },
+      "label": "configuration",
+      "files": "Configuration files",
+      "filesNote": "Each file is checked against your server and the others before anything is saved. Check configuration changes nothing. Save and reload applies all the files together.",
+      "check": "Check configuration",
+      "save": "Save and reload",
+      "working": "Checking with your server.",
+      "saving": "Saving and reloading.",
+      "before": {
+        "label": "before you save",
+        "text": "Changes are checked against your server before they're saved. If anything is wrong, nothing is saved and the last good configuration keeps running."
+      },
+      "checked": {
+        "label": "checked",
+        "title": "No problems found",
+        "text": "Every role and channel in your files exists in {server}, and Reeve can see each channel it needs."
+      },
+      "problems": {
+        "label": "problems",
+        "title": "Nothing was saved",
+        "text": "Fix these, then check again. The last good configuration keeps running.",
+        "stale": "These are from your last check, before your latest edits. Check again to update them."
+      },
+      "saved": {
+        "label": "saved",
+        "title": "Saved and reloaded",
+        "text": "Saved on {time}. Reeve keeps this version and records that {name} saved it.",
+        "replaced": "A change made in Discord with /config set just before you saved was replaced. Check that setting is still as you want it."
+      },
+      "changed": "Someone saved a newer version while you were editing, so nothing was saved. Copy your changes somewhere safe, then reload this page to start from the newest version.",
+      "notApplied": "The bot didn't take the new version, so the last good configuration keeps running. Try again in a minute.",
+      "unavailable": "Reeve's bot for this server isn't answering, so nothing was checked or saved. Try again in a minute.",
+      "notAdmin": "Only the server's owner or someone with Administrator can see and change its configuration.",
+      "empty": "This file is empty, so it isn't used. Leave it empty if you don't need it.",
+      "covers": {
+        "label": "the check covers",
+        "items": [
+          "Unknown keys are errors",
+          "Values stay in range, such as 7 to 30 days for the message log",
+          "Every role and channel ID exists in this server",
+          "Reeve can see each channel it needs",
+          "Ticket forms: up to 5 questions, labels up to 45 characters"
+        ],
+        "reference": "Configuration reference"
       }
     }
   },
