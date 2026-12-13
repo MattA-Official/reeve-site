@@ -51,8 +51,9 @@ export default defineNuxtConfig({
         },
       },
     }])),
-    // Each call asks Discord for the person's servers and may start a bot to check a config.
-    '/api/servers/**': {
+    // Each call asks Discord for the person's servers and may start a bot to check a config, or (sign-up)
+    // provision one.
+    ...Object.fromEntries(['/api/servers/**', '/api/sign-up'].map(route => [route, {
       headers: { 'cache-control': 'no-store' },
       security: {
         rateLimiter: {
@@ -61,6 +62,6 @@ export default defineNuxtConfig({
           ipHeader: process.env.NITRO_PRESET?.startsWith('cloudflare') ? 'cf-connecting-ip' : undefined,
         },
       },
-    },
+    }])),
   },
 })

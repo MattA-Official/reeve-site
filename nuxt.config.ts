@@ -121,7 +121,7 @@ export default defineNuxtConfig({
   nitro: {
     prerender: {
       crawlLinks: true,
-      routes: ['/', '/dashboard', '/dashboard/configuration', '/dashboard/data', '/dashboard/status'],
+      routes: ['/', '/dashboard', '/dashboard/add', '/dashboard/configuration', '/dashboard/data', '/dashboard/status'],
     },
     experimental: { tasks: true },
     // Retention for beta sign-up requests, daily at 03:00 UTC.
