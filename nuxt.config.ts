@@ -29,6 +29,7 @@ const workerVars = {
   // comma-separated build variable and written as a JSON array of strings: Nitro parses variables, and a
   // lone ID would otherwise arrive as a number too large to hold exactly.
   NUXT_DASHBOARD_ALLOWED_USERS: JSON.stringify((process.env.NUXT_DASHBOARD_ALLOWED_USERS ?? '').split(',').map(id => id.trim()).filter(Boolean)),
+  NUXT_DASHBOARD_OPERATORS: JSON.stringify((process.env.NUXT_DASHBOARD_OPERATORS ?? '').split(',').map(id => id.trim()).filter(Boolean)),
   NUXT_DISCORD_CLIENT_ID: process.env.NUXT_DISCORD_CLIENT_ID?.trim() || '',
   NUXT_DISCORD_REDIRECT_URI: process.env.NUXT_DISCORD_REDIRECT_URI?.trim() || '',
 }

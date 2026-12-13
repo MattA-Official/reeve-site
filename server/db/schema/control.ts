@@ -54,6 +54,9 @@ export const servers = sqliteTable('servers', {
   // Who signed the server up and pays for it.
   // Emptied if the account is erased; the server and its billing history stay.
   ownerAccountId: text('owner_account_id').references(() => accounts.id, { onDelete: 'set null' }),
+  // Set while an operator has suspended the server: the bot is stopped and no lease is issued. The
+  // lifecycle state is left alone, so resuming returns it to where it was.
+  suspendedAt: integer('suspended_at', { mode: 'timestamp' }),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
 }, table => [

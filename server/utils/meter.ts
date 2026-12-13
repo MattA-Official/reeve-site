@@ -156,7 +156,7 @@ export function refundFor(lease: { fromAllowance: number, fromPayg: number, pack
 
 // One attempt. Null when the batch lost a race and should be worked out again.
 async function tryIssue(db: BatchDatabase, guild: string, request: LeaseRequest, settings: MeterSettings, now: Date): Promise<LeaseAnswer | null> {
-  const [server] = await db.select({ state: servers.state }).from(servers).where(eq(servers.id, guild))
+  const [server] = await db.select({ state: servers.state, suspendedAt: servers.suspendedAt }).from(servers).where(eq(servers.id, guild))
   const [entitlement] = await db.select().from(entitlements).where(eq(entitlements.serverId, guild))
   const period = await currentPeriod(db, guild, now)
   const later = new Date(now.getTime() + RETRY_LATER_MS)
@@ -178,7 +178,7 @@ async function tryIssue(db: BatchDatabase, guild: string, request: LeaseRequest,
   let refused: ReturnType<typeof refusal> | null = null
   if (!server || server.state === 'onboarding' || !entitlement) refused = refusal('no_plan', later)
   else if (STOPPED_STATES.has(server.state) || (server.state === 'cancelled' && period.ended)) refused = refusal('cancelled', later)
-  else if (!SCREENING_STATES.has(server.state)) refused = refusal('suspended', later)
+  else if (!SCREENING_STATES.has(server.state) || server.suspendedAt) refused = refusal('suspended', later)
 
   let grant: { split: Split, packSpends: { packId: number, units: number }[] } | null = null
   if (!refused && entitlement) {

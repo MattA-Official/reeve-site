@@ -10,7 +10,7 @@ import { db } from 'hub:db'
 import { servers } from 'hub:db:schema'
 import { recordManagerCheck } from './account-store'
 import type { DashboardSession, DiscordGuild, ManageableGuild, SignInState } from './discord-auth'
-import { DiscordError, fetchGuilds, isSignedIn, manageableGuilds, SESSION_COOKIE, SESSION_MAX_AGE, SIGN_IN_COOKIE, SIGN_IN_MAX_AGE } from './discord-auth'
+import { DiscordError, fetchGuilds, isSignedIn, manageableGuilds, parseAllowedUsers, SESSION_COOKIE, SESSION_MAX_AGE, SIGN_IN_COOKIE, SIGN_IN_MAX_AGE } from './discord-auth'
 
 const sessionConfig = { name: SESSION_COOKIE, maxAge: SESSION_MAX_AGE }
 // The sign-in cookie must come back on Discord's redirect, a top-level navigation from another site, so it
@@ -82,4 +82,14 @@ export async function requireManager(event: RequestEvent, serverId: string, leve
   if (!guild) throw createError({ status: 403, statusText: 'You do not manage this server' })
   if (level === 'admin' && !guild.isAdmin) throw createError({ status: 403, statusText: 'Only the owner or an Administrator can change the bot' })
   return { account, guild }
+}
+
+// Reeve's own operators (C7). Anyone else, signed in or not, gets 404: the operator routes don't admit
+// they exist.
+export async function requireOperator(event: RequestEvent): Promise<Required<DashboardSession>> {
+  requireDashboard(event)
+  const session = await currentSession(event)
+  const operators = parseAllowedUsers(useRuntimeConfig().dashboard.operators)
+  if (!isSignedIn(session, Date.now()) || !operators.has(session.userId)) throw createError({ status: 404, statusText: 'Not found' })
+  return session
 }
