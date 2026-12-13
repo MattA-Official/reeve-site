@@ -50,6 +50,7 @@
       "head": "company"
     },
     "companyLine": "© {year} {name} Ltd · Registered in England and Wales, no. {number}",
+    "fineHead": "small print",
     "notAffiliated": "Reeve is not affiliated with Discord Inc."
   },
   "home": {

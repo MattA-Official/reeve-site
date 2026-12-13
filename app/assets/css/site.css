@@ -56,17 +56,21 @@
 
 /* The footer: tiles on the six-column grid, one bento gap below the page. SiteFooter sets each tile's span. */
 .rv-footer { max-width: var(--content-max); margin: 0 auto; box-sizing: border-box; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-14); padding: var(--space-14) var(--space-40) var(--space-40); border-top: 0; }
-.rv-footer-tile { grid-column: span var(--footer-span, 1); min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--space-4); padding: var(--space-18) var(--space-20); border: 1px solid var(--card-border); border-radius: var(--radius-card); background: var(--card-bg); }
-.rv-footer-lead { gap: var(--space-10); }
+.rv-footer-tile { grid-column: span var(--footer-span, 1); min-width: 0; display: flex; flex-direction: column; justify-content: flex-start; gap: var(--space-6); padding: var(--space-18) var(--space-20); border: 1px solid var(--card-border); border-radius: var(--radius-card); background: var(--card-bg); }
+/* One gap in every tile, so each head sits the same distance above its content. */
 .rv-footer-lead p { margin: 0; max-width: var(--lead-measure); font-size: var(--type-body-size); line-height: 1.55; color: var(--body); }
 .rv-footer-links { display: flex; flex-wrap: wrap; column-gap: var(--space-24); }
+/* Every tile starts with its bracketed head at the same height. The links keep their full target height, so the
+   list moves up by the target's extra height above the first line and its text lines up with the promise's. */
+.rv-footer-head { line-height: 1.5; }
+.rv-footer-links { margin-top: calc((1lh - var(--target-min)) / 2); }
 /* Footer links are site navigation, not a dense list, so they get the full target height. */
 .rv-footer .rv-footer-links a { min-height: var(--target-min); }
 
 /* Skip link: off screen until focused, then a button-like link at the top left. */
 .rv-skip { position: absolute; top: var(--space-12); left: var(--space-16); z-index: 2; display: inline-flex; align-items: center; min-height: var(--target-min); padding: 0 var(--space-16); border-radius: var(--radius-control); background: var(--accent); color: var(--on-accent); font-weight: 700; text-decoration: none; transform: translateY(-200%); }
 .rv-skip:focus { transform: none; }
-.rv-footer-fine { justify-content: flex-end; gap: var(--space-6); font-size: var(--type-note-size); line-height: 1.5; color: var(--muted); }
+.rv-footer-fine { font-size: var(--type-note-size); line-height: 1.5; color: var(--muted); }
 @container rv-page (max-width: 859px) {
   .rv-footer { grid-template-columns: minmax(0, 1fr); gap: var(--space-12); padding: var(--space-12) var(--space-16) var(--space-32); }
   .rv-footer-tile { grid-column: auto; }
@@ -177,6 +181,16 @@
   .rv-bento-cell[data-desk-size="small"] .rv-flip-front { padding: var(--space-14); }
   .rv-bento-cell[data-desk-size="small"] .rv-flip-title { font-size: var(--type-flip-title-compact-size); }
   .rv-bento-cell[data-desk-size="small"] .rv-flip-desc { display: none; }
+  /* A 1 × 1 card here is narrower than its longest chip, which wrapped to three lines, so the chip goes with the
+     description and the back says the rest. A two-column card keeps its first chip and two lines of description,
+     so it stays one row tall. */
+  .rv-bento-cell[data-desk-size="small"] .rv-chips { display: none; }
+  .rv-bento-cell[data-desk-size="medium"] .rv-chips > :nth-child(n + 2) { display: none; }
+  .rv-bento-cell[data-desk-size="medium"] .rv-flip-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  /* The footer's link tiles are too narrow for their links here, so the promise takes a row of its own. */
+  .rv-footer { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rv-footer-tile { grid-column: auto; }
+  .rv-footer-lead { grid-column: 1 / -1; }
 }
 @container rv-page (max-width: 859px) {
   .rv-bento-hero .rv-bento-actions { display: flex; }
