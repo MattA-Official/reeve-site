@@ -8,7 +8,10 @@ const masthead = computed(() => route.meta.masthead === true && !error.value)
 </script>
 
 <template>
-  <div class="rv-page">
+  <div
+    class="rv-page"
+    :data-masthead="masthead ? '' : undefined"
+  >
     <!-- Skips the logo and nav: on the home page they sit inside main, in the masthead card. -->
     <a
       class="rv-skip"
