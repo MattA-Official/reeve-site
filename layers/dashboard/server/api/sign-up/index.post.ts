@@ -30,10 +30,18 @@ export default defineEventHandler(async (event) => {
   const link = controlLink(event)
   try {
     const provisioned = await callRuntime(() => link.provision(guild.id, bundle))
-    // Already provisioned (a retried sign-up, or a server set up by hand on staging): make sure the bot has
-    // the site's live version. A `changed` answer means a newer /config set landed first, which is fine.
-    if (provisioned.already && provisioned.configVersion !== bundle.version) {
-      await callRuntime(() => link.pushConfig(guild.id, bundle, provisioned.configVersion ?? null))
+    // Already provisioned (a retried sign-up, or a server set up by hand on staging). Site versions only go
+    // up, so push the live bundle only when the bot runs nothing or an older version. When the bot is ahead,
+    // a /config set landed that the site hasn't recorded yet: leave it alone.
+    if (provisioned.already) {
+      const running = provisioned.configVersion ?? null
+      if (running === null || running < bundle.version) {
+        const pushed = await callRuntime(() => link.pushConfig(guild.id, bundle, running))
+        if (!pushed.applied) console.warn('sign-up: config push not applied', { guild: guild.id, reason: pushed.reason, current: pushed.current })
+      }
+      else if (running > bundle.version) {
+        console.warn('sign-up: bot is ahead of the site', { guild: guild.id, running, site: bundle.version })
+      }
     }
   }
   catch (error) {
