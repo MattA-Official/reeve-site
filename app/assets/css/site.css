@@ -244,3 +244,22 @@
 .rv-status-list { margin: 0; padding: 0; list-style: none; }
 .rv-status-body { display: flex; flex-direction: column; gap: var(--space-12); }
 .rv-status-notes .rv-callout-text { font-size: var(--type-prose-size); line-height: 1.55; color: var(--t-sub); }
+
+/* ---------------------------------------------------------------- owner dashboard (Site-Citation-Dashboard-*) */
+.rv-dash-head { display: flex; flex-direction: column; gap: var(--space-10); padding-top: var(--space-24); }
+.rv-dash-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-12) var(--space-18); }
+.rv-dash-h1 { font-size: var(--type-doc-h1-size); line-height: 1.05; letter-spacing: -0.02em; }
+.rv-dash-who { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6) var(--space-16); margin: 0; font-size: var(--type-note-size); color: var(--muted); }
+.rv-dash-tabs { flex-wrap: wrap; margin-top: var(--space-24); border-bottom: 1px solid var(--rule); }
+.rv-dash-body { padding-top: var(--space-24); }
+.rv-dash-state { max-width: var(--prose-measure); }
+.rv-dash-state .rv-btn { align-self: flex-start; }
+.rv-dash-help a { min-height: var(--target-min); display: flex; align-items: center; border-top: 1px solid var(--t-rule); color: var(--t-fg); font-weight: 600; text-decoration: none; }
+.rv-dash-measured { margin: var(--space-12) 0 0; font-size: var(--type-fine-size); color: var(--muted); }
+.rv-dash-all { display: inline-flex; align-items: center; min-height: var(--target-min); margin-top: var(--space-12); color: var(--link); font-weight: 700; }
+@container rv-page (max-width: 859px) {
+  .rv-dash-h1 { font-size: var(--type-h1-narrow-size); }
+}
+/* The switcher's caret is decoration: keep it out of the button's accessible name, as with the Menu sign. */
+.rv-switcher-btn::after { content: "\25be" / ""; }
+.rv-switcher-btn[aria-expanded="true"]::after { content: "\25b4" / ""; }

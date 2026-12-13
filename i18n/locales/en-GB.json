@@ -759,6 +759,121 @@
     }
   },
   "dashboard": {
+    "kicker": "dashboard",
+    "title": "Dashboard",
+    "description": "Your server's plan, screened messages and health.",
+    "tabs": {
+      "label": "Dashboard",
+      "overview": "Overview",
+      "billing": "Billing",
+      "config": "Configuration",
+      "data": "Data",
+      "status": "Status"
+    },
+    "switcher": {
+      "label": "server",
+      "menu": "Choose a server",
+      "head": "servers reeve is in",
+      "add": "Add to another server",
+      "item": "{plan} · about {members} members",
+      "itemNoPlan": "No plan · about {members} members",
+      "itemNoCount": "{plan}"
+    },
+    "signedInAs": "Signed in with Discord as {name}",
+    "signOut": "Sign out",
+    "state": {
+      "loading": "Loading your servers.",
+      "off": {
+        "title": "The dashboard isn't open yet",
+        "text": "It opens when Reeve launches."
+      },
+      "signedOut": {
+        "title": "Sign in to manage your server",
+        "text": "Sign in with Discord. Reeve asks only who you are and which servers you're in, never your email.",
+        "action": "Sign in with Discord"
+      },
+      "expired": "Your sign-in ran out. Sign in again to carry on.",
+      "noServers": {
+        "title": "No servers to manage yet",
+        "text": "You manage no server that Reeve is in. If you've just added Reeve, sign out and in again.",
+        "action": "Add Reeve to a server"
+      },
+      "notManager": "You don't manage this server in Discord any more, so its dashboard is closed to you.",
+      "error": "Something went wrong loading this. Try again in a minute.",
+      "retry": "Try again"
+    },
+    "plans": {
+      "small": "Community",
+      "medium": "Community Plus",
+      "large": "Organisation"
+    },
+    "overview": {
+      "limit": {
+        "label": "plan limit",
+        "title": "{server} has passed {limit} members",
+        "text": "That's the limit for {plan}. Nothing changes until {date}: until then your screened-message allowance is raised to the next plan's. After that it goes back to {plan}'s, unless you change plan.",
+        "link": "How plan limits work"
+      },
+      "plan": {
+        "label": "plan",
+        "price": "{price} a month, plus VAT where it applies",
+        "renews": "Renews {date}",
+        "ends": "Ends {date}",
+        "trial": "Free trial until {date}",
+        "none": "No plan yet",
+        "noneText": "You choose a plan when billing opens."
+      },
+      "usage": {
+        "label": "screened messages this period",
+        "used": "{used} of {allowance} used",
+        "meter": "About {percent} per cent used",
+        "breakdown": "Gate {gate} · full checks {full} · edits {edit}. Resets on {date}. Packs left: {packs} messages. If both run out, screening pauses until {date}; reports, cases, tickets and AutoMod keep working."
+      },
+      "settings": {
+        "label": "settings",
+        "title": "Change settings here or in Discord",
+        "text": "Edit the configuration files in Configuration, or change single settings with {command}.",
+        "action": "Open Configuration"
+      },
+      "screening": {
+        "label": "screening",
+        "working": "Working",
+        "waiting": "Waiting for the bot",
+        "silent": "Not reporting",
+        "last": "Last batch screened {time}.",
+        "none": "No batch screened yet."
+      },
+      "help": {
+        "label": "help",
+        "docs": "Docs",
+        "support": "Support",
+        "status": "Status"
+      }
+    },
+    "status": {
+      "discord": {
+        "name": "Discord connection",
+        "connected": "Reeve is connected to {server}.",
+        "disconnected": "Reeve can't reach {server} at the moment.",
+        "on": "connected",
+        "off": "disconnected"
+      },
+      "screening": {
+        "name": "Message screening",
+        "on": "working",
+        "off": "not reporting"
+      },
+      "review": {
+        "name": "Hosted AI review",
+        "last": "Last review {time}.",
+        "none": "No review yet.",
+        "on": "working",
+        "off": "not reporting"
+      },
+      "waiting": "Reeve hasn't reported from this server yet.",
+      "measured": "Last report from the bot {time}.",
+      "all": "Status for all of Reeve"
+    },
     "config": {
       "versionNote": {
         "website": "Saved on the website by {member}",

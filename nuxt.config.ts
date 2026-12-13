@@ -100,6 +100,10 @@ export default defineNuxtConfig({
   // window only and never stored or logged. On Workers each instance keeps its own count, so this slows
   // abuse rather than stopping it. Cloudflare's own header is used there, because X-Forwarded-For can be forged.
   routeRules: {
+    // The owner dashboard (layers/dashboard) renders in the browser from its /api routes: the prerender
+    // writes only an empty shell, kept out of search.
+    '/dashboard': { ssr: false, robots: false },
+    '/dashboard/**': { ssr: false, robots: false },
     '/api/beta': {
       security: {
         rateLimiter: {
@@ -117,7 +121,7 @@ export default defineNuxtConfig({
   nitro: {
     prerender: {
       crawlLinks: true,
-      routes: ['/'],
+      routes: ['/', '/dashboard', '/dashboard/status'],
     },
     experimental: { tasks: true },
     // Retention for beta sign-up requests, daily at 03:00 UTC.
