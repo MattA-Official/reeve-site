@@ -17,11 +17,12 @@ export interface PlanSettings {
   stripePriceId?: string | null
 }
 
-// The drafts from the hosted plan, used when runtime config gives none.
+// The drafts from the hosted plan, used when runtime config gives none. Raised about 20% on 13 Dec 2026 to
+// cover the store cut on Discord sales (warden PR #230).
 export const DRAFT_PLANS: readonly PlanSettings[] = [
-  { key: 'small', memberLimit: 5_000, monthlyUnits: 250_000, triageLimit: 500, unitRates: { gate: 1, full: 6, edit: 1 }, supportLevel: 'standard', monthlyPricePence: 900 },
-  { key: 'medium', memberLimit: 25_000, monthlyUnits: 1_000_000, triageLimit: 2_000, unitRates: { gate: 1, full: 6, edit: 1 }, supportLevel: 'standard', monthlyPricePence: 2_400 },
-  { key: 'large', memberLimit: null, monthlyUnits: 2_000_000, triageLimit: 5_000, unitRates: { gate: 1, full: 6, edit: 1 }, supportLevel: 'priority', monthlyPricePence: 4_900 },
+  { key: 'small', memberLimit: 5_000, monthlyUnits: 250_000, triageLimit: 500, unitRates: { gate: 1, full: 6, edit: 1 }, supportLevel: 'standard', monthlyPricePence: 1_100 },
+  { key: 'medium', memberLimit: 25_000, monthlyUnits: 1_000_000, triageLimit: 2_000, unitRates: { gate: 1, full: 6, edit: 1 }, supportLevel: 'standard', monthlyPricePence: 2_900 },
+  { key: 'large', memberLimit: null, monthlyUnits: 2_000_000, triageLimit: 5_000, unitRates: { gate: 1, full: 6, edit: 1 }, supportLevel: 'priority', monthlyPricePence: 5_900 },
 ]
 
 // A plan with no member limit is stored with the largest integer SQLite holds.

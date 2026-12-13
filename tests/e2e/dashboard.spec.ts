@@ -25,7 +25,7 @@ function overviewFor(id: string) {
   }
   return {
     server: { id: guild, name: 'The Reading Room', state: 'active', approximateMemberCount: 5240 },
-    plan: { key: 'small', memberLimit: 5000, monthlyPricePence: 900, status: 'active', trialEndsAt: null, currentPeriodEnd: '2027-02-04T00:00:00.000Z', cancelAtPeriodEnd: false },
+    plan: { key: 'small', memberLimit: 5000, monthlyPricePence: 1100, status: 'active', trialEndsAt: null, currentPeriodEnd: '2027-02-04T00:00:00.000Z', cancelAtPeriodEnd: false },
     graceEndsAt: '2027-02-10T00:00:00.000Z', limitedFrom: null,
     period: { start: now, end: '2027-02-04T00:00:00.000Z', allowance: 250000, allowanceUsed: 205000, byMethod: { gate: 180000, full: 24000, edit: 1000 } },
     packsLeft: 5000,
@@ -60,7 +60,7 @@ test('the overview shows the plan, this period\'s screened messages and screenin
   await page.goto('/dashboard')
   await expect(page.getByText('Signed in with Discord as Matt')).toBeVisible()
   await expect(page.getByRole('heading', { level: 2, name: 'Community', exact: true })).toBeVisible()
-  await expect(page.getByText('£9 a month, plus VAT where it applies · renews 4 February 2027', { exact: true })).toBeVisible()
+  await expect(page.getByText('£11 a month, plus VAT where it applies · renews 4 February 2027', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { level: 2, name: '205,000 of 250,000 used' })).toBeVisible()
   await expect(page.getByRole('img', { name: 'About 82 per cent used' })).toBeVisible()
   await expect(page.getByText(/^Gate 180,000 · full checks 24,000 · edits 1,000\. Resets on 4 February 2027\. Packs left: 5,000 messages\. If the allowance, packs and any pay-as-you-go budget all run out/)).toBeVisible()
@@ -233,7 +233,7 @@ test('Add Reeve takes a server and a plan, then gives the install link', async (
       servers: [{ id: guild, name: 'The Reading Room', hasReeve: true }, { id: other, name: 'Night Owls', hasReeve: false }],
       plans: [
         { key: 'small', memberLimit: 5000, monthlyUnits: 250000, monthlyPricePence: 900 },
-        { key: 'large', memberLimit: null, monthlyUnits: 2000000, monthlyPricePence: 4900 },
+        { key: 'large', memberLimit: null, monthlyUnits: 2000000, monthlyPricePence: 5900 },
       ],
       paymentOpen: false,
     } })
@@ -258,11 +258,11 @@ test('Add Reeve takes a server and a plan, then gives the install link', async (
   await expect(steps.nth(1)).toHaveAttribute('aria-current', 'step')
   await expect(steps.first()).toContainText('Done')
   await main.getByRole('button', { name: /Organisation/ }).click()
-  await expect(main.getByRole('button', { name: /Organisation/ })).toContainText('Any size · £49 a month')
+  await expect(main.getByRole('button', { name: /Organisation/ })).toContainText('Any size · £59 a month')
   await main.getByRole('button', { name: 'Continue to payment' }).click()
 
   await expect(main.getByText('Night Owls', { exact: true })).toBeVisible()
-  await expect(main.getByText('£49 a month, plus VAT where it applies')).toBeVisible()
+  await expect(main.getByText('£59 a month, plus VAT where it applies')).toBeVisible()
   await main.getByRole('button', { name: 'Continue without paying' }).click()
   await expect(main.getByRole('heading', { level: 2, name: 'Last step: add Reeve to Night Owls' })).toBeFocused()
   expect(posted).toEqual({ guild: other, plan: 'large' })
