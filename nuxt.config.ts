@@ -136,6 +136,9 @@ export default defineNuxtConfig({
         // The runtime's ControlLink entrypoint (C3). Only once the runtime Worker exists and exports it, or
         // the deploy fails: set REEVE_RUNTIME_SERVICE on the build to its Worker name.
         ...(runtimeService ? { services: [{ binding: 'RUNTIME', service: runtimeService, entrypoint: 'ControlLink' }] } : {}),
+        // Request logs and timings in Workers Logs, on staging only, to see where dashboard time goes. They
+        // hold URLs (server IDs) and warnings, never session cookies or tokens, and Cloudflare keeps them 7 days.
+        ...(environment === 'staging' ? { observability: { enabled: true } } : {}),
         // Workers Builds deploys under the Worker's own name; this names local builds the same way.
         ...(environment ? { name: environment === 'production' ? 'reeve-site' : `reeve-site-${environment}` } : {}),
       },

@@ -56,6 +56,20 @@ watch(selectedId, async (id) => {
   }
 }, { immediate: true })
 
+// Warden can't start without these (warden-rules files.rs reads all three rules files), so an empty one is
+// reported here rather than sent to the bot. automod.toml and warden.local.toml are optional.
+const REQUIRED = ['warden.toml', 'rules/public.toml', 'rules/internal.toml', 'rules/ethics.md'] as const
+function emptyRequired(): boolean {
+  const empty = REQUIRED.filter(name => (files[name] ?? '').trim() === '')
+  if (!empty.length) return false
+  notice.value = ''
+  problems.value = empty.map(file => t('dashboard.config.emptyFile', { file }))
+  stale.value = false
+  phase.value = 'problems'
+  showResult()
+  return true
+}
+
 // Optional files left empty are left out of the bundle.
 const bundle = () => ({
   ...otherFiles.value,
@@ -96,7 +110,7 @@ function failure(error: unknown) {
 }
 
 async function check() {
-  if (!selectedId.value || busy.value) return
+  if (!selectedId.value || busy.value || emptyRequired()) return
   notice.value = ''
   phase.value = 'checking'
   try {
@@ -112,7 +126,7 @@ async function check() {
 }
 
 async function save() {
-  if (!selectedId.value || busy.value) return
+  if (!selectedId.value || busy.value || emptyRequired()) return
   notice.value = ''
   phase.value = 'saving'
   try {

@@ -1010,6 +1010,7 @@
       "save": "Save and reload",
       "working": "Checking with your server.",
       "saving": "Saving and reloading.",
+      "emptyFile": "{file} is empty. Reeve needs it to start, so add it before checking.",
       "before": {
         "label": "before you save",
         "text": "Changes are checked against your server before they're saved. If anything is wrong, nothing is saved and the last good configuration keeps running."

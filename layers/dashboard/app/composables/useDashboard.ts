@@ -34,13 +34,16 @@ export function useDashboard() {
   async function load() {
     state.value = 'loading'
     try {
+      // Both at once: a signed-out visitor's server list just answers 401, which the session answer explains.
+      const serversCall = $fetch<{ servers: ManagedServer[] }>('/api/servers')
+      serversCall.catch(() => null)
       const session = await $fetch<{ signedIn: boolean, user?: { id: string, name: string } }>('/api/auth/session')
       if (!session.signedIn || !session.user) {
         state.value = 'signedOut'
         return
       }
       user.value = session.user
-      const answer = await $fetch<{ servers: ManagedServer[] }>('/api/servers')
+      const answer = await serversCall
       servers.value = answer.servers
       state.value = answer.servers.length ? 'ready' : 'noServers'
     }

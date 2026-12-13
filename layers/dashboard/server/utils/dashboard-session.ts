@@ -9,6 +9,7 @@ import { eq } from 'drizzle-orm'
 import { db } from 'hub:db'
 import { servers } from 'hub:db:schema'
 import { recordManagerCheck } from './account-store'
+import { guildCache } from './guild-cache'
 import type { DashboardSession, DiscordGuild, ManageableGuild, SignInState } from './discord-auth'
 import { DiscordError, fetchGuilds, isSignedIn, manageableGuilds, parseAllowedUsers, SESSION_COOKIE, SESSION_MAX_AGE, SIGN_IN_COOKIE, SIGN_IN_MAX_AGE } from './discord-auth'
 
@@ -58,32 +59,53 @@ export async function requireAccount(event: RequestEvent): Promise<Required<Dash
   return session
 }
 
-// The servers the person owns or has Manage Server in, asked of Discord now. A refused token ends the session.
+// The servers the person owns or has Manage Server in. Reads (GET) may use the list Discord gave in the last
+// minute; anything that changes something asks Discord now. A refused token ends the session.
 export async function manageableNow(event: RequestEvent, account: Required<DashboardSession>): Promise<ManageableGuild[]> {
+  return manageableGuilds((await guildsOf(event, account)).guilds)
+}
+
+async function guildsOf(event: RequestEvent, account: Required<DashboardSession>): Promise<{ guilds: DiscordGuild[], fresh: boolean }> {
+  const now = Date.now()
+  if (event.req.method === 'GET') {
+    const cached = guildCache.get(account.userId, account.accessToken, now)
+    if (cached) {
+      event.res.headers.append('server-timing', 'discord;desc="cached"')
+      return { guilds: cached, fresh: false }
+    }
+  }
   let guilds: DiscordGuild[]
   try {
     guilds = await fetchGuilds(account.accessToken)
   }
   catch (error) {
+    guildCache.forget(account.userId)
     if (error instanceof DiscordError && error.status === 401) {
       await endDashboardSession(event)
       throw createError({ status: 401, statusText: 'Sign in with Discord' })
     }
     throw createError({ status: 502, statusText: 'Discord did not answer' })
   }
-  return manageableGuilds(guilds)
+  event.res.headers.append('server-timing', `discord;dur=${Date.now() - now}`)
+  guildCache.set(account.userId, account.accessToken, guilds, Date.now())
+  return { guilds, fresh: true }
 }
 
-// For anything sensitive: asks Discord again, now, whether the person owns or has Manage Server in the
-// server, and that Reeve knows the server. The cached row in server_managers is never enough on its own.
+// Whether the person owns or has Manage Server in the server, and that Reeve knows the server. Changes ask
+// Discord now; reads may use the last minute's answer (guild-cache.ts). The cached row in server_managers
+// is never enough on its own.
 // `admin` also needs owner or Administrator: the config routes use it.
 export async function requireManager(event: RequestEvent, serverId: string, level: 'manage' | 'admin' = 'manage'): Promise<{ account: Required<DashboardSession>, guild: ManageableGuild }> {
   const account = await requireAccount(event)
-  const [known] = await db.select({ id: servers.id }).from(servers).where(eq(servers.id, serverId))
+  // Both at once: the D1 read and the Discord call are each a round trip.
+  const [[known], { guilds, fresh }] = await Promise.all([
+    db.select({ id: servers.id }).from(servers).where(eq(servers.id, serverId)),
+    guildsOf(event, account),
+  ])
   if (!known) throw createError({ status: 404, statusText: 'Not found' })
 
-  const guild = (await manageableNow(event, account)).find(candidate => candidate.id === serverId)
-  await recordManagerCheck(db, account.userId, serverId, guild, new Date())
+  const guild = manageableGuilds(guilds).find(candidate => candidate.id === serverId)
+  if (fresh) await recordManagerCheck(db, account.userId, serverId, guild, new Date())
   if (!guild) throw createError({ status: 403, statusText: 'You do not manage this server' })
   if (level === 'admin' && !guild.isAdmin) throw createError({ status: 403, statusText: 'Only the owner or an Administrator can change the bot' })
   return { account, guild }

@@ -107,12 +107,12 @@ test('Status lists the connection, screening and review in words', async ({ page
 
 test('Configuration shows each file as a tab, checks with the bot and saves', async ({ page }) => {
   await signedIn(page)
-  const live = { version: 4, files: { 'warden.toml': '# warden.toml\n[logging]\nmessage_store_days = 14\n', 'rules/public.toml': '# public rules\n' } }
+  const live = { version: 4, files: { 'warden.toml': '# warden.toml\n[logging]\nmessage_store_days = 14\n', 'rules/public.toml': '# public rules\n', 'rules/internal.toml': '# internal rules\n', 'rules/ethics.md': '# ethics\n' } }
   await page.route(/\/api\/servers\/\d+\/config$/, async (route) => {
     if (route.request().method() === 'GET') return route.fulfill({ json: { live, history: [] } })
     const body = route.request().postDataJSON() as { files: Record<string, string>, basedOn: number }
     expect(body.basedOn).toBe(4)
-    expect(Object.keys(body.files).sort()).toEqual(['rules/public.toml', 'warden.toml'])
+    expect(Object.keys(body.files).sort()).toEqual(['rules/ethics.md', 'rules/internal.toml', 'rules/public.toml', 'warden.toml'])
     return route.fulfill({ status: 201, json: { version: 5 } })
   })
   let checks = 0
@@ -156,11 +156,27 @@ test('Configuration shows each file as a tab, checks with the bot and saves', as
 test('Configuration says so when someone saved a newer version first', async ({ page }) => {
   await signedIn(page)
   await page.route(/\/api\/servers\/\d+\/config$/, route => route.request().method() === 'GET'
-    ? route.fulfill({ json: { live: { version: 4, files: { 'warden.toml': '# x\n' } }, history: [] } })
+    ? route.fulfill({ json: { live: { version: 4, files: { 'warden.toml': '# x\n', 'rules/public.toml': '# p\n', 'rules/internal.toml': '# i\n', 'rules/ethics.md': '# e\n' } }, history: [] } })
     : route.fulfill({ status: 409, json: { error: 'changed', live: 5 } }))
   await page.goto(`/dashboard/configuration?server=${guild}`)
   await page.getByRole('button', { name: 'Save and reload' }).click()
   await expect(page.getByRole('alert')).toContainText('Someone saved a newer version while you were editing')
+})
+
+test('Configuration names the rules files that are still empty, without asking the bot', async ({ page }) => {
+  await signedIn(page)
+  let checks = 0
+  await page.route(/\/api\/servers\/\d+\/config$/, route => route.fulfill({ json: { live: { version: 1, files: { 'warden.toml': '[guild]\nid = 1\n' } }, history: [] } }))
+  await page.route(/\/api\/servers\/\d+\/config\/check$/, (route) => {
+    checks++
+    return route.fulfill({ json: { ok: true } })
+  })
+  await page.goto(`/dashboard/configuration?server=${guild}`)
+  await page.getByRole('button', { name: 'Check configuration' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'Nothing was saved' })).toBeVisible()
+  await expect(page.getByText('rules/public.toml is empty. Reeve needs it to start, so add it before checking.')).toBeVisible()
+  await expect(page.getByText('rules/ethics.md is empty.', { exact: false })).toBeVisible()
+  expect(checks).toBe(0)
 })
 
 test('Data shows the message log, asks for an export and removes Reeve after saying how', async ({ page }) => {
