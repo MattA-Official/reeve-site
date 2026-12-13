@@ -21,9 +21,9 @@ export default defineEventHandler(async (event) => {
   const clientId = (useRuntimeConfig().discord as { clientId?: string }).clientId
   if (!clientId) throw createError({ status: 503, statusText: 'Sign-up is not set up' })
   const answer = await registerServer(db, guild, account.userId, new Date())
-  if (answer === 'taken') {
+  if (answer === 'taken' || answer === 'removed') {
     setResponseStatus(event, 409)
-    return { error: 'taken' }
+    return { error: answer }
   }
   // Provisioning is safe to repeat: it stores the live bundle, so a sign-up that failed here can be retried.
   const bundle = await liveOrStarter(db, guild.id, account.userId, new Date())

@@ -4,7 +4,7 @@
 // so it opens only where the dashboard does; /sign-up stays the beta form until launch.
 type Step = 1 | 2 | 3 | 4
 interface Offer {
-  servers: { id: string, name: string, hasReeve: boolean }[]
+  servers: { id: string, name: string, hasReeve: boolean, removed?: boolean }[]
   plans: { key: string, memberLimit: number | null, monthlyUnits: number, monthlyPricePence: number }[]
   paymentOpen: boolean
 }
@@ -69,8 +69,9 @@ async function start() {
   }
   catch (error) {
     const status = (error as { statusCode?: number } | null)?.statusCode
+    const reason = (error as { data?: { error?: string } } | null)?.data?.error
     notice.value = ''
-    failure.value = t(status === 409 ? 'dashboard.add.taken' : status === 503 ? 'dashboard.add.unavailable' : status === 403 ? 'dashboard.add.notManager' : 'dashboard.state.error')
+    failure.value = t(status === 409 && reason === 'removed' ? 'dashboard.add.removed' : status === 409 ? 'dashboard.add.taken' : status === 503 ? 'dashboard.add.unavailable' : status === 403 ? 'dashboard.add.notManager' : 'dashboard.state.error')
   }
   finally {
     busy.value = false
@@ -194,7 +195,7 @@ async function start() {
                 @click="candidate.hasReeve || (serverId = candidate.id)"
               >
                 <b>{{ candidate.name }}</b>
-                <span>{{ candidate.hasReeve ? t('dashboard.add.server.hasReeve') : serverId === candidate.id ? t('dashboard.add.steps.selected') : t('dashboard.add.server.choose') }}</span>
+                <span>{{ candidate.removed ? t('dashboard.add.server.removed') : candidate.hasReeve ? t('dashboard.add.server.hasReeve') : serverId === candidate.id ? t('dashboard.add.steps.selected') : t('dashboard.add.server.choose') }}</span>
               </button>
             </div>
             <div class="rv-dash-actions">

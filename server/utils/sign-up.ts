@@ -2,7 +2,7 @@
 // the link that adds Reeve's bot to it. Payment is stubbed until Stripe is set up (D3, B1): no
 // subscription is written, so the server stays in `onboarding`. The runtime is told about the server
 // (provision) with a starter configuration before the bot joins.
-import { and, eq, sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { configVersions, serverManagers, servers } from '../db/schema/control'
 import type { ConfigFiles } from './config-bundle'
 import { bundleHash } from './config-bundle'
@@ -52,21 +52,24 @@ export function signUpPlans(settings: readonly PlanSettings[]) {
   return settings.map(plan => ({ key: plan.key, memberLimit: plan.memberLimit, monthlyUnits: plan.monthlyUnits, monthlyPricePence: plan.monthlyPricePence }))
 }
 
-// Which of these servers Reeve already has (anything not deleted).
-export async function serversWithReeve(db: BatchDatabase, ids: string[]): Promise<Set<string>> {
-  if (!ids.length) return new Set()
-  const rows = await db.select({ id: servers.id }).from(servers)
-    .where(and(sql`${servers.id} in ${ids}`, sql`${servers.state} <> 'deleted'`))
-  return new Set(rows.map(row => row.id))
+// States in which a server has been removed from Reeve: it can't be signed up again yet (its row stays for
+// the records, and a removal in progress must not be undone by a new sign-up).
+const REMOVED_STATES: readonly string[] = ['pending_deletion', 'deleted']
+
+// Which of these servers Reeve already has, and which were removed from it.
+export async function serversWithReeve(db: BatchDatabase, ids: string[]): Promise<Map<string, 'active' | 'removed'>> {
+  if (!ids.length) return new Map()
+  const rows = await db.select({ id: servers.id, state: servers.state }).from(servers).where(sql`${servers.id} in ${ids}`)
+  return new Map(rows.map(row => [row.id, REMOVED_STATES.includes(row.state) ? 'removed' : 'active']))
 }
 
-export type RegisterAnswer = 'registered' | 'yours' | 'taken'
+export type RegisterAnswer = 'registered' | 'yours' | 'taken' | 'removed'
 
 // Writes the server as `onboarding`, owned by the person signing it up, unless Reeve already has it. Signing
-// the same server up again is harmless: `yours` if they signed it up before. A deleted server can't be
-// signed up again yet (its row stays for the records).
+// the same server up again is harmless: `yours` if they signed it up before. A removed server is refused.
 export async function registerServer(db: BatchDatabase, guild: { id: string, name: string, isOwner: boolean }, accountId: string, now: Date): Promise<RegisterAnswer> {
-  const [existing] = await db.select({ owner: servers.ownerAccountId }).from(servers).where(eq(servers.id, guild.id))
+  const [existing] = await db.select({ owner: servers.ownerAccountId, state: servers.state }).from(servers).where(eq(servers.id, guild.id))
+  if (existing && REMOVED_STATES.includes(existing.state)) return 'removed'
   if (existing) return existing.owner === accountId ? 'yours' : 'taken'
   await db.batch([
     db.insert(servers).values({ id: guild.id, name: guild.name, state: 'onboarding', ownerAccountId: accountId, createdAt: now, updatedAt: now }).onConflictDoNothing(),

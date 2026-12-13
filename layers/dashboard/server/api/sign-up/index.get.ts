@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   const guilds = await manageableNow(event, account)
   const withReeve = await serversWithReeve(db, guilds.map(guild => guild.id))
   return {
-    servers: guilds.map(guild => ({ id: guild.id, name: guild.name, hasReeve: withReeve.has(guild.id) })),
+    servers: guilds.map(guild => ({ id: guild.id, name: guild.name, hasReeve: withReeve.has(guild.id), removed: withReeve.get(guild.id) === 'removed' })),
     plans: signUpPlans(planSettings() ?? DRAFT_PLANS),
     paymentOpen: false,
   }

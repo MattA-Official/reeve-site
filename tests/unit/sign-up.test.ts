@@ -50,7 +50,20 @@ describe('signing a server up', () => {
     expect(managers).toMatchObject([{ accountId: owner, isOwner: true }])
     expect(await registerServer(db, guild, owner, now)).toBe('yours')
     expect(await registerServer(db, guild, someoneElse, now)).toBe('taken')
-    expect(await serversWithReeve(db, [guild.id, '1'])).toEqual(new Set([guild.id]))
+    expect(await serversWithReeve(db, [guild.id, '1'])).toEqual(new Map([[guild.id, 'active']]))
+  })
+
+  it('refuses a server that is being removed or was deleted, and says so', async () => {
+    for (const state of ['pending_deletion', 'deleted']) {
+      await db.delete(serverManagers)
+      await db.delete(servers)
+      await db.insert(servers).values({ id: guild.id, name: guild.name, state, ownerAccountId: owner, createdAt: now, updatedAt: now })
+      expect(await registerServer(db, guild, owner, now)).toBe('removed')
+      expect(await registerServer(db, guild, someoneElse, now)).toBe('removed')
+      expect(await serversWithReeve(db, [guild.id])).toEqual(new Map([[guild.id, 'removed']]))
+      const [row] = await db.select().from(servers).where(eq(servers.id, guild.id))
+      expect(row?.state).toBe(state)
+    }
   })
 
   it('starts the server on a bundle holding only its guild ID, written once', async () => {

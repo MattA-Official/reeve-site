@@ -902,6 +902,7 @@
         "none": "You don't own or have Manage Server in any server. Ask the server's owner to add Reeve, or to give you Manage Server.",
         "choose": "Not using Reeve yet",
         "hasReeve": "Already using Reeve",
+        "removed": "Removed from Reeve. It can't be added again yet",
         "pick": "Choose a server to continue."
       },
       "plan": {
@@ -929,17 +930,17 @@
         "text": "Discord will show the permissions Reeve needs. They include reading and sending messages in channels it can see, managing messages and threads, timing members out, kicking and banning members, managing the server for AutoMod, and viewing the audit log. Reeve never asks for Administrator.",
         "action": "Add to Discord",
         "configure": "Set up your configuration",
-        "after": "Reeve starts with a minimal configuration. Add your channels and roles on the Configuration tab before it can moderate."
+        "after": "Reeve starts with a minimal configuration. The server's owner, or someone with Administrator, adds your channels and roles on the Configuration tab before it can moderate."
       },
       "taken": "Someone else has already added Reeve to this server. Ask them to give you access.",
+      "removed": "Reeve was removed from this server, so it can't be added again yet.",
       "unavailable": "We couldn't reach Reeve's bot service, so nothing is set up yet. Try again in a minute.",
       "notManager": "You don't own or have Manage Server in this server any more.",
       "get": {
         "label": "what you get",
         "items": [
           "Every decision recorded, and a person can undo every AI action",
-          "The dashboard tells you when your server passes its plan's member limit",
-          "An export of your server's data, whenever you ask"
+          "The dashboard tells you when your server passes its plan's member limit"
         ]
       }
     },
