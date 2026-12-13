@@ -237,7 +237,7 @@ async function checkServer(
 // Records the deletion once the runtime has destroyed the server's database, key and config.
 // Any entitlement goes with it, an operator's included.
 export async function markDeleted(db: BatchDatabase, guild: string, now: Date): Promise<boolean> {
-  const moved = await moveServer(db, guild, 'pending_deletion', 'deleted', `${DELETION_DAYS} days after the paid period ended`, { type: 'system' }, now)
+  const moved = await moveServer(db, guild, 'pending_deletion', 'deleted', `${DELETION_DAYS} days after removal started`, { type: 'system' }, now)
   if (moved) await db.delete(entitlements).where(eq(entitlements.serverId, guild))
   return moved
 }

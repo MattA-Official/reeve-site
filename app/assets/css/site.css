@@ -286,7 +286,14 @@
 /* The editor's edge in muted reaches 3:1 on the page (border-control is 1.74:1), as tokens.json advises for a control. */
 .rv-dash-editor .rv-editor { border-color: var(--muted); }
 /* Check and Save stay focusable while busy; the status region says what is happening. */
-.rv-dash-editor-bar .rv-btn[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
+.rv-dash .rv-btn[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
+/* Data tab (D4). */
+.rv-dash-start { align-self: flex-start; margin-top: var(--space-6); }
+.rv-dash-textbtn { align-self: flex-start; min-height: var(--target-min); padding: 0; border: 0; background: transparent; color: var(--link); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.rv-dash-removal { display: flex; flex-direction: column; gap: var(--space-12); }
+.rv-dash-removal[hidden] { display: none; }
+.rv-dash-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
+.rv-dash-strong { border-color: var(--ink); }
 .rv-dash-files-note { margin: 0; font-size: var(--type-note-size); line-height: 1.5; color: var(--muted); }
 /* Kept in the accessibility tree while empty, so the first message is announced. */
 .rv-dash-notice:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
