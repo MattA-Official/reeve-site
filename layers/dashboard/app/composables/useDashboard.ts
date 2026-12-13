@@ -22,6 +22,8 @@ export function useDashboard() {
   const state = useState<DashboardState>('dashboard-state', () => 'loading')
   const user = useState<{ id: string, name: string } | null>('dashboard-user', () => null)
   const servers = useState<ManagedServer[]>('dashboard-servers', () => [])
+  // Read out by the shell's one live region: what a tab is loading, then what it shows.
+  const announcement = useState('dashboard-announcement', () => '')
 
   const selectedId = computed(() => {
     const wanted = typeof route.query.server === 'string' ? route.query.server : ''
@@ -55,5 +57,5 @@ export function useDashboard() {
   // Keeps the chosen server when moving between tabs.
   const tabLink = (path: string) => ({ path, query: selectedId.value ? { server: selectedId.value } : {} })
 
-  return { state, user, servers, selectedId, selected, load, choose, tabLink, statusOf }
+  return { state, user, servers, selectedId, selected, load, choose, tabLink, statusOf, announcement }
 }

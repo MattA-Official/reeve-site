@@ -8,7 +8,7 @@ const props = defineProps<{ title: string }>()
 const { t, n } = useI18n()
 const route = useRoute()
 const localePath = useLocalePath()
-const { state, user, servers, selectedId, selected, load, choose, tabLink } = useDashboard()
+const { state, user, servers, selectedId, selected, load, choose, tabLink, announcement } = useDashboard()
 const { isBuilt } = useSiteLinks()
 const signUpBuilt = computed(() => isBuilt('/sign-up'))
 
@@ -29,6 +29,19 @@ function closeMenu(returnFocus = false) {
 async function pick(id: string) {
   await choose(id)
   closeMenu(true)
+}
+function onFocusOut(event: FocusEvent) {
+  if (menuOpen.value && switcher.value && !switcher.value.contains(event.relatedTarget as Node | null)) closeMenu()
+}
+// Loading and sign-out remove the button that was pressed, so focus goes to the page's main region
+// rather than being lost.
+async function focusMain() {
+  await nextTick()
+  document.getElementById('content')?.focus()
+}
+async function retry() {
+  await load()
+  await focusMain()
 }
 function onDocumentClick(event: MouseEvent) {
   if (menuOpen.value && switcher.value && !switcher.value.contains(event.target as Node)) closeMenu()
@@ -57,6 +70,7 @@ async function signOut() {
   user.value = null
   servers.value = []
   await load()
+  await focusMain()
 }
 
 useSeoMeta({ title: () => props.title, description: () => t('dashboard.description'), robots: 'noindex' })
@@ -79,12 +93,12 @@ useSeoMeta({ title: () => props.title, description: () => t('dashboard.descripti
           ref="switcher"
           class="rv-switcher"
           @keydown.esc="closeMenu(true)"
+          @focusout="onFocusOut"
         >
           <button
             ref="menuButton"
             type="button"
             class="rv-switcher-btn"
-            aria-haspopup="true"
             :aria-expanded="menuOpen ? 'true' : 'false'"
             aria-controls="dash-servers"
             @click="menuOpen = !menuOpen"
@@ -140,100 +154,110 @@ useSeoMeta({ title: () => props.title, description: () => t('dashboard.descripti
       </p>
     </div>
 
-    <nav
-      v-if="state === 'ready'"
-      class="rv-nav rv-dash-tabs"
-      :aria-label="t('dashboard.tabs.label')"
+    <p
+      class="rv-sr"
+      role="status"
     >
-      <NuxtLink
-        v-for="tab in tabs"
-        :key="tab.key"
-        :to="tabLink(localePath(tab.path))"
-        :aria-current="route.path === localePath(tab.path) ? 'page' : undefined"
-      >
-        {{ t(`dashboard.tabs.${tab.key}`) }}
-      </NuxtLink>
-    </nav>
+      {{ state === 'loading' ? t('dashboard.state.loading') : announcement }}
+    </p>
 
-    <div class="rv-dash-body">
-      <p
-        v-if="state === 'loading'"
-        class="rv-intro"
-        role="status"
+    <div :class="state === 'ready' ? 'rv-dash-layout' : undefined">
+      <nav
+        v-if="state === 'ready'"
+        class="rv-dash-tabs"
+        :aria-label="t('dashboard.tabs.label')"
       >
-        {{ t('dashboard.state.loading') }}
-      </p>
-      <div
-        v-else-if="state === 'off'"
-        class="rv-card rv-tone-card rv-dash-state"
-      >
-        <h2 class="rv-title">
-          {{ t('dashboard.state.off.title') }}
-        </h2>
-        <p class="rv-text">
-          {{ t('dashboard.state.off.text') }}
-        </p>
-      </div>
-      <div
-        v-else-if="state === 'signedOut'"
-        class="rv-card rv-tone-card rv-dash-state"
-      >
-        <p
-          v-if="expired"
-          class="rv-text"
-          role="alert"
-        >
-          {{ t('dashboard.state.expired') }}
-        </p>
-        <h2 class="rv-title">
-          {{ t('dashboard.state.signedOut.title') }}
-        </h2>
-        <p class="rv-text">
-          {{ t('dashboard.state.signedOut.text') }}
-        </p>
-        <a
-          class="rv-btn rv-btn-primary"
-          :href="signInHref"
-        >{{ t('dashboard.state.signedOut.action') }}</a>
-      </div>
-      <div
-        v-else-if="state === 'noServers'"
-        class="rv-card rv-tone-card rv-dash-state"
-      >
-        <h2 class="rv-title">
-          {{ t('dashboard.state.noServers.title') }}
-        </h2>
-        <p class="rv-text">
-          {{ t('dashboard.state.noServers.text') }}
-        </p>
         <NuxtLink
-          v-if="signUpBuilt"
-          class="rv-btn rv-btn-primary"
-          :to="localePath('/sign-up')"
+          v-for="tab in tabs"
+          :key="tab.key"
+          :to="tabLink(localePath(tab.path))"
+          :aria-current="route.path === localePath(tab.path) ? 'page' : undefined"
         >
-          {{ t('dashboard.state.noServers.action') }}
+          {{ t(`dashboard.tabs.${tab.key}`) }}
         </NuxtLink>
-      </div>
-      <div
-        v-else-if="state === 'error'"
-        class="rv-card rv-tone-card rv-dash-state"
-        role="alert"
-      >
-        <p class="rv-text">
-          {{ t('dashboard.state.error') }}
-        </p>
-        <button
-          type="button"
-          class="rv-btn rv-btn-ghost"
-          @click="load"
+      </nav>
+
+      <div class="rv-dash-body">
+        <p
+          v-if="state === 'loading'"
+          class="rv-intro"
         >
-          {{ t('dashboard.state.retry') }}
-        </button>
+          {{ t('dashboard.state.loading') }}
+        </p>
+        <div
+          v-else-if="state === 'off'"
+          class="rv-card rv-tone-card rv-dash-state"
+        >
+          <h2 class="rv-title">
+            {{ t('dashboard.state.off.title') }}
+          </h2>
+          <p class="rv-text">
+            {{ t('dashboard.state.off.text') }}
+          </p>
+        </div>
+        <div
+          v-else-if="state === 'signedOut'"
+          class="rv-card rv-tone-card rv-dash-state"
+        >
+          <p
+            v-if="expired"
+            class="rv-text"
+            role="alert"
+          >
+            {{ t('dashboard.state.expired') }}
+          </p>
+          <h2 class="rv-title">
+            {{ t('dashboard.state.signedOut.title') }}
+          </h2>
+          <p class="rv-text">
+            {{ t('dashboard.state.signedOut.text') }}
+          </p>
+          <a
+            class="rv-btn rv-btn-primary"
+            :href="signInHref"
+          >{{ t('dashboard.state.signedOut.action') }}</a>
+        </div>
+        <div
+          v-else-if="state === 'noServers'"
+          class="rv-card rv-tone-card rv-dash-state"
+        >
+          <h2 class="rv-title">
+            {{ t('dashboard.state.noServers.title') }}
+          </h2>
+          <p class="rv-text">
+            {{ t('dashboard.state.noServers.text') }}
+          </p>
+          <NuxtLink
+            v-if="signUpBuilt"
+            class="rv-btn rv-btn-primary"
+            :to="localePath('/sign-up')"
+          >
+            {{ t('dashboard.state.noServers.action') }}
+          </NuxtLink>
+        </div>
+        <div
+          v-else-if="state === 'error'"
+          class="rv-card rv-tone-card rv-dash-state"
+        >
+          <p
+            class="rv-text"
+            role="alert"
+          >
+            {{ t('dashboard.state.error') }}
+          </p>
+          <button
+            type="button"
+            class="rv-btn rv-btn-ghost"
+            @click="retry"
+          >
+            {{ t('dashboard.state.retry') }}
+          </button>
+        </div>
+        <slot
+          v-else-if="selected"
+          :server="selected"
+        />
       </div>
-      <slot
-        v-else-if="selected"
-        :server="selected"
-      />
     </div>
   </main>
 </template>

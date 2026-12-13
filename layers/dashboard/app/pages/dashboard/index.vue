@@ -7,10 +7,13 @@ const { selectedId } = useDashboard()
 const { overview, failed } = useServerOverview(selectedId)
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
-const timeFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+const timeFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 const date = (iso: string | null | undefined) => (iso ? dateFormat.format(new Date(iso)) : '')
 const time = (iso: string) => timeFormat.format(new Date(iso))
 const pounds = (pence: number) => `£${pence % 100 === 0 ? pence / 100 : (pence / 100).toFixed(2)}`
+
+// The plan a server over its member limit borrows the allowance of while in grace.
+const NEXT_PLAN: Record<string, string> = { small: 'medium', medium: 'large' }
 
 // A report older than this counts as the bot having gone quiet.
 const SILENT_MS = 15 * 60 * 1000
@@ -55,7 +58,7 @@ const overLimit = computed(() => {
   if (!o?.graceEndsAt || !o.plan) return null
   return {
     title: t('dashboard.overview.limit.title', { server: o.server.name, limit: n(o.plan.memberLimit) }),
-    text: t('dashboard.overview.limit.text', { plan: planName.value, date: date(o.graceEndsAt) }),
+    text: t('dashboard.overview.limit.text', { plan: planName.value, next: t(`dashboard.plans.${NEXT_PLAN[o.plan.key] ?? o.plan.key}`), date: date(o.graceEndsAt) }),
   }
 })
 
@@ -78,7 +81,6 @@ const help = computed(() => [
     <p
       v-else-if="!overview"
       class="rv-intro"
-      role="status"
     >
       {{ t('dashboard.state.loading') }}
     </p>
@@ -89,7 +91,6 @@ const help = computed(() => [
       <div
         v-if="overLimit"
         class="rv-card rv-tone-ink rv-span-6"
-        role="alert"
       >
         <span class="rv-tag">{{ t('dashboard.overview.limit.label') }}</span>
         <h2 class="rv-title">

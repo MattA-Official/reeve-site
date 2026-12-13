@@ -249,16 +249,28 @@
 .rv-dash-head { display: flex; flex-direction: column; gap: var(--space-10); padding-top: var(--space-24); }
 .rv-dash-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-12) var(--space-18); }
 .rv-dash-h1 { font-size: var(--type-doc-h1-size); line-height: 1.05; letter-spacing: -0.02em; }
-.rv-dash-who { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6) var(--space-16); margin: 0; font-size: var(--type-note-size); color: var(--muted); }
-.rv-dash-tabs { flex-wrap: wrap; margin-top: var(--space-24); border-bottom: 1px solid var(--rule); }
+.rv-dash-who { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6) var(--space-16); margin: 0; font-size: var(--type-body-s-size); color: var(--muted); }
+.rv-dash-layout { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: var(--space-24); padding-top: var(--space-24); align-items: start; }
+.rv-dash-tabs { display: flex; flex-direction: column; gap: var(--space-2); }
+.rv-dash-tabs a { min-height: var(--target-min); display: flex; align-items: center; padding: 0 var(--space-12); border-left: 2px solid transparent; color: var(--muted); font-size: var(--type-body-size); font-weight: 600; text-decoration: none; }
+.rv-dash-tabs a[aria-current="page"] { border-left-color: var(--accent); color: var(--ink); }
 .rv-dash-body { padding-top: var(--space-24); }
+.rv-dash-layout > .rv-dash-body { padding-top: 0; }
+.rv-dash .rv-status-row { padding: var(--space-16) 0; }
+.rv-dash .rv-status-name b { font-size: var(--type-prose-size); }
 .rv-dash-state { max-width: var(--prose-measure); }
 .rv-dash-state .rv-btn { align-self: flex-start; }
-.rv-dash-help a { min-height: var(--target-min); display: flex; align-items: center; border-top: 1px solid var(--t-rule); color: var(--t-fg); font-weight: 600; text-decoration: none; }
+.rv-dash-help { gap: var(--space-6); }
+.rv-dash-help a { min-height: var(--target-min); display: flex; align-items: center; color: var(--link); font-weight: 700; }
 .rv-dash-measured { margin: var(--space-12) 0 0; font-size: var(--type-fine-size); color: var(--muted); }
-.rv-dash-all { display: inline-flex; align-items: center; min-height: var(--target-min); margin-top: var(--space-12); color: var(--link); font-weight: 700; }
+.rv-dash-all { display: inline-flex; align-items: center; min-height: var(--target-min); color: var(--link); font-weight: 700; }
 @container rv-page (max-width: 859px) {
   .rv-dash-h1 { font-size: var(--type-h1-narrow-size); }
+  /* Narrow: the section nav becomes the segmented control, above the content. */
+  .rv-dash-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-18); }
+  .rv-dash-tabs { flex-direction: row; flex-wrap: wrap; gap: var(--space-4); padding: var(--space-4); border: 1px solid var(--rule); border-radius: var(--radius-card); background: var(--card-bg); }
+  .rv-dash-tabs a { flex: 1 1 auto; justify-content: center; padding: 0 var(--space-16); border-left: 0; border-radius: var(--radius-chip); color: var(--ink); font-size: var(--type-label-size); font-weight: 700; }
+  .rv-dash-tabs a[aria-current="page"] { background: var(--accent); color: var(--on-accent); }
 }
 /* The switcher's caret is decoration: keep it out of the button's accessible name, as with the Menu sign. */
 .rv-switcher-btn::after { content: "\25be" / ""; }

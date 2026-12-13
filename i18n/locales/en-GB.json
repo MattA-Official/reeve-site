@@ -789,18 +789,20 @@
       },
       "signedOut": {
         "title": "Sign in to manage your server",
-        "text": "Sign in with Discord. Reeve asks only who you are and which servers you're in, never your email.",
+        "text": "Sign in with Discord. Reeve asks who you are, which servers you're in and what you can do there. It never asks for your email.",
         "action": "Sign in with Discord"
       },
       "expired": "Your sign-in ran out. Sign in again to carry on.",
       "noServers": {
         "title": "No servers to manage yet",
-        "text": "You manage no server that Reeve is in. If you've just added Reeve, sign out and in again.",
+        "text": "You don't manage any server that Reeve is in. If you've just added Reeve, sign out, then sign in again.",
         "action": "Add Reeve to a server"
       },
       "notManager": "You don't manage this server in Discord any more, so its dashboard is closed to you.",
-      "error": "Something went wrong loading this. Try again in a minute.",
-      "retry": "Try again"
+      "error": "We couldn't load this. Try again in a minute.",
+      "retry": "Try again",
+      "loadingServer": "Loading {server}.",
+      "loaded": "Showing {server}."
     },
     "plans": {
       "small": "Community",
@@ -811,23 +813,23 @@
       "limit": {
         "label": "plan limit",
         "title": "{server} has passed {limit} members",
-        "text": "That's the limit for {plan}. Nothing changes until {date}: until then your screened-message allowance is raised to the next plan's. After that it goes back to {plan}'s, unless you change plan.",
+        "text": "That's the limit for {plan}. Nothing changes before {date}. Until then, your screened-message allowance is {next}'s. After that it goes back to {plan}'s, unless you change plan.",
         "link": "How plan limits work"
       },
       "plan": {
         "label": "plan",
         "price": "{price} a month, plus VAT where it applies",
-        "renews": "Renews {date}",
-        "ends": "Ends {date}",
-        "trial": "Free trial until {date}",
+        "renews": "renews {date}",
+        "ends": "ends {date}",
+        "trial": "free trial until {date}",
         "none": "No plan yet",
         "noneText": "You choose a plan when billing opens."
       },
       "usage": {
-        "label": "screened messages this period",
+        "label": "screened messages this month",
         "used": "{used} of {allowance} used",
         "meter": "About {percent} per cent used",
-        "breakdown": "Gate {gate} · full checks {full} · edits {edit}. Resets on {date}. Packs left: {packs} messages. If both run out, screening pauses until {date}; reports, cases, tickets and AutoMod keep working."
+        "breakdown": "Gate {gate} · full checks {full} · edits {edit}. Resets on {date}. Packs left: {packs} messages. If the allowance and packs both run out, screening pauses until {date}. Reports, cases, tickets and AutoMod keep working."
       },
       "settings": {
         "label": "settings",
