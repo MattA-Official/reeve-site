@@ -235,3 +235,12 @@
   .rv-dc-fields { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
   .rv-dc-fields dd + dt { margin-top: var(--space-6); }
 }
+
+/* ---------------------------------------------------------------- status page (Site-Citation-Status-*) */
+.rv-status-now-row, .rv-status-notes { padding-top: var(--space-24); }
+.rv-status-now { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--space-16); }
+.rv-status-now-in { display: flex; flex-direction: column; gap: var(--space-6); }
+.rv-status-now-time { margin-left: auto; font-family: var(--font-mono); font-size: var(--type-kicker-size); color: var(--t-sub); }
+.rv-status-list { margin: 0; padding: 0; list-style: none; }
+.rv-status-body { display: flex; flex-direction: column; gap: var(--space-12); }
+.rv-status-notes .rv-callout-text { font-size: var(--type-prose-size); line-height: 1.55; color: var(--t-sub); }

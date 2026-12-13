@@ -766,5 +766,92 @@
         "expiry": "{key} went back to its earlier value (timed change ended)"
       }
     }
+  },
+  "status": {
+    "title": "Status",
+    "description": "Whether Reeve is working right now, and any interruptions in the last 60 days.",
+    "kicker": "status",
+    "heading": "Status",
+    "lead": {
+      "soon": "Pilot servers only, until launch.",
+      "live": "How Reeve is running right now, and over the last 60 days."
+    },
+    "now": {
+      "label": "now",
+      "working": "All systems working",
+      "paused": "Some systems paused",
+      "updated": "Last updated {date}"
+    },
+    "components": {
+      "heading": "Components",
+      "legend": {
+        "working": "Working",
+        "paused": "Paused"
+      },
+      "state": {
+        "working": "working",
+        "paused": "paused"
+      },
+      "days": "60 days",
+      "summary": {
+        "none": "No interruptions in the last 60 days",
+        "once": "Paused once in the last 60 days, for {duration}",
+        "many": "Paused {count} times in the last 60 days"
+      },
+      "items": {
+        "discord": {
+          "name": "Discord connection",
+          "desc": "Receiving messages and commands from Discord, and replying."
+        },
+        "screening": {
+          "name": "Message screening",
+          "desc": "The local model on our own hardware."
+        },
+        "review": {
+          "name": "Hosted AI review",
+          "desc": "Reviews of flagged messages and reports, and appeal summaries when a moderator asks."
+        },
+        "website": {
+          "name": "Website and dashboard",
+          "desc": "This site, the docs and the owner dashboard."
+        },
+        "payments": {
+          "name": "Payments",
+          "desc": "Card payments on this site, through Stripe."
+        }
+      }
+    },
+    "pauses": {
+      "label": "if screening pauses",
+      "text": "Discord's AutoMod keeps working, and Reeve never sends all chat to a hosted model instead. Reports, tickets and moderation tools carry on as normal."
+    },
+    "updates": {
+      "label": "updates",
+      "title": "Updates are posted here",
+      "text": "We update this page by hand when something changes, and announce planned maintenance in advance."
+    },
+    "incidents": {
+      "heading": "Recent incidents",
+      "none": "No incidents in the last 60 days.",
+      "outcome": {
+        "resolved": "Resolved",
+        "completed": "Completed"
+      },
+      "ongoing": "Ongoing"
+    },
+    "duration": {
+      "minutes": {
+        "one": "{n} minute",
+        "other": "{n} minutes"
+      },
+      "hours": {
+        "one": "{n} hour",
+        "other": "{n} hours"
+      },
+      "days": {
+        "one": "{n} day",
+        "other": "{n} days"
+      }
+    }
   }
 }
