@@ -884,10 +884,11 @@
       },
       "label": "configuration",
       "files": "Configuration files",
-      "filesNote": "Each file is checked against your server and the others before anything is saved. Save and reload applies them together.",
-      "check": "Check",
+      "filesNote": "Each file is checked against your server and the others before anything is saved. Check configuration changes nothing. Save and reload applies all the files together.",
+      "check": "Check configuration",
       "save": "Save and reload",
       "working": "Checking with your server.",
+      "saving": "Saving and reloading.",
       "before": {
         "label": "before you save",
         "text": "Changes are checked against your server before they're saved. If anything is wrong, nothing is saved and the last good configuration keeps running."
@@ -895,23 +896,24 @@
       "checked": {
         "label": "checked",
         "title": "No problems found",
-        "text": "Every role and channel ID was found in {server}, and Reeve can see each channel."
+        "text": "Every role and channel in your files exists in {server}, and Reeve can see each channel it needs."
       },
       "problems": {
         "label": "problems",
         "title": "Nothing was saved",
-        "text": "Fix these, then check again. The last good configuration keeps running."
+        "text": "Fix these, then check again. The last good configuration keeps running.",
+        "stale": "These are from your last check, before your latest edits. Check again to update them."
       },
       "saved": {
         "label": "saved",
         "title": "Saved and reloaded",
-        "text": "At {time}. The change is in the audit log, made by {name}."
+        "text": "Saved on {time}. The audit log records the change, made by {name}."
       },
       "changed": "Someone saved a newer version while you were editing, so nothing was saved. Copy your changes somewhere safe, then reload this page to start from the newest version.",
       "notApplied": "The bot didn't take the new version, so the last good configuration keeps running. Try again in a minute.",
       "unavailable": "Reeve's bot for this server isn't answering, so nothing was checked or saved. Try again in a minute.",
       "notAdmin": "Only the server's owner or someone with Administrator can see and change its configuration.",
-      "empty": "This file is empty. Leave it empty to go without it.",
+      "empty": "This file is empty, so it isn't used. Leave it empty if you don't need it.",
       "covers": {
         "label": "the check covers",
         "items": [

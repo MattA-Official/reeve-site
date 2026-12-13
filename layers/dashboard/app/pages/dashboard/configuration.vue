@@ -24,8 +24,14 @@ const phase = ref<Phase>('edit')
 const problems = ref<string[]>([])
 const notice = ref('')
 const savedAt = ref('')
+// Problems from the last check stay in view while they are fixed, marked as out of date once edited.
+const stale = ref(false)
+const sideState = ref<HTMLElement | null>(null)
 
-const timeFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+// "13 December 2026, 21:27", the brand book's form.
+const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+const clockFormat = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+const stamp = (at: Date) => `${dateFormat.format(at)}, ${clockFormat.format(at)}`
 
 watch(selectedId, async (id) => {
   loaded.value = false
@@ -55,17 +61,28 @@ const bundle = () => ({
   ...Object.fromEntries(FILES.filter(name => name === 'warden.toml' || files[name].trim() !== '').map(name => [name, files[name]])),
 })
 
-// Any edit makes an earlier check or save out of date.
+// Any edit makes an earlier check or save out of date. A problems list stays, marked as from the last check.
 watch(files, () => {
-  if (phase.value !== 'checking' && phase.value !== 'saving') phase.value = 'edit'
+  if (phase.value === 'problems') stale.value = true
+  else if (phase.value !== 'checking' && phase.value !== 'saving') phase.value = 'edit'
 })
+
+// On a phone the result sits below the editor, so bring it into view when it arrives.
+function showResult() {
+  nextTick(() => {
+    const box = sideState.value?.getBoundingClientRect()
+    if (box && (box.top < 0 || box.bottom > window.innerHeight)) sideState.value?.scrollIntoView({ block: 'nearest' })
+  })
+}
 
 function failure(error: unknown) {
   const status = statusOf(error)
   const data = (error as { data?: { error?: string, errors?: string[] } } | null)?.data
   if (status === 422 && data?.error === 'invalid') {
     problems.value = data.errors ?? []
+    stale.value = false
     phase.value = 'problems'
+    showResult()
     return
   }
   phase.value = 'edit'
@@ -74,16 +91,19 @@ function failure(error: unknown) {
   else if (status === 503) notice.value = t('dashboard.config.unavailable')
   else if (status === 403) notice.value = t('dashboard.config.notAdmin')
   else notice.value = t('dashboard.state.error')
+  showResult()
 }
 
 async function check() {
-  if (!selectedId.value) return
+  if (!selectedId.value || busy.value) return
   notice.value = ''
   phase.value = 'checking'
   try {
     const result = await $fetch<{ ok: boolean, errors?: string[] }>(`/api/servers/${selectedId.value}/config/check`, { method: 'POST', body: { files: bundle() } })
     problems.value = result.errors ?? []
+    stale.value = false
     phase.value = result.ok ? 'checked' : 'problems'
+    showResult()
   }
   catch (error) {
     failure(error)
@@ -91,14 +111,15 @@ async function check() {
 }
 
 async function save() {
-  if (!selectedId.value) return
+  if (!selectedId.value || busy.value) return
   notice.value = ''
   phase.value = 'saving'
   try {
     const result = await $fetch<{ version: number }>(`/api/servers/${selectedId.value}/config`, { method: 'POST', body: { files: bundle(), basedOn: basedOn.value } })
     basedOn.value = result.version
-    savedAt.value = timeFormat.format(new Date())
+    savedAt.value = stamp(new Date())
     phase.value = 'saved'
+    showResult()
   }
   catch (error) {
     failure(error)
@@ -107,10 +128,10 @@ async function save() {
 
 const busy = computed(() => phase.value === 'checking' || phase.value === 'saving')
 
-// Tabs: arrow keys move between files, as the tabs pattern expects.
-const tabRefs = ref<HTMLButtonElement[]>([])
+// Tabs: Left, Right, Home and End move between files, as the horizontal tabs pattern expects.
+const tabId = (name: string) => `cfg-tab-${name.replace(/\W/g, '-')}`
 function onTabKey(event: KeyboardEvent, index: number) {
-  const moves: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
+  const moves: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 }
   let next = index
   if (event.key in moves) next = (index + moves[event.key]! + FILES.length) % FILES.length
   else if (event.key === 'Home') next = 0
@@ -118,9 +139,8 @@ function onTabKey(event: KeyboardEvent, index: number) {
   else return
   event.preventDefault()
   current.value = FILES[next]!
-  tabRefs.value[next]?.focus()
+  document.getElementById(tabId(FILES[next]!))?.focus()
 }
-const tabId = (name: string) => `cfg-tab-${name.replace(/\W/g, '-')}`
 </script>
 
 <template>
@@ -130,7 +150,7 @@ const tabId = (name: string) => `cfg-tab-${name.replace(/\W/g, '-')}`
       class="rv-intro"
       role="alert"
     >
-      {{ t(failed === 403 ? 'dashboard.config.notAdmin' : 'dashboard.state.error') }}
+      {{ t(failed === 403 ? 'dashboard.config.notAdmin' : failed === 503 ? 'dashboard.config.unavailable' : 'dashboard.state.error') }}
     </p>
     <p
       v-else-if="!loaded"
@@ -149,7 +169,7 @@ const tabId = (name: string) => `cfg-tab-${name.replace(/\W/g, '-')}`
           <button
             type="button"
             class="rv-btn rv-btn-ghost rv-btn-s"
-            :disabled="busy"
+            :aria-disabled="busy ? 'true' : undefined"
             @click="check"
           >
             {{ t('dashboard.config.check') }}
@@ -157,7 +177,7 @@ const tabId = (name: string) => `cfg-tab-${name.replace(/\W/g, '-')}`
           <button
             type="button"
             class="rv-btn rv-btn-primary rv-btn-s"
-            :disabled="busy"
+            :aria-disabled="busy ? 'true' : undefined"
             @click="save"
           >
             {{ t('dashboard.config.save') }}
@@ -172,7 +192,6 @@ const tabId = (name: string) => `cfg-tab-${name.replace(/\W/g, '-')}`
             v-for="(name, index) in FILES"
             :id="tabId(name)"
             :key="name"
-            ref="tabRefs"
             type="button"
             role="tab"
             :aria-selected="current === name ? 'true' : 'false'"
@@ -223,6 +242,7 @@ const tabId = (name: string) => `cfg-tab-${name.replace(/\W/g, '-')}`
 
       <div class="rv-dash-side">
         <div
+          ref="sideState"
           role="status"
           class="rv-dash-side-state"
         >
@@ -230,7 +250,7 @@ const tabId = (name: string) => `cfg-tab-${name.replace(/\W/g, '-')}`
             v-if="busy"
             class="rv-intro"
           >
-            {{ t('dashboard.config.working') }}
+            {{ t(phase === 'saving' ? 'dashboard.config.saving' : 'dashboard.config.working') }}
           </p>
           <div
             v-else-if="phase === 'checked'"
@@ -253,7 +273,7 @@ const tabId = (name: string) => `cfg-tab-${name.replace(/\W/g, '-')}`
               {{ t('dashboard.config.problems.title') }}
             </h2>
             <p class="rv-text rv-text-s">
-              {{ t('dashboard.config.problems.text') }}
+              {{ t(stale ? 'dashboard.config.problems.stale' : 'dashboard.config.problems.text') }}
             </p>
             <ol class="rv-list rv-list-s">
               <li

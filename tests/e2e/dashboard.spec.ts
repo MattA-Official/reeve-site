@@ -134,20 +134,23 @@ test('Configuration shows each file as a tab, checks with the bot and saves', as
   await expect(tabs.nth(1)).toBeFocused()
   await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('textbox', { name: 'automod.toml' })).toHaveValue('')
-  await expect(page.getByText('This file is empty. Leave it empty to go without it.')).toBeVisible()
+  await expect(page.getByText('This file is empty, so it isn\'t used. Leave it empty if you don\'t need it.')).toBeVisible()
   await tabs.first().click()
 
   await editor.fill('# warden.toml\n[logging]\nmessage_store_days = 60\n')
-  await page.getByRole('button', { name: 'Check' }).click()
+  await page.getByRole('button', { name: 'Check configuration' }).click()
   await expect(page.getByRole('heading', { level: 2, name: 'Nothing was saved' })).toBeVisible()
   await expect(page.getByText('logging.message_store_days must be 7 to 30 days')).toBeVisible()
 
+  // The problems stay in view while they are fixed, marked as from the last check.
   await editor.fill('# warden.toml\n[logging]\nmessage_store_days = 21\n')
-  await page.getByRole('button', { name: 'Check' }).click()
+  await expect(page.getByText('logging.message_store_days must be 7 to 30 days')).toBeVisible()
+  await expect(page.getByText('These are from your last check')).toBeVisible()
+  await page.getByRole('button', { name: 'Check configuration' }).click()
   await expect(page.getByRole('heading', { level: 2, name: 'No problems found' })).toBeVisible()
   await page.getByRole('button', { name: 'Save and reload' }).click()
   await expect(page.getByRole('heading', { level: 2, name: 'Saved and reloaded' })).toBeVisible()
-  await expect(page.getByText(/made by Matt\.$/)).toBeVisible()
+  await expect(page.getByText(/^Saved on \d{1,2} \w+ \d{4}, \d{2}:\d{2}\. The audit log records the change, made by Matt\.$/)).toBeVisible()
 })
 
 test('Configuration says so when someone saved a newer version first', async ({ page }) => {
