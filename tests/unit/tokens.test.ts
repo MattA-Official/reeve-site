@@ -13,6 +13,8 @@ const local = new Set([...citationCss.matchAll(/(--[a-z0-9-]+):/g)].map(m => m[1
 for (const name of ['--bento-desk-col', '--bento-desk-row', '--bento-phone-col', '--bento-phone-row']) local.add(name)
 // SiteFooter sets each tile's column span inline.
 local.add('--footer-span')
+// site.css repeats each page-scaling step's zoom, so viewport heights can be divided back out.
+local.add('--page-zoom')
 const used = (css: string) => [...new Set([...css.matchAll(/var\((--[a-z0-9-]+)/g)].map(m => m[1]))]
 
 describe('design tokens', () => {

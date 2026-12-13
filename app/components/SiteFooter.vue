@@ -65,6 +65,10 @@ const spans = computed(() => {
       class="rv-footer-tile rv-footer-fine"
       :style="{ '--footer-span': spans.base }"
     >
+      <span
+        class="rv-footer-head"
+        aria-hidden="true"
+      >{{ t('footer.fineHead') }}</span>
       <span v-if="companyLine">{{ companyLine }}</span>
       <span>{{ t('footer.notAffiliated') }}</span>
     </div>

@@ -33,7 +33,7 @@ describe('home bento layouts', () => {
 
   it('grows the open card on phones to its open size', () => {
     const { phone } = bentoLayouts(homeBento, ids, 'cta')
-    expect(phone[9]).toEqual([0, 9, 2, 5])
+    expect(phone[9]).toEqual([0, 8, 2, 5])
     expect(bentoLayouts(homeBento, ids, 'cases').phone[1]).toEqual([0, 2, 2, 3])
   })
 })

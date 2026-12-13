@@ -45,6 +45,9 @@
    360px is where four lines stop fitting; there is no token for it. */
 @container rv-page (max-width: 359px) {
   .rv-bento-hero.rv-masthead h1 { font-size: var(--type-title-m-size); }
+  /* Half-width cards here are narrower than their longest chips, which wrapped to three lines and spilled. An
+     action chip (Appeals) stays: it is the only front text naming the action, and it fits in two lines. */
+  .rv-bento-cell[data-phone-size="small"] .rv-chips > :not(.rv-chip-ui) { display: none; }
 }
 /* The skip link's target takes focus (tabindex="-1") but isn't a control, so it draws no ring. */
 #content:focus { outline: none; }
@@ -56,17 +59,21 @@
 
 /* The footer: tiles on the six-column grid, one bento gap below the page. SiteFooter sets each tile's span. */
 .rv-footer { max-width: var(--content-max); margin: 0 auto; box-sizing: border-box; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-14); padding: var(--space-14) var(--space-40) var(--space-40); border-top: 0; }
-.rv-footer-tile { grid-column: span var(--footer-span, 1); min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--space-4); padding: var(--space-18) var(--space-20); border: 1px solid var(--card-border); border-radius: var(--radius-card); background: var(--card-bg); }
-.rv-footer-lead { gap: var(--space-10); }
+.rv-footer-tile { grid-column: span var(--footer-span, 1); min-width: 0; display: flex; flex-direction: column; justify-content: flex-start; gap: var(--space-6); padding: var(--space-18) var(--space-20); border: 1px solid var(--card-border); border-radius: var(--radius-card); background: var(--card-bg); }
+/* One gap in every tile, so each head sits the same distance above its content. */
 .rv-footer-lead p { margin: 0; max-width: var(--lead-measure); font-size: var(--type-body-size); line-height: 1.55; color: var(--body); }
 .rv-footer-links { display: flex; flex-wrap: wrap; column-gap: var(--space-24); }
+/* Every tile starts with its bracketed head at the same height. The links keep their full target height, so the
+   list moves up by the target's extra height above the first line and its text lines up with the promise's. */
+.rv-footer-head { line-height: 1.5; }
+.rv-footer-links { margin-top: calc((1lh - var(--target-min)) / 2); }
 /* Footer links are site navigation, not a dense list, so they get the full target height. */
 .rv-footer .rv-footer-links a { min-height: var(--target-min); }
 
 /* Skip link: off screen until focused, then a button-like link at the top left. */
 .rv-skip { position: absolute; top: var(--space-12); left: var(--space-16); z-index: 2; display: inline-flex; align-items: center; min-height: var(--target-min); padding: 0 var(--space-16); border-radius: var(--radius-control); background: var(--accent); color: var(--on-accent); font-weight: 700; text-decoration: none; transform: translateY(-200%); }
 .rv-skip:focus { transform: none; }
-.rv-footer-fine { justify-content: flex-end; gap: var(--space-6); font-size: var(--type-note-size); line-height: 1.5; color: var(--muted); }
+.rv-footer-fine { font-size: var(--type-note-size); line-height: 1.5; color: var(--muted); }
 @container rv-page (max-width: 859px) {
   .rv-footer { grid-template-columns: minmax(0, 1fr); gap: var(--space-12); padding: var(--space-12) var(--space-16) var(--space-32); }
   .rv-footer-tile { grid-column: auto; }
@@ -77,11 +84,54 @@
    (Chrome-Citation-Home-1920). Each step is the width at which the 1440px page fills the screen again, so
    between steps the margins grow by less than one step. zoom keeps layout, focus outlines and hit areas in
    step. Media queries can't read tokens; 1440px is content-max. */
-@media (min-width: 1600px) { .rv-scale { zoom: 1.1111; } }
-@media (min-width: 1760px) { .rv-scale { zoom: 1.2222; } }
-@media (min-width: 1920px) { .rv-scale { zoom: 1.3333; } }
-@media (min-width: 2240px) { .rv-scale { zoom: 1.5556; } }
-@media (min-width: 2560px) { .rv-scale { zoom: 1.7778; } }
+/* --page-zoom repeats each step's zoom, so a height in viewport units can be divided back out: under zoom, 100svh
+   is drawn zoom times taller. */
+.rv-scale { --page-zoom: 1; }
+@media (min-width: 1600px) { .rv-scale { zoom: 1.1111; --page-zoom: 1.1111; } }
+@media (min-width: 1760px) { .rv-scale { zoom: 1.2222; --page-zoom: 1.2222; } }
+@media (min-width: 1920px) { .rv-scale { zoom: 1.3333; --page-zoom: 1.3333; } }
+@media (min-width: 2240px) { .rv-scale { zoom: 1.5556; --page-zoom: 1.5556; } }
+@media (min-width: 2560px) { .rv-scale { zoom: 1.7778; --page-zoom: 1.7778; } }
+
+/* The home page fills the screen (Matt, 13 December 2026): the bento runs edge to edge inside one even border,
+   its four rows share the screen's height, and the footer starts just below the fold. A step zooms only if the
+   screen is also tall enough for four rows at bento-row with it (890px unzoomed), so the bento fits on most
+   screens. Media queries can't read tokens. */
+.rv-page[data-masthead] .rv-scale { zoom: 1; --page-zoom: 1; }
+@media (min-width: 1600px) and (min-height: 989px) { .rv-page[data-masthead] .rv-scale { zoom: 1.1111; --page-zoom: 1.1111; } }
+@media (min-width: 1760px) and (min-height: 1088px) { .rv-page[data-masthead] .rv-scale { zoom: 1.2222; --page-zoom: 1.2222; } }
+@media (min-width: 1920px) and (min-height: 1187px) { .rv-page[data-masthead] .rv-scale { zoom: 1.3333; --page-zoom: 1.3333; } }
+@media (min-width: 2240px) and (min-height: 1385px) { .rv-page[data-masthead] .rv-scale { zoom: 1.5556; --page-zoom: 1.5556; } }
+@media (min-width: 2560px) and (min-height: 1583px) { .rv-page[data-masthead] .rv-scale { zoom: 1.7778; --page-zoom: 1.7778; } }
+@container rv-page (min-width: 860px) {
+  .rv-page[data-masthead] .rv-main { max-width: none; padding: var(--space-24); }
+  .rv-page[data-masthead] .rv-footer { max-width: none; padding: 0 var(--space-24) var(--space-24); }
+  /* Between 0.8 and 1.6 times bento-row, the bento is exactly one screen high; outside that the rows stop
+     shrinking or growing and the page scrolls or the footer moves down. */
+  .rv-page[data-masthead] .rv-flipgrid {
+    grid-auto-rows: clamp(calc(var(--bento-row) * 0.8), calc((100svh / var(--page-zoom) - 2 * var(--space-24) - 3 * var(--space-14)) / 4), calc(var(--bento-row) * 1.6));
+  }
+  /* Below 890px tall the rows are shorter than the fronts were drawn for, so the fronts lose what the back
+     repeats: 1 × 1 descriptions go, longer ones keep one line, and the masthead drops its lead and takes the
+     narrow heading. */
+  @media (max-height: 889px) {
+    .rv-page[data-masthead] .rv-bento-cell[data-desk-size="small"] .rv-flip-desc { display: none; }
+    .rv-page[data-masthead] .rv-bento-cell:not([data-desk-size="small"]) .rv-flip-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+    .rv-page[data-masthead] .rv-bento-cell[data-desk-wide] .rv-masthead .rv-bento-lead { display: none; }
+  }
+}
+/* Below breakpoint-nav the masthead is narrow enough that its heading runs to five lines, which needs taller rows. */
+@container rv-page (min-width: 860px) and (max-width: 1119px) {
+  .rv-page[data-masthead] .rv-flipgrid {
+    grid-auto-rows: clamp(calc(var(--bento-row) * 0.95), calc((100svh / var(--page-zoom) - 2 * var(--space-24) - 3 * var(--space-14)) / 4), calc(var(--bento-row) * 1.6));
+  }
+}
+/* Below 1360px the masthead already drops its lead and takes a narrow heading size. */
+@container rv-page (min-width: 1360px) {
+  @media (max-height: 889px) {
+    .rv-page[data-masthead] .rv-bento-cell[data-desk-wide] .rv-masthead h1 { font-size: var(--type-h1-narrow-size); }
+  }
+}
 
 /* The Menu button's + and − are drawn in CSS; give them an empty text alternative so the button's name
    is just "Menu". The design system's rule sets the same glyphs without one. */
@@ -177,6 +227,13 @@
   .rv-bento-cell[data-desk-size="small"] .rv-flip-front { padding: var(--space-14); }
   .rv-bento-cell[data-desk-size="small"] .rv-flip-title { font-size: var(--type-flip-title-compact-size); }
   .rv-bento-cell[data-desk-size="small"] .rv-flip-desc { display: none; }
+  /* A two-column card keeps its first chip and up to three lines of description, so it stays one row tall. */
+  .rv-bento-cell[data-desk-size="medium"] .rv-chips > :nth-child(n + 2) { display: none; }
+  .rv-bento-cell[data-desk-size="medium"] .rv-flip-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  /* The footer's link tiles are too narrow for their links here, so the promise takes a row of its own. */
+  .rv-footer { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rv-footer-tile { grid-column: auto; }
+  .rv-footer-lead { grid-column: 1 / -1; }
 }
 @container rv-page (max-width: 859px) {
   .rv-bento-hero .rv-bento-actions { display: flex; }
