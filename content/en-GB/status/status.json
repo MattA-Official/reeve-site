@@ -1,0 +1,12 @@
+{
+  "$comment": "Updated by hand until monitoring feeds it (hosted build plan O2). Set updatedAt whenever you change anything here. state is working or paused. An incident pauses the components it names for each day from start to end; planned maintenance with no interruption names no components. Text is shown to the public: plain words, no internal detail.",
+  "updatedAt": "2026-12-13T00:00:00Z",
+  "components": {
+    "discord": "working",
+    "screening": "working",
+    "review": "working",
+    "website": "working",
+    "payments": "working"
+  },
+  "incidents": []
+}
