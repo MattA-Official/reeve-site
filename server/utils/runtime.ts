@@ -14,7 +14,8 @@ export type CheckResult = { ok: true } | { ok: false, errors: string[] }
 export type PushResult = { applied: true } | { applied: false, reason?: 'invalid' | 'changed', current?: number | null }
 
 export interface ControlLink {
-  provision(guild: string, bundle: ConfigBundle): Promise<{ provisioned: true }>
+  // Safe to repeat: a server already provisioned is left as it is, and the answer gives its live version.
+  provision(guild: string, bundle: ConfigBundle): Promise<{ provisioned: true, already?: boolean, configVersion?: number | null }>
   check(guild: string, files: ConfigFiles): Promise<CheckResult>
   // `expected` is the version the save was based on. The runtime applies the bundle only if the bot runs
   // that version, so the bot, not the site, decides the order of saves.
@@ -22,7 +23,8 @@ export interface ControlLink {
   suspend(guild: string): Promise<{ suspended: true }>
   resume(guild: string): Promise<{ resumed: true }>
   remove(guild: string): Promise<{ removed: true }>
-  status(guild: string): Promise<{ provisioned: boolean, running: boolean, suspended: boolean, configVersion: number | null }>
+  // `setup`: true while the bot waits for a config that passes, null when it isn't running.
+  status(guild: string): Promise<{ provisioned: boolean, running: boolean, setup?: boolean | null, suspended: boolean, configVersion: number | null }>
 }
 
 // The kinds of error the runtime throws, as `Error("<kind>: <words>")`.
