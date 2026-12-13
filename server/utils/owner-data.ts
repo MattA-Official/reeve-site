@@ -13,21 +13,30 @@ export const EXPORT_DAYS_AFTER_REMOVAL = 14
 // Warden's default for logging.message_store_days (warden-config model.rs).
 export const DEFAULT_MESSAGE_STORE_DAYS = 14
 
-// logging.message_store_days from warden.toml, or Warden's default when it isn't set. A line reader, not a
-// TOML parser: the bot has already validated the file, so only the one key in the one table is read.
-export function messageStoreDays(wardenToml: string | undefined): number {
-  let inLogging = false
-  for (const raw of (wardenToml ?? '').split('\n')) {
+// The value one file sets for logging.message_store_days, or undefined. A line reader, not a TOML parser:
+// the bot has already validated the file. It reads the key under a [logging] table, as a dotted key
+// (logging.message_store_days = 21) and in an inline table (logging = { message_store_days = 21 }).
+function storeDaysIn(toml: string | undefined): number | undefined {
+  let table = ''
+  let found: number | undefined
+  for (const raw of (toml ?? '').split('\n')) {
     const line = raw.replace(/#.*$/, '').trim()
-    const table = /^\[([^\]]+)\]$/.exec(line)
-    if (table) {
-      inLogging = table[1]!.trim() === 'logging'
+    const header = /^\[([^\]]+)\]$/.exec(line)
+    if (header) {
+      table = header[1]!.replace(/\s/g, '')
       continue
     }
-    const value = inLogging ? /^message_store_days\s*=\s*(\d+)$/.exec(line) : null
-    if (value) return Number(value[1])
+    const value = (table === 'logging' && /^message_store_days\s*=\s*(\d+)$/.exec(line))
+      || (table === '' && /^logging\s*\.\s*message_store_days\s*=\s*(\d+)$/.exec(line))
+      || (table === '' && /^logging\s*=\s*\{.*\bmessage_store_days\s*=\s*(\d+)/.exec(line))
+    if (value) found = Number(value[1])
   }
-  return DEFAULT_MESSAGE_STORE_DAYS
+  return found
+}
+
+// logging.message_store_days as the bot sees it: warden.local.toml over warden.toml, else Warden's default.
+export function messageStoreDays(wardenToml: string | undefined, localToml?: string): number {
+  return storeDaysIn(localToml) ?? storeDaysIn(wardenToml) ?? DEFAULT_MESSAGE_STORE_DAYS
 }
 
 export interface OwnerData {
@@ -56,7 +65,7 @@ export async function ownerData(db: BatchDatabase, guild: string): Promise<Owner
     .from(exports).where(eq(exports.serverId, guild)).orderBy(desc(exports.requestedAt), desc(exports.id)).limit(5)
   return {
     state: server.state,
-    messageStoreDays: messageStoreDays(live?.files['warden.toml']),
+    messageStoreDays: messageStoreDays(live?.files['warden.toml'], live?.files['warden.local.toml']),
     exports: rows,
     removal: await removalDates(db, guild, server.state),
   }

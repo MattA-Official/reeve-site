@@ -37,6 +37,10 @@ describe('the message log setting', () => {
     expect(messageStoreDays('[automod]\nmessage_store_days = 9\n[logging]\nchannel = "1"\n')).toBe(14)
     expect(messageStoreDays('[logging]\n# message_store_days = 30\n')).toBe(14)
     expect(messageStoreDays(undefined)).toBe(14)
+    expect(messageStoreDays('logging.message_store_days = 21\n')).toBe(21)
+    expect(messageStoreDays('logging = { channel = "1", message_store_days = 30 }\n')).toBe(30)
+    expect(messageStoreDays('[logging]\nmessage_store_days = 21\n', '[logging]\nmessage_store_days = 7\n')).toBe(7)
+    expect(messageStoreDays('[logging]\nmessage_store_days = 21\n', '[guild]\nid = "1"\n')).toBe(21)
   })
 })
 

@@ -881,7 +881,7 @@
       "export": {
         "label": "export",
         "title": "Export {server}'s data",
-        "text": "An export of cases, reports, tickets and settings, as JSON and CSV files in one zip. It leaves out message text, ticket answers and transcripts, and who reported what.",
+        "text": "An export of cases, reports, tickets and settings, as JSON and CSV files in one zip.",
         "action": "Request an export",
         "requested": "Export requested. Its progress shows here.",
         "requesting": "Requesting the export.",
