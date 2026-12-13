@@ -150,7 +150,7 @@ test('Configuration shows each file as a tab, checks with the bot and saves', as
   await expect(page.getByRole('heading', { level: 2, name: 'No problems found' })).toBeVisible()
   await page.getByRole('button', { name: 'Save and reload' }).click()
   await expect(page.getByRole('heading', { level: 2, name: 'Saved and reloaded' })).toBeVisible()
-  await expect(page.getByText(/^Saved on \d{1,2} \w+ \d{4}, \d{2}:\d{2}\. The audit log records the change, made by Matt\.$/)).toBeVisible()
+  await expect(page.getByText(/^Saved on \d{1,2} \w+ \d{4}, \d{2}:\d{2}\. Reeve keeps this version and records that Matt saved it\.$/)).toBeVisible()
 })
 
 test('Configuration says so when someone saved a newer version first', async ({ page }) => {

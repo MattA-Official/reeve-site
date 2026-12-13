@@ -907,7 +907,8 @@
       "saved": {
         "label": "saved",
         "title": "Saved and reloaded",
-        "text": "Saved on {time}. The audit log records the change, made by {name}."
+        "text": "Saved on {time}. Reeve keeps this version and records that {name} saved it.",
+        "replaced": "A change made in Discord with /config set just before you saved was replaced. Check that setting is still as you want it."
       },
       "changed": "Someone saved a newer version while you were editing, so nothing was saved. Copy your changes somewhere safe, then reload this page to start from the newest version.",
       "notApplied": "The bot didn't take the new version, so the last good configuration keeps running. Try again in a minute.",

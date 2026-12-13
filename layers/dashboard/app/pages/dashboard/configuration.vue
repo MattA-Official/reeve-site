@@ -24,6 +24,7 @@ const phase = ref<Phase>('edit')
 const problems = ref<string[]>([])
 const notice = ref('')
 const savedAt = ref('')
+const replaced = ref(false)
 // Problems from the last check stay in view while they are fixed, marked as out of date once edited.
 const stale = ref(false)
 const sideState = ref<HTMLElement | null>(null)
@@ -115,8 +116,9 @@ async function save() {
   notice.value = ''
   phase.value = 'saving'
   try {
-    const result = await $fetch<{ version: number }>(`/api/servers/${selectedId.value}/config`, { method: 'POST', body: { files: bundle(), basedOn: basedOn.value } })
+    const result = await $fetch<{ version: number, replaced?: number | null }>(`/api/servers/${selectedId.value}/config`, { method: 'POST', body: { files: bundle(), basedOn: basedOn.value } })
     basedOn.value = result.version
+    replaced.value = result.replaced != null
     savedAt.value = stamp(new Date())
     phase.value = 'saved'
     showResult()
@@ -294,6 +296,12 @@ function onTabKey(event: KeyboardEvent, index: number) {
             </h2>
             <p class="rv-text rv-text-s">
               {{ t('dashboard.config.saved.text', { time: savedAt, name: user?.name ?? '' }) }}
+            </p>
+            <p
+              v-if="replaced"
+              class="rv-text rv-text-s"
+            >
+              {{ t('dashboard.config.saved.replaced') }}
             </p>
           </div>
           <div
