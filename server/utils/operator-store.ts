@@ -4,7 +4,7 @@
 // counts, states and times only.
 import { and, desc, eq, gte, isNull, like, or, sql } from 'drizzle-orm'
 import {
-  adminAudit, entitlements, exports, lifecycleEvents, messagePacks, servers, serverHealth, subscriptions, usageHourly, usagePeriods,
+  adminAudit, entitlements, exports, lifecycleEvents, messagePacks, servers, serverHealth, subscriptions, usageHourly, usagePeriods, usageRuntimeCounts,
 } from '../db/schema/control'
 import type { BatchDatabase } from './config-store'
 import { canMove, latestSubscription, moveServer } from './lifecycle'
@@ -54,9 +54,20 @@ export async function serverOverview(db: BatchDatabase, guild: string, by: Opera
     fullUnits: sql<number>`sum(${usageHourly.fullUnits})`,
     editUnits: sql<number>`sum(${usageHourly.editUnits})`,
     triageCount: sql<number>`sum(${usageHourly.triageCount})`,
+    screenedMessages: sql<number>`sum(${usageHourly.screenedMessages})`,
+    triageChecks: sql<number>`sum(${usageHourly.triageChecks})`,
   }).from(usageHourly)
     .where(and(eq(usageHourly.serverId, guild), gte(usageHourly.hour, new Date(by.now.getTime() - 30 * DAY_MS))))
     .groupBy(usageHourly.source)
+  // The runtime's own Workers AI counts over the same 30 days, to compare with the bot's (S7).
+  const [runtimeCounts] = await db.select({
+    hours: sql<number>`count(*)`,
+    embedCalls: sql<number>`coalesce(sum(${usageRuntimeCounts.embedCalls}), 0)`,
+    embeddedMessages: sql<number>`coalesce(sum(${usageRuntimeCounts.embeddedMessages}), 0)`,
+    checks: sql<number>`coalesce(sum(${usageRuntimeCounts.checks}), 0)`,
+    checkInputTokens: sql<number>`coalesce(sum(${usageRuntimeCounts.checkInputTokens}), 0)`,
+  }).from(usageRuntimeCounts)
+    .where(and(eq(usageRuntimeCounts.serverId, guild), gte(usageRuntimeCounts.hour, new Date(by.now.getTime() - 30 * DAY_MS))))
   const [health] = await db.select().from(serverHealth).where(eq(serverHealth.serverId, guild))
   const history = await db.select().from(lifecycleEvents).where(eq(lifecycleEvents.serverId, guild))
     .orderBy(desc(lifecycleEvents.at), desc(lifecycleEvents.id)).limit(20)
@@ -86,6 +97,7 @@ export async function serverOverview(db: BatchDatabase, guild: string, by: Opera
     period: { start: period.start, end: period.end, ended: period.ended, balance: balance ?? null },
     packs: packs.map(pack => ({ id: pack.id, unitsBought: pack.unitsBought, unitsLeft: pack.unitsLeft, boughtAt: pack.boughtAt, expiresAt: pack.expiresAt, granted: pack.stripePaymentId === null })),
     usageLast30Days: usage,
+    runtimeCountsLast30Days: runtimeCounts ?? null,
     health: health ?? null,
     history,
     exports: exportRows,

@@ -50,6 +50,13 @@
       "when": 1797210618399,
       "tag": "0006_health_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797260580070,
+      "tag": "0007_triage_usage",
+      "breakpoints": true
     }
   ]
 }

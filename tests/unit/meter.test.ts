@@ -4,7 +4,7 @@ import { createClient } from '@libsql/client'
 import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/libsql'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { entitlements, messagePacks, plans, servers, subscriptions, usageHourly, usageLeases, usagePeriods } from '../../server/db/schema/control'
+import { entitlements, messagePacks, plans, servers, subscriptions, usageHourly, usageLeases, usagePeriods, usageRuntimeCounts } from '../../server/db/schema/control'
 import type { ServerState } from '../../server/db/schema/control'
 import type { BatchDatabase } from '../../server/utils/config-store'
 import { addMonths, currentPeriod, issueLease, paygLimitUnits, recordUsage, refundFor } from '../../server/utils/meter'
@@ -180,10 +180,23 @@ describe('the meter\'s sums', () => {
 describe('hourly usage', () => {
   it('replaces the hour\'s total for each source', async () => {
     const hour = new Date('2027-01-04T11:00:00Z')
-    const row = { source: 'allowance' as const, gateUnits: 10, fullUnits: 6, editUnits: 1, triageCount: 0 }
+    const row = { source: 'allowance' as const, gateUnits: 10, fullUnits: 6, editUnits: 1, triageCount: 0, screenedMessages: 0, triageChecks: 0 }
     await recordUsage(db, guild, hour, [row])
     await recordUsage(db, guild, hour, [{ ...row, gateUnits: 20 }, { ...row, source: 'pack' }])
     const rows = await db.select().from(usageHourly)
     expect(rows.map(each => [each.source, each.gateUnits])).toEqual([['allowance', 20], ['pack', 10]])
+  })
+
+  it('stores learned triage\'s counts, and the runtime\'s own counts only when sent', async () => {
+    const hour = new Date('2027-01-04T11:00:00Z')
+    const row = { source: 'allowance' as const, gateUnits: 0, fullUnits: 0, editUnits: 0, triageCount: 0, screenedMessages: 900, triageChecks: 70 }
+    const runtime = { embedCalls: 90, embeddedMessages: 900, checks: 70, checkInputTokens: 52_000 }
+    await recordUsage(db, guild, hour, [row], runtime, hour)
+    expect((await db.select().from(usageHourly))[0]).toMatchObject({ screenedMessages: 900, triageChecks: 70 })
+    // A later report with no rows replaces the runtime's counts; one without them leaves them.
+    await recordUsage(db, guild, hour, [], { ...runtime, embedCalls: 91 }, hour)
+    await recordUsage(db, guild, hour, [{ ...row, screenedMessages: 901 }], null, hour)
+    expect((await db.select().from(usageRuntimeCounts)).map(each => [each.embedCalls, each.embeddedMessages])).toEqual([[91, 900]])
+    expect((await db.select().from(usageHourly))[0]?.screenedMessages).toBe(901)
   })
 })
