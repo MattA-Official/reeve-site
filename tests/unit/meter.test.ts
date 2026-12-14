@@ -196,7 +196,7 @@ describe('hourly usage', () => {
     // A later report with no rows replaces the runtime's counts; one without them leaves them.
     await recordUsage(db, guild, hour, [], { ...runtime, embedCalls: 91 }, hour)
     await recordUsage(db, guild, hour, [{ ...row, screenedMessages: 901 }], null, hour)
-    expect((await db.select().from(usageRuntimeCounts)).map(each => [each.embedCalls, each.embeddedMessages])).toEqual([[91, 900]])
+    expect((await db.select().from(usageRuntimeCounts)).map(each => [each.embedCalls, each.embeddedMessages, each.claudeCalls, each.claudeOutputTokens])).toEqual([[91, 900, 2, 400]])
     expect((await db.select().from(usageHourly))[0]?.screenedMessages).toBe(901)
   })
 })
