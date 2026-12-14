@@ -177,6 +177,10 @@ export interface HealthReport {
   lastBatchAt: Date | null
   lastReviewAt: Date | null
   configVersion: number | null
+  // Optional in the report: runtimes from before O1 don't send them.
+  configLoadedAt?: Date | null
+  lastBackupAt?: Date | null
+  backupsReported?: boolean
   measuredAt: Date
 }
 

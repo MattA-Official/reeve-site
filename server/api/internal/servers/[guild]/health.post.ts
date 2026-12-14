@@ -14,10 +14,16 @@ export default defineEventHandler(async (event) => {
   const measuredAt = time(input?.at)
   const lastBatchAt = time(input?.lastBatchAt)
   const lastReviewAt = time(input?.lastReviewAt)
+  // When the bot last loaded its config, and when the last nightly backup finished (O1). A runtime that
+  // leaves lastBackupAt out doesn't report backups yet; null means none so far.
+  const configLoadedAt = time(input?.configLoadedAt)
+  const backupsReported = input !== null && typeof input === 'object' && 'lastBackupAt' in input
+  const lastBackupAt = time(input?.lastBackupAt)
   const configVersion = input?.configVersion ?? null
   // Discord's approximate member count, for the daily plan-limit check.
   const memberCount = input?.memberCount ?? null
   if (typeof input?.gateway !== 'boolean' || !measuredAt || lastBatchAt === undefined || lastReviewAt === undefined
+    || configLoadedAt === undefined || lastBackupAt === undefined
     || (configVersion !== null && !Number.isInteger(configVersion))
     || (memberCount !== null && !(Number.isInteger(memberCount) && (memberCount as number) >= 0))) {
     throw createError({ statusCode: 400, statusMessage: 'Bad report' })
@@ -28,6 +34,9 @@ export default defineEventHandler(async (event) => {
     lastBatchAt,
     lastReviewAt,
     configVersion: configVersion as number | null,
+    configLoadedAt,
+    lastBackupAt,
+    backupsReported,
     measuredAt,
   }, new Date())
   if (memberCount !== null) await recordMemberCount(db, guild, memberCount as number, measuredAt)

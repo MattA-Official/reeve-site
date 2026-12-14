@@ -245,10 +245,34 @@ export const serverHealth = sqliteTable('server_health', {
   lastBatchAt: integer('last_batch_at', { mode: 'timestamp' }),
   lastReviewAt: integer('last_review_at', { mode: 'timestamp' }),
   configVersion: integer('config_version'),
+  // When the bot last loaded its config, and when the server's last nightly backup finished. Empty when the
+  // runtime didn't say; `backupsReported` tells "no backup yet" from a runtime that doesn't report them.
+  configLoadedAt: integer('config_loaded_at', { mode: 'timestamp' }),
+  lastBackupAt: integer('last_backup_at', { mode: 'timestamp' }),
+  backupsReported: integer('backups_reported', { mode: 'boolean' }).notNull().default(false),
   // When the runtime measured it, and when it reached the site.
   measuredAt: integer('measured_at', { mode: 'timestamp' }).notNull(),
   receivedAt: integer('received_at', { mode: 'timestamp' }).notNull(),
 })
+
+// The kinds of problem the health check (O1) alerts operators about.
+export const HEALTH_PROBLEMS = ['silent', 'gateway', 'config', 'backup'] as const
+export type HealthProblem = typeof HEALTH_PROBLEMS[number]
+
+// One problem with one server, from when the health check first saw it until it cleared. Operators are told
+// once when it starts and once when it clears. Times and kinds only.
+export const healthAlerts = sqliteTable('health_alerts', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  serverId: text('server_id').notNull().references(() => servers.id, { onDelete: 'cascade' }),
+  problem: text('problem', { enum: HEALTH_PROBLEMS }).notNull(),
+  startedAt: integer('started_at', { mode: 'timestamp' }).notNull(),
+  clearedAt: integer('cleared_at', { mode: 'timestamp' }),
+  // When the operators' channel was told. Empty until a send works, so a failed send is tried again.
+  startSentAt: integer('start_sent_at', { mode: 'timestamp' }),
+  clearSentAt: integer('clear_sent_at', { mode: 'timestamp' }),
+}, table => [
+  index('health_alerts_open').on(table.serverId, table.clearedAt),
+])
 
 // Every change of a server's lifecycle state, and why.
 export const lifecycleEvents = sqliteTable('lifecycle_events', {
