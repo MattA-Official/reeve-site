@@ -36,7 +36,7 @@ These are the standard periods. Your community can change some of them within se
 AI is off unless your community's owner turns it on. If they do, here is what each company receives. \[To confirm: the default for each AI feature in hosted Reeve.\]
 
 - **Cloudflare** turns each message the screen may read into numbers, so a small model can spot messages that might break a rule or suggest someone is at risk.
-- **Google** checks about 8 or 9 in every 100 messages: the ones that small model is unsure about, including about 1 in every 200 picked at random so we can measure what it misses. Each goes with up to 10 earlier messages for context. Because of that context, Google sees a large share of the chat: 44 in every 100 messages on a test set of invented conversations.
+- **Google** checks about 8 or 9 in every 100 messages: mostly ones that small model is unsure about, plus about 1 in every 200 picked at random so we can measure what it misses. Each goes with up to 10 earlier messages for context. Because of that context, Google sees a large share of the chat: 44 in every 100 messages on a test set of invented conversations.
 - **Anthropic** reads flagged conversations for a second opinion, suggests a rule when a member sends a report, and writes summaries when a moderator asks for one.
 
 Before any message is sent, Reeve replaces the names, user IDs, mentions and profile links it recognises with labels such as Member A. A name typed into a message, or another detail that could identify you, may not be caught. The screen never reads messages in ticket threads, in channels left out of logging, or from bots or staff. If you report something, Anthropic may read what you reported, whatever it is about, unless the report is about a member of staff.

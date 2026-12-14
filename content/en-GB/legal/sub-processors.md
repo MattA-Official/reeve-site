@@ -14,7 +14,7 @@ You, the server owner, decide how Reeve moderates your community and are the con
 
 Reeve replaces the names, user IDs, mentions and profile links it recognises with labels such as Member A before a message is sent to any model on this page. The model's answer comes back with the same labels, and Reeve puts the names back only for your staff. A name typed into the text of a message, or another detail that could identify someone, may not be caught.
 
-The screen reads only members' own messages in channels your community logs. It never reads messages from bots or webhooks, ticket threads, channels left out of logging, Reeve's own channels or your staff, and the earlier messages sent as context follow the same rules. A staff message can appear in a report suggestion or a summary, labelled as staff.
+The screen reads only members' own messages in channels your community logs. It never reads messages from bots or webhooks, ticket threads, channels left out of logging, Reeve's own channels or your staff, and the earlier messages sent as context follow the same rules. A staff message can appear in what Anthropic reads for a report suggestion or a summary, labelled as staff.
 
 ### The list
 

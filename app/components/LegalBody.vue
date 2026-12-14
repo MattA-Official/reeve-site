@@ -9,7 +9,8 @@ type MinimarkNode = string | [string, Record<string, unknown>, ...MinimarkNode[]
 const props = defineProps<{ nodes: MinimarkNode[] }>()
 const { t } = useI18n()
 
-// Only the elements the legal Markdown uses. Anything else renders its text alone.
+// Only the elements the legal Markdown uses. Anything else renders its text alone. Links keep their href
+// only when it is a path on this site; external links need adding here when a document first uses one.
 const allowed = new Set(['h3', 'h4', 'p', 'ul', 'ol', 'li', 'strong', 'em', 'a', 'span', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'br'])
 
 const render = (node: MinimarkNode): VNode | string => {
@@ -23,7 +24,7 @@ const render = (node: MinimarkNode): VNode | string => {
   }
   const safe: Record<string, unknown> = {}
   if (typeof attrs.id === 'string') safe.id = attrs.id
-  if (tag === 'a' && typeof attrs.href === 'string' && attrs.href.startsWith('/')) safe.href = attrs.href
+  if (tag === 'a' && typeof attrs.href === 'string' && /^\/(?!\/)/.test(attrs.href)) safe.href = attrs.href
   return h(tag, safe, kids)
 }
 
