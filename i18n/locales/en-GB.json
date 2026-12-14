@@ -1202,5 +1202,17 @@
         "other": "{n} days"
       }
     }
+  },
+  "legal": {
+    "kicker": "legal",
+    "heading": "Legal",
+    "lead": "The documents that govern Reeve, each with a short summary in plain words.",
+    "nav": "Documents",
+    "draft": "[draft · not in force · last updated {date}]",
+    "inShort": "[in short]",
+    "inShortName": "In short",
+    "table": "Table, scrolls sideways",
+    "seoTitle": "Draft: {title}",
+    "seoDescription": "Draft for review, not in force. {description}"
   }
 }

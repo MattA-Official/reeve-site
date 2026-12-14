@@ -1,3 +1,6 @@
+import { rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { includeLegalDrafts } from './legal-drafts'
 import tokens from './design/citation/tokens.json'
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
@@ -21,6 +24,8 @@ const workerPreviews = { previews: {} }
 // Worker and survive deploys.
 const environment = process.env.REEVE_ENVIRONMENT?.trim() || ''
 const runtimeService = process.env.REEVE_RUNTIME_SERVICE?.trim() || ''
+// Legal drafts: staging, local and CI builds only (legal-drafts.ts).
+const legalDrafts = includeLegalDrafts()
 const workerVars = {
   REEVE_ENVIRONMENT: environment,
   // The dashboard and Discord sign-in run on staging only, until production has its pages, privacy notice
@@ -36,6 +41,7 @@ const workerVars = {
 }
 
 export default defineNuxtConfig({
+
   modules: [
     '@nuxt/content',
     '@nuxt/fonts',
@@ -110,6 +116,9 @@ export default defineNuxtConfig({
     // writes only an empty shell, kept out of search.
     '/dashboard': { ssr: false, robots: false },
     '/dashboard/**': { ssr: false, robots: false },
+    // Legal documents are drafts for Matt and legal advice: prerendered for review, unlinked, and kept
+    // out of search and the sitemap until they are final.
+    '/legal/**': { robots: false, sitemap: false },
     '/api/beta': {
       security: {
         rateLimiter: {
@@ -127,7 +136,7 @@ export default defineNuxtConfig({
   nitro: {
     prerender: {
       crawlLinks: true,
-      routes: ['/', '/dashboard', '/dashboard/add', '/dashboard/configuration', '/dashboard/data', '/dashboard/operator', '/dashboard/status'],
+      routes: ['/', '/dashboard', '/dashboard/add', '/dashboard/configuration', '/dashboard/data', '/dashboard/operator', '/dashboard/status', ...(legalDrafts ? ['/legal/sub-processors', '/legal/member-privacy-notice'] : [])],
     },
     experimental: { tasks: true },
     // Retention for beta sign-up requests, daily at 03:00 UTC.
@@ -165,6 +174,18 @@ export default defineNuxtConfig({
 
   typescript: {
     strict: true,
+  },
+  hooks: {
+    // nuxt-ai-ready keeps sitemap.md in a build cache, so a build after a staging build on the same
+    // machine would list the draft pages. Production starts that cache afresh.
+    ready(nuxt) {
+      if (!legalDrafts) rmSync(join(nuxt.options.buildDir, 'cache', 'ai-ready'), { recursive: true, force: true })
+    },
+    'pages:extend'(pages) {
+      if (legalDrafts) return
+      const keep = pages.filter(page => !page.path.startsWith('/legal'))
+      pages.splice(0, pages.length, ...keep)
+    },
   },
 
   eslint: {
