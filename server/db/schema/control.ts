@@ -57,6 +57,10 @@ export const servers = sqliteTable('servers', {
   // Set while an operator has suspended the server: the bot is stopped and no lease is issued. The
   // lifecycle state is left alone, so resuming returns it to where it was.
   suspendedAt: integer('suspended_at', { mode: 'timestamp' }),
+  // Whether Reeve's operators let the owner turn learned triage on (Warden ADR 0040). Off by default, and
+  // kept off during the beta until the legal drafts are final. Turning it off stops nobody already
+  // screening: it only refuses the next move away from off.
+  triageAllowed: integer('triage_allowed', { mode: 'boolean' }).notNull().default(false),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
 }, table => [

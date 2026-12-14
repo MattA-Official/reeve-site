@@ -1,0 +1,95 @@
+// Learned triage's mode as the bot's config files write it (Warden ADR 0040): `[llm.triage] mode` in
+// warden.toml, which warden.local.toml can replace. The site reads it to keep the owner's choice the
+// owner's: only the server owner may move it away from off, and only once Reeve's operators allow
+// screening for the server. The site reads the mode as written, not as it takes effect, so turning
+// `llm.enabled` on later from Discord can't start screening that nobody chose here.
+import { parse } from 'smol-toml'
+import type { ConfigFiles } from './config-bundle'
+
+export const TRIAGE_MODES = ['off', 'shadow', 'on'] as const
+export type TriageMode = typeof TRIAGE_MODES[number]
+
+const MAIN = 'warden.toml'
+const LOCAL = 'warden.local.toml'
+
+// The mode one file writes: undefined when it doesn't set one, null when the file can't be read or the
+// value isn't a mode.
+function modeIn(text: string | undefined): TriageMode | undefined | null {
+  if (text === undefined) return undefined
+  let table: unknown
+  try {
+    table = parse(text)
+  }
+  catch {
+    return null
+  }
+  const llm = (table as Record<string, unknown>).llm
+  const triage = llm && typeof llm === 'object' ? (llm as Record<string, unknown>).triage : undefined
+  const mode = triage && typeof triage === 'object' ? (triage as Record<string, unknown>).mode : undefined
+  if (mode === undefined) return undefined
+  return (TRIAGE_MODES as readonly unknown[]).includes(mode) ? mode as TriageMode : null
+}
+
+// The mode the files write, local file first. Off when neither sets one; null when either can't be read.
+export function triageMode(files: ConfigFiles): TriageMode | null {
+  const local = modeIn(files[LOCAL])
+  const main = modeIn(files[MAIN])
+  if (local === null || main === null) return null
+  return local ?? main ?? 'off'
+}
+
+// Who may save files that write `next` when the live files write `previous`. Moving to shadow or on from
+// anything else needs the owner, and the operators' switch. Off, or keeping the mode the bot already has,
+// is anyone's who may save.
+export type TriageGate = 'ok' | 'owner_only' | 'not_allowed'
+
+export function triageGate(previous: TriageMode, next: TriageMode, isOwner: boolean, allowed: boolean): TriageGate {
+  if (next === 'off' || next === previous) return 'ok'
+  if (!allowed) return 'not_allowed'
+  return isOwner ? 'ok' : 'owner_only'
+}
+
+// The files with the mode set to `mode`, changing only the line that sets it: in the local file if that is
+// where it is set, otherwise in warden.toml (adding `[llm.triage]` at the end when there is none). Null when
+// the text is laid out in a way this can't change safely; the person then edits it on the Configuration tab.
+export function withTriageMode(files: ConfigFiles, mode: TriageMode): ConfigFiles | null {
+  const name = modeIn(files[LOCAL]) !== undefined ? LOCAL : MAIN
+  const text = files[name]
+  if (text === undefined) return null
+  const edited = setModeLine(text, mode)
+  if (edited === null) return null
+  const result = { ...files, [name]: edited }
+  return triageMode(result) === mode ? result : null
+}
+
+const HEADER = /^\s*\[\s*llm\s*\.\s*triage\s*\]\s*(#.*)?$/
+const ANY_HEADER = /^\s*\[/
+const MODE_LINE = /^(\s*)mode\s*=\s*("[^"\n]*"|'[^'\n]*')\s*(#.*)?$/
+
+function setModeLine(text: string, mode: TriageMode): string | null {
+  const newline = text.includes('\r\n') ? '\r\n' : '\n'
+  const lines = text.split(/\r?\n/)
+  const start = lines.findIndex(line => HEADER.test(line))
+  if (start === -1) {
+    // No table yet. If the mode is set some other way (a dotted key or an inline table), adding a table
+    // would clash: the check after this catches that and refuses.
+    const body = text.length === 0 || text.endsWith('\n') ? text : text + newline
+    return `${body}${newline}[llm.triage]${newline}mode = "${mode}"${newline}`
+  }
+  let end = lines.length
+  for (let index = start + 1; index < lines.length; index++) {
+    if (ANY_HEADER.test(lines[index]!)) {
+      end = index
+      break
+    }
+  }
+  for (let index = start + 1; index < end; index++) {
+    const match = MODE_LINE.exec(lines[index]!)
+    if (match) {
+      lines[index] = `${match[1]}mode = "${mode}"${match[3] ? ` ${match[3]}` : ''}`
+      return lines.join(newline)
+    }
+  }
+  lines.splice(start + 1, 0, `mode = "${mode}"`)
+  return lines.join(newline)
+}

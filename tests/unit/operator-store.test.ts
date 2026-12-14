@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { adminAudit, entitlements, exports, messagePacks, plans, servers, subscriptions } from '../../server/db/schema/control'
 import type { BatchDatabase } from '../../server/utils/config-store'
 import { issueLease } from '../../server/utils/meter'
-import { findServers, grantMessages, lifecycleStops, queueExport, requestDeletion, serverOverview, setSuspended } from '../../server/utils/operator-store'
+import { findServers, grantMessages, lifecycleStops, queueExport, requestDeletion, serverOverview, setSuspended, setTriageAllowed } from '../../server/utils/operator-store'
 
 const migrationsDir = resolve(__dirname, '../../server/db/migrations/sqlite')
 const now = new Date('2027-01-04T12:00:00Z')
@@ -70,6 +70,18 @@ describe('suspension', () => {
     expect(await setSuspended(db, guild, false, by)).toBe(true)
     expect(await issueLease(db, guild, { requestId: 'req-00002' }, { leaseUnits: 10_000, paygPencePer100k: 300 }, now)).toMatchObject({ units: 10_000 })
     expect(await auditActions()).toEqual([['suspend', guild], ['resume', guild]])
+  })
+})
+
+describe('the screening switch', () => {
+  it('starts off, changes once each way, and logs each change', async () => {
+    expect((await serverOverview(db, guild, by))?.server.triageAllowed).toBe(false)
+    expect(await setTriageAllowed(db, guild, false, by)).toBe(false)
+    expect(await setTriageAllowed(db, guild, true, by)).toBe(true)
+    expect(await setTriageAllowed(db, guild, true, by)).toBe(false)
+    expect((await serverOverview(db, guild, by))?.server.triageAllowed).toBe(true)
+    expect(await setTriageAllowed(db, guild, false, by)).toBe(true)
+    expect((await auditActions()).filter(([action]) => action?.startsWith('triage'))).toEqual([['triage allow', guild], ['triage disallow', guild]])
   })
 })
 

@@ -14,6 +14,7 @@ const { state, user, servers, selectedId, selected, load, choose, tabLink, annou
 const tabs = [
   { key: 'overview', path: '/dashboard' },
   { key: 'config', path: '/dashboard/configuration' },
+  { key: 'screening', path: '/dashboard/screening' },
   { key: 'data', path: '/dashboard/data' },
   { key: 'status', path: '/dashboard/status' },
 ] as const

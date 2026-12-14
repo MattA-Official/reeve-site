@@ -336,3 +336,98 @@ test('Server health lists each bot\'s state and problems in words', async ({ pag
   await page.getByRole('button', { name: 'Check servers again' }).click()
   await expect.poll(() => calls).toBe(2)
 })
+
+function screeningFor(options: { mode?: string, allowed?: boolean, isOwner?: boolean, truncated?: boolean } = {}) {
+  const days = Array.from({ length: 31 }, (_, index) => {
+    const day = new Date(Date.UTC(2026, 11, 14 - index)).toISOString().slice(0, 10)
+    return index < 4
+      ? { day, mode: 'shadow', messages: 26410 + index, escalated: 2300, checked: 2287, failed: index === 1 ? 3 : 0, flagged: 4, safeguarding: index === 1 ? 1 : 0 }
+      : { day, mode: 'off', messages: 0, escalated: 0, checked: 0, failed: 0, flagged: 0, safeguarding: 0 }
+  })
+  return {
+    mode: options.mode ?? 'shadow',
+    liveVersion: 4,
+    allowed: options.allowed ?? true,
+    isOwner: options.isOwner ?? true,
+    near: { used: 200000, total: 250000 },
+    periodEnd: '2027-02-04T00:00:00.000Z',
+    span: 7,
+    days,
+    ledger: [
+      { at: '2026-12-14T21:04:00.000Z', source: 'allowance', screened: 212, checks: 19, leaseId: 'a91f00000000003c' },
+      { at: '2026-12-14T21:01:00.000Z', source: 'pack', screened: 31, checks: 2, leaseId: null },
+    ],
+    truncated: options.truncated ?? false,
+  }
+}
+
+async function onScreening(page: Page, answer: ReturnType<typeof screeningFor>) {
+  await signedIn(page)
+  await page.route(/\/api\/servers\/\d+\/screening\?/, route => route.fulfill({ json: answer }))
+}
+
+test('Screening shows the allowance, the mode, each day and usage by minute', async ({ page }) => {
+  await onScreening(page, screeningFor())
+  await page.goto(`/dashboard/screening?server=${guild}`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Screening')
+  await expect(page.getByRole('navigation', { name: 'Dashboard' }).getByRole('link', { name: 'Screening' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('heading', { level: 2, name: 'You\'ve used 80% of this period\'s screening' })).toBeVisible()
+  await expect(page.getByText('200,000 of 250,000 messages screened. If you run out before 4 February')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'Screening is in test mode' })).toBeVisible()
+  const modes = page.getByRole('group', { name: 'Screening mode' })
+  await expect(modes.getByRole('button', { name: /^Test/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(modes.getByRole('button', { name: /^Test/ })).toContainText('Current')
+  await expect(page.getByRole('link', { name: 'who receives what' })).toHaveAttribute('href', '/legal/sub-processors')
+
+  const days = page.getByRole('region', { name: 'Daily totals, scrolls sideways' })
+  await expect(days.getByRole('row')).toHaveCount(9)
+  await expect(days.getByRole('row').nth(1)).toContainText('14 Dec')
+  await expect(page.getByText('Showing 8 of 31 days. Some checks failed on 1 of them.')).toBeVisible()
+  await page.getByRole('button', { name: 'Show all 31 days' }).click()
+  await expect(days.getByRole('row')).toHaveCount(32)
+
+  const usage = page.getByRole('region', { name: 'Usage by minute, scrolls sideways' })
+  await expect(usage.getByRole('row').nth(1)).toContainText('14 Dec, 21:04')
+  await expect(usage.getByRole('row').nth(1)).toContainText('a91f…3c')
+  await expect(usage.getByRole('row').nth(2)).toContainText('Message pack')
+  await expect(page.getByRole('link', { name: 'Download usage as CSV' })).toHaveAttribute('href', `/api/servers/${guild}/screening.csv?days=7`)
+})
+
+test('Screening saves a new mode and shows the bot\'s refusal in words', async ({ page }) => {
+  await onScreening(page, screeningFor())
+  const sent: unknown[] = []
+  await page.route(/\/api\/servers\/\d+\/screening\/mode$/, async (route) => {
+    sent.push(route.request().postDataJSON())
+    await route.fulfill({ status: 403, json: { error: 'triage_owner_only' } })
+  })
+  await page.goto(`/dashboard/screening?server=${guild}`)
+  const save = page.getByRole('button', { name: 'Save screening mode' })
+  await expect(save).toHaveAttribute('aria-disabled', 'true')
+  await page.getByRole('group', { name: 'Screening mode' }).getByRole('button', { name: /^On/ }).click()
+  await expect(save).not.toHaveAttribute('aria-disabled')
+  await save.click()
+  await expect(page.getByText('Only the server owner can turn screening on or start a test. Nothing was saved.')).toBeVisible()
+  expect(sent).toEqual([{ mode: 'on', basedOn: 4 }])
+})
+
+test('Screening offers only off to a manager who isn\'t the owner, and says why', async ({ page }) => {
+  await onScreening(page, screeningFor({ mode: 'on', isOwner: false }))
+  await page.goto(`/dashboard/screening?server=${guild}`)
+  const modes = page.getByRole('group', { name: 'Screening mode' })
+  const shadow = modes.getByRole('button', { name: /^Test/ })
+  await expect(shadow).toHaveAttribute('aria-disabled', 'true')
+  await expect(shadow).toContainText('Owner only')
+  // Playwright waits for a button marked disabled to become enabled; force the click to check it does nothing.
+  await shadow.click({ force: true })
+  await expect(shadow).toHaveAttribute('aria-pressed', 'false')
+  await expect(modes.getByRole('button', { name: /^Off/ })).not.toHaveAttribute('aria-disabled')
+  await expect(page.getByText(/^Only the server owner can turn screening on or start a test, as it sends/)).toBeVisible()
+})
+
+test('Screening says when it isn\'t open to the server yet, and when rows are left out', async ({ page }) => {
+  await onScreening(page, screeningFor({ mode: 'off', allowed: false, truncated: true }))
+  await page.goto(`/dashboard/screening?server=${guild}`)
+  await expect(page.getByText('Screening isn\'t available for The Reading Room yet.', { exact: false })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Screening mode' }).getByRole('button', { name: /^On/ })).toHaveAttribute('aria-disabled', 'true')
+  await expect(page.getByText('Only the latest 10,000 rows are shown. Pick fewer days to see the rest.')).toBeVisible()
+})

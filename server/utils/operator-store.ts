@@ -83,6 +83,7 @@ export async function serverOverview(db: BatchDatabase, guild: string, by: Opera
       name: server.name,
       state: server.state,
       suspendedAt: server.suspendedAt,
+      triageAllowed: server.triageAllowed,
       approximateMemberCount: server.approximateMemberCount,
       memberCountReadAt: server.memberCountReadAt,
       createdAt: server.createdAt,
@@ -133,6 +134,26 @@ export async function setSuspended(db: BatchDatabase, guild: string, suspended: 
       id: sql`NULL`.as('id'),
       operatorId: sql`${by.operatorId}`.as('operator_id'),
       action: sql`${suspended ? 'suspend' : 'resume'}`.as('action'),
+      serverId: servers.id,
+      reason: sql`${by.reason}`.as('reason'),
+      at: sql`${Math.floor(by.now.getTime() / 1000)}`.as('at'),
+    }).from(servers).where(and(eq(servers.id, guild), sql`changes() > 0`))),
+  ])
+  return changed.length > 0
+}
+
+// Lets the owner turn learned triage on, or stops letting them. False if it already was (or wasn't): nothing
+// is written. Stopping doesn't change the bot's config: a server already screening carries on until its
+// owner or an admin turns screening off.
+export async function setTriageAllowed(db: BatchDatabase, guild: string, allowed: boolean, by: OperatorAction): Promise<boolean> {
+  const [changed] = await db.batch([
+    db.update(servers).set({ triageAllowed: allowed, updatedAt: by.now })
+      .where(and(eq(servers.id, guild), eq(servers.triageAllowed, !allowed)))
+      .returning({ id: servers.id }),
+    db.insert(adminAudit).select(db.select({
+      id: sql`NULL`.as('id'),
+      operatorId: sql`${by.operatorId}`.as('operator_id'),
+      action: sql`${allowed ? 'triage allow' : 'triage disallow'}`.as('action'),
       serverId: servers.id,
       reason: sql`${by.reason}`.as('reason'),
       at: sql`${Math.floor(by.now.getTime() / 1000)}`.as('at'),
