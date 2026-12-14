@@ -41,6 +41,34 @@ export function triageMode(files: ConfigFiles): TriageMode | null {
   return local ?? main ?? 'off'
 }
 
+// What else learned triage needs before it reads anything, as the files write it: `llm.enabled` (the
+// local file wins) and an admin-only forum for its cards, `channels.llm_admin_review`. The bot accepts a
+// mode without them but screens nothing. `/config set` in Discord can also turn `llm.enabled` on; the
+// site can't see that, so this only speaks for the files.
+export type TriageNeed = 'llm_enabled' | 'admin_review_forum'
+
+export function triageNeeds(files: ConfigFiles): TriageNeed[] {
+  const read = (text: string | undefined): Record<string, unknown> => {
+    if (text === undefined) return {}
+    try {
+      return parse(text, PARSE) as Record<string, unknown>
+    }
+    catch {
+      return {}
+    }
+  }
+  const main = read(files[MAIN])
+  const local = read(files[LOCAL])
+  const pick = (table: string, key: string): unknown => {
+    const fromLocal = (local[table] as Record<string, unknown> | undefined)?.[key]
+    return fromLocal !== undefined ? fromLocal : (main[table] as Record<string, unknown> | undefined)?.[key]
+  }
+  const needs: TriageNeed[] = []
+  if (pick('llm', 'enabled') !== true) needs.push('llm_enabled')
+  if (pick('channels', 'llm_admin_review') === undefined) needs.push('admin_review_forum')
+  return needs
+}
+
 // Who may save files that write `next` when the live files write `previous`. Moving to shadow or on from
 // anything else needs the owner, and the operators' switch. Off, or keeping the mode the bot already has,
 // is anyone's who may save.

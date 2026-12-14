@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { triageGate, triageMode, withTriageMode } from '../../server/utils/triage-mode'
+import { triageGate, triageMode, triageNeeds, withTriageMode } from '../../server/utils/triage-mode'
 
 const main = `[guild]
 id = 912005226574258206
@@ -95,5 +95,16 @@ describe('changing it', () => {
   it('keeps Windows line endings', () => {
     const files = withTriageMode({ 'warden.toml': '[llm.triage]\r\nmode = "off"\r\n' }, 'on')
     expect(files?.['warden.toml']).toBe('[llm.triage]\r\nmode = "on"\r\n')
+  })
+})
+
+describe('what screening still needs', () => {
+  it('names AI and the admin forum when the files lack them', () => {
+    expect(triageNeeds({ 'warden.toml': '[guild]\nid = 912005226574258206\n' })).toEqual(['llm_enabled', 'admin_review_forum'])
+  })
+
+  it('reads both from the local file first', () => {
+    const files = { 'warden.toml': '[llm]\nenabled = false\n', 'warden.local.toml': '[llm]\nenabled = true\n[channels]\nllm_admin_review = 1556677260373921999\n' }
+    expect(triageNeeds(files)).toEqual([])
   })
 })

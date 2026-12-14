@@ -12,7 +12,7 @@ import { liveConfig } from '../../../../../../server/utils/config-store'
 import { currentPeriod, limitFor } from '../../../../../../server/utils/meter'
 import { callRuntime, controlLink } from '../../../../../../server/utils/runtime'
 import { everyDay, nearLimit, spanFrom, spanRange } from '../../../../../../server/utils/screening'
-import { triageMode } from '../../../../../../server/utils/triage-mode'
+import { triageMode, triageNeeds } from '../../../../../../server/utils/triage-mode'
 import { guildParam, runtimeFailure } from '../../../utils/config-routes'
 import { requireManager } from '../../../utils/dashboard-session'
 
@@ -37,6 +37,8 @@ export default defineEventHandler(async (event) => {
     // Null when the live files can't be read here; the page then says so and offers only off.
     mode: live ? triageMode(live.files) : 'off',
     liveVersion: live?.version ?? null,
+    // What the files still lack before screening reads anything (triage-mode.ts).
+    needs: live ? triageNeeds(live.files) : ['llm_enabled', 'admin_review_forum'],
     allowed: server?.triageAllowed ?? false,
     isOwner: managed.isOwner,
     near: nearLimit(limit),

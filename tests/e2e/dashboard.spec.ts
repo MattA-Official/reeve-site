@@ -337,7 +337,7 @@ test('Server health lists each bot\'s state and problems in words', async ({ pag
   await expect.poll(() => calls).toBe(2)
 })
 
-function screeningFor(options: { mode?: string, allowed?: boolean, isOwner?: boolean, admin?: boolean, truncated?: boolean } = {}) {
+function screeningFor(options: { mode?: string, allowed?: boolean, isOwner?: boolean, admin?: boolean, truncated?: boolean, needs?: string[] } = {}) {
   const days = Array.from({ length: 31 }, (_, index) => {
     const day = new Date(Date.UTC(2026, 11, 14 - index)).toISOString().slice(0, 10)
     return index < 4
@@ -347,6 +347,7 @@ function screeningFor(options: { mode?: string, allowed?: boolean, isOwner?: boo
   return {
     mode: options.mode ?? 'shadow',
     liveVersion: 4,
+    needs: options.needs ?? [],
     allowed: options.allowed ?? true,
     isOwner: options.isOwner ?? true,
     showSafeguarding: options.admin ?? true,
@@ -412,7 +413,7 @@ test('Screening saves a new mode and shows the bot\'s refusal in words', async (
 })
 
 test('Screening offers only off to a manager who isn\'t the owner, and says why', async ({ page }) => {
-  await onScreening(page, screeningFor({ mode: 'on', isOwner: false, admin: false }))
+  await onScreening(page, screeningFor({ mode: 'on', isOwner: false, admin: false, needs: ['llm_enabled'] }))
   await page.goto(`/dashboard/screening?server=${guild}`)
   const modes = page.getByRole('group', { name: 'Screening mode' })
   const shadow = modes.getByRole('button', { name: /^Test/ })
@@ -424,6 +425,8 @@ test('Screening offers only off to a manager who isn\'t the owner, and says why'
   await expect(modes.getByRole('button', { name: /^Off/ })).not.toHaveAttribute('aria-disabled')
   await expect(page.getByText(/^Only the server owner can turn screening on or start a test, as it sends/)).toBeVisible()
   await expect(page.getByRole('columnheader', { name: 'Safeguarding' })).toHaveCount(0)
+  await expect(page.getByText(/^Screening won't read anything until AI is turned on: set enabled = true/)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Edit the configuration' })).toHaveAttribute('href', `/dashboard/configuration?server=${guild}`)
   await expect(page.getByText('Safeguarding counts are shown to the owner and Administrators only.')).toBeVisible()
 })
 
