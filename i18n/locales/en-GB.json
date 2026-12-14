@@ -1211,6 +1211,8 @@
     "draft": "[draft · not in force · last updated {date}]",
     "inShort": "[in short]",
     "inShortName": "In short",
-    "table": "Table. Scroll sideways to see every column."
+    "table": "Table, scrolls sideways",
+    "seoTitle": "Draft: {title}",
+    "seoDescription": "Draft for review, not in force. {description}"
   }
 }
