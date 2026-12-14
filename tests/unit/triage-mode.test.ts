@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { triageGate, triageMode, withTriageMode } from '../../server/utils/triage-mode'
 
 const main = `[guild]
-id = "123456789012345678"
+id = 912005226574258206
+
+[channels]
+rules = 912005226574258209
 
 [llm]
 enabled = true
@@ -17,6 +20,11 @@ messages = 30
 `
 
 describe('reading the mode', () => {
+  it('reads Discord IDs written as bare integers', () => {
+    expect(triageMode({ 'warden.toml': main })).toBe('off')
+    expect(withTriageMode({ 'warden.toml': main }, 'shadow')).not.toBeNull()
+  })
+
   it('is off when nothing sets it', () => {
     expect(triageMode({ 'warden.toml': '[guild]\nid = "1"\n' })).toBe('off')
   })
