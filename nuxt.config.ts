@@ -1,5 +1,6 @@
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
+import { includeLegalDrafts } from './legal-drafts'
 import tokens from './design/citation/tokens.json'
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
@@ -23,9 +24,8 @@ const workerPreviews = { previews: {} }
 // Worker and survive deploys.
 const environment = process.env.REEVE_ENVIRONMENT?.trim() || ''
 const runtimeService = process.env.REEVE_RUNTIME_SERVICE?.trim() || ''
-// The legal pages are drafts for Matt and legal advice. Production builds leave them out (no route, no
-// prerender, no content: content.config.ts); staging, local and CI builds keep them for review.
-const legalDrafts = environment !== 'production'
+// Legal drafts: staging, local and CI builds only (legal-drafts.ts).
+const legalDrafts = includeLegalDrafts()
 const workerVars = {
   REEVE_ENVIRONMENT: environment,
   // The dashboard and Discord sign-in run on staging only, until production has its pages, privacy notice

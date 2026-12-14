@@ -44,7 +44,7 @@ test('the drafts are left out of the sitemap, robots.txt disallows them, and llm
   const sitemap = await (await request.get('/sitemap.xml')).text()
   expect(sitemap).not.toContain('/legal')
   const robots = await (await request.get('/robots.txt')).text()
-  // Builds other than production disallow the whole site; production adds /legal from the routeRules.
+  // This build disallows the whole site; builds that keep the drafts are never production.
   expect(robots).toMatch(/^Disallow: \/(legal)?$/m)
   const llms = await request.get('/llms.txt')
   if (llms.ok()) expect(await llms.text()).not.toContain('/legal')

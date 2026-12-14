@@ -2,8 +2,8 @@
 <script setup lang="ts">
 // Legal documents, one route each, rendered from content/en-GB/legal/. While a document is a draft for
 // Matt and legal advice, the page says so above the title, and /legal/** stays out of search and the
-// sitemap (nuxt.config routeRules). Production builds leave these pages and their content out altogether
-// (nuxt.config and content.config.ts). Nothing links here until the documents are final.
+// sitemap (nuxt.config routeRules). Builds other than staging, local and CI leave these pages and their content
+// out altogether (legal-drafts.ts). Nothing links here until the documents are final.
 const { t, locale } = useI18n()
 const route = useRoute()
 const localePath = useLocalePath()
@@ -96,10 +96,7 @@ const updated = computed(() => {
             {{ doc.summary }}
           </p>
         </section>
-        <ContentRenderer
-          :value="doc"
-          class="rv-legal-body"
-        />
+        <LegalBody :nodes="doc.body.value" />
       </article>
     </div>
   </main>
