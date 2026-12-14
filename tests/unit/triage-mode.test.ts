@@ -79,6 +79,11 @@ describe('changing it', () => {
     expect(withTriageMode({ 'warden.toml': 'llm.triage.mode = "off"\n' }, 'on')).toBeNull()
   })
 
+  it('refuses when a mode line sits inside a multi-line string', () => {
+    const text = '[llm.triage]\nnote = """\nmode = "off"\n"""\nmode = "off"\n'
+    expect(withTriageMode({ 'warden.toml': text }, 'on')).toBeNull()
+  })
+
   it('keeps Windows line endings', () => {
     const files = withTriageMode({ 'warden.toml': '[llm.triage]\r\nmode = "off"\r\n' }, 'on')
     expect(files?.['warden.toml']).toBe('[llm.triage]\r\nmode = "on"\r\n')

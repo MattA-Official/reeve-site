@@ -13,10 +13,12 @@ interface Screening {
   liveVersion: number | null
   allowed: boolean
   isOwner: boolean
+  // Daily safeguarding counts come only to the owner and Administrators.
+  showSafeguarding: boolean
   near: { used: number, total: number } | null
   periodEnd: string
   span: 1 | 7 | 31
-  days: DayRow[]
+  days: Array<Omit<DayRow, 'safeguarding'> & { safeguarding: number | null }>
   ledger: ScreeningLedgerRow[]
   truncated: boolean
 }
@@ -29,6 +31,8 @@ const FIRST_DAYS = 8
 const { t, n } = useI18n()
 const localePath = useLocalePath()
 const { selectedId, selected, statusOf, announcement } = useDashboard()
+// The legal drafts aren't in production builds, so the links to them appear only where they exist.
+const legalDrafts = useRuntimeConfig().public.legalDrafts
 
 const data = ref<Screening | null>(null)
 const failed = ref<number | null>(null)
@@ -211,6 +215,7 @@ const csvHref = computed(() => (selectedId.value ? `/api/servers/${selectedId.va
           {{ data.mode ? t('dashboard.screening.mode.title', { mode: t(`dashboard.screening.mode.word.${data.mode}`) }) : t('dashboard.screening.mode.unreadable') }}
         </h2>
         <i18n-t
+          v-if="legalDrafts"
           keypath="dashboard.screening.mode.text"
           tag="p"
           class="rv-text rv-measure"
@@ -222,6 +227,12 @@ const csvHref = computed(() => (selectedId.value ? `/api/servers/${selectedId.va
             <NuxtLink :to="localePath('/legal/member-privacy-notice')">{{ t('dashboard.screening.mode.notice') }}</NuxtLink>
           </template>
         </i18n-t>
+        <p
+          v-else
+          class="rv-text rv-measure"
+        >
+          {{ t('dashboard.screening.mode.textPlain') }}
+        </p>
         <div
           class="rv-options"
           role="group"
@@ -333,7 +344,10 @@ const csvHref = computed(() => (selectedId.value ? `/api/servers/${selectedId.va
                 <th scope="col">
                   {{ t('dashboard.screening.days.columns.flagged') }}
                 </th>
-                <th scope="col">
+                <th
+                  v-if="data.showSafeguarding"
+                  scope="col"
+                >
                   {{ t('dashboard.screening.days.columns.safeguarding') }}
                 </th>
               </tr>
@@ -350,12 +364,20 @@ const csvHref = computed(() => (selectedId.value ? `/api/servers/${selectedId.va
                 <td>{{ n(day.messages) }}</td>
                 <td>{{ n(day.checked) }}</td>
                 <td>{{ n(day.flagged) }}</td>
-                <td>{{ n(day.safeguarding) }}</td>
+                <td v-if="data.showSafeguarding">
+                  {{ n(day.safeguarding ?? 0) }}
+                </td>
               </tr>
             </tbody>
           </table>
         </div>
         <div class="rv-dash-actions">
+          <span
+            v-if="!data.showSafeguarding"
+            class="rv-dash-files-note"
+          >
+            {{ t('dashboard.screening.days.columns.safeguardingHidden') }}
+          </span>
           <span class="rv-dash-files-note">
             {{ t('dashboard.screening.days.showing', { shown: shownDays.length, total: data.days.length }) }}
             <template v-if="failedDays">

@@ -104,6 +104,8 @@ export default defineNuxtConfig({
     public: {
       // Where the beta form posts (server/api/beta.post.ts).
       betaEndpoint: '/api/beta',
+      // Whether the legal drafts are in this build (legal-drafts.ts), so pages link to them only when they exist.
+      legalDrafts,
     },
   },
 

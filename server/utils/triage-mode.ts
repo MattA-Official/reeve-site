@@ -59,7 +59,33 @@ export function withTriageMode(files: ConfigFiles, mode: TriageMode): ConfigFile
   const edited = setModeLine(text, mode)
   if (edited === null) return null
   const result = { ...files, [name]: edited }
-  return triageMode(result) === mode ? result : null
+  if (triageMode(result) !== mode) return null
+  // The edit works on lines, so a header or mode line inside a multi-line string could be changed by
+  // mistake. Refuse unless the file means exactly what it meant before, apart from the mode.
+  return sameApartFromMode(text, edited) ? result : null
+}
+
+function withoutMode(text: string): string | null {
+  let table: Record<string, unknown>
+  try {
+    table = parse(text) as Record<string, unknown>
+  }
+  catch {
+    return null
+  }
+  const llm = table.llm as Record<string, unknown> | undefined
+  const triage = llm?.triage as Record<string, unknown> | undefined
+  if (triage && typeof triage === 'object') {
+    delete triage.mode
+    if (Object.keys(triage).length === 0) delete llm!.triage
+  }
+  if (llm && typeof llm === 'object' && Object.keys(llm).length === 0) delete table.llm
+  return JSON.stringify(table)
+}
+
+function sameApartFromMode(before: string, after: string): boolean {
+  const a = withoutMode(before)
+  return a !== null && a === withoutMode(after)
 }
 
 const HEADER = /^\s*\[\s*llm\s*\.\s*triage\s*\]\s*(#.*)?$/

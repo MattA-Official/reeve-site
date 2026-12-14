@@ -337,7 +337,7 @@ test('Server health lists each bot\'s state and problems in words', async ({ pag
   await expect.poll(() => calls).toBe(2)
 })
 
-function screeningFor(options: { mode?: string, allowed?: boolean, isOwner?: boolean, truncated?: boolean } = {}) {
+function screeningFor(options: { mode?: string, allowed?: boolean, isOwner?: boolean, admin?: boolean, truncated?: boolean } = {}) {
   const days = Array.from({ length: 31 }, (_, index) => {
     const day = new Date(Date.UTC(2026, 11, 14 - index)).toISOString().slice(0, 10)
     return index < 4
@@ -349,6 +349,7 @@ function screeningFor(options: { mode?: string, allowed?: boolean, isOwner?: boo
     liveVersion: 4,
     allowed: options.allowed ?? true,
     isOwner: options.isOwner ?? true,
+    showSafeguarding: options.admin ?? true,
     near: { used: 200000, total: 250000 },
     periodEnd: '2027-02-04T00:00:00.000Z',
     span: 7,
@@ -411,7 +412,7 @@ test('Screening saves a new mode and shows the bot\'s refusal in words', async (
 })
 
 test('Screening offers only off to a manager who isn\'t the owner, and says why', async ({ page }) => {
-  await onScreening(page, screeningFor({ mode: 'on', isOwner: false }))
+  await onScreening(page, screeningFor({ mode: 'on', isOwner: false, admin: false }))
   await page.goto(`/dashboard/screening?server=${guild}`)
   const modes = page.getByRole('group', { name: 'Screening mode' })
   const shadow = modes.getByRole('button', { name: /^Test/ })
@@ -422,6 +423,8 @@ test('Screening offers only off to a manager who isn\'t the owner, and says why'
   await expect(shadow).toHaveAttribute('aria-pressed', 'false')
   await expect(modes.getByRole('button', { name: /^Off/ })).not.toHaveAttribute('aria-disabled')
   await expect(page.getByText(/^Only the server owner can turn screening on or start a test, as it sends/)).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'Safeguarding' })).toHaveCount(0)
+  await expect(page.getByText('Safeguarding counts are shown to the owner and Administrators only.')).toBeVisible()
 })
 
 test('Screening says when it isn\'t open to the server yet, and when rows are left out', async ({ page }) => {

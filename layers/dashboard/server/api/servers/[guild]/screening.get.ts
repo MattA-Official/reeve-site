@@ -42,7 +42,9 @@ export default defineEventHandler(async (event) => {
     near: nearLimit(limit),
     periodEnd: period.end,
     span,
-    days: everyDay(counts.days, month.from, month.to),
+    // Safeguarding counts are for the owner and Administrators, who get the alerts; not for Manage Server.
+    showSafeguarding: managed.isAdmin,
+    days: everyDay(counts.days, month.from, month.to).map(day => (managed.isAdmin ? day : { ...day, safeguarding: null })),
     ledger: usage.ledger,
     truncated: usage.truncated,
   }
