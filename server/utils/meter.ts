@@ -27,8 +27,16 @@ export interface Split {
 
 export type RefusalReason = 'spent' | 'suspended' | 'cancelled' | 'no_plan'
 
+// Every unit the site could still grant this period after the lease, and every unit it could grant in all:
+// allowance, unexpired packs and the pay-as-you-go budget. The bot warns admins once as `left` nears zero.
+// Left out with the server's own keys, which have no cap.
+export interface Limit {
+  total: number
+  left: number
+}
+
 export type LeaseAnswer
-  = | { id: string, units: number, split: Split, periodEnd: Date }
+  = | { id: string, units: number, split: Split, periodEnd: Date, limit?: Limit }
     | { id: null, units: 0, reason: RefusalReason, retryAfter: Date }
 
 export interface LeaseRequest {
@@ -123,12 +131,27 @@ async function leaseForRequest(db: BatchDatabase, guild: string, requestId: stri
   if (!row) return null
   const { lease } = row
   const pack = lease.packSpends.reduce((sum, spend) => sum + spend.units, 0)
+  const limit = lease.fromByok > 0 ? undefined : await limitFor(db, guild, lease.periodStart, new Date())
   return {
     id: lease.id,
     units: lease.unitsIssued,
     split: { allowance: lease.fromAllowance, pack, payg: lease.fromPayg, byok: lease.fromByok },
     periodEnd: row.periodEnd ?? lease.periodStart,
+    ...(limit ? { limit } : {}),
   }
+}
+
+// What the period could grant, read after the lease's batch. Packs count while unexpired, whenever bought.
+export async function limitFor(db: BatchDatabase, guild: string, periodStart: Date, now: Date): Promise<Limit | undefined> {
+  const [balance] = await db.select().from(usagePeriods)
+    .where(and(eq(usagePeriods.serverId, guild), eq(usagePeriods.periodStart, periodStart)))
+  const packs = await db.select({ bought: messagePacks.unitsBought, left: messagePacks.unitsLeft }).from(messagePacks)
+    .where(and(eq(messagePacks.serverId, guild), gt(messagePacks.expiresAt, now)))
+  const total = (balance ? balance.allowance + balance.paygLimit : 0) + packs.reduce((sum, each) => sum + each.bought, 0)
+  if (total <= 0) return undefined
+  const left = (balance ? balance.allowance - balance.allowanceUsed + balance.paygLimit - balance.paygUsed : 0)
+    + packs.reduce((sum, each) => sum + each.left, 0)
+  return { total, left: Math.max(0, left) }
 }
 
 interface Refund {
@@ -250,7 +273,8 @@ async function tryIssue(db: BatchDatabase, guild: string, request: LeaseRequest,
     // A check failed (another lease spent the units) or a retry of this request won.
     return null
   }
-  return { id, units, split, periodEnd: period.end }
+  const limit = split.byok > 0 ? undefined : await limitFor(db, guild, period.start, now)
+  return { id, units, split, periodEnd: period.end, ...(limit ? { limit } : {}) }
 }
 
 // Works out a lease from the balances, counting what the old lease gives back.
