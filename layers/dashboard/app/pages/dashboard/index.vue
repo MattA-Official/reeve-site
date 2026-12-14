@@ -16,7 +16,7 @@ const pounds = (pence: number) => `£${pence % 100 === 0 ? pence / 100 : (pence 
 const NEXT_PLAN: Record<string, string> = { small: 'medium', medium: 'large' }
 
 // A report older than this counts as the bot having gone quiet.
-const SILENT_MS = 15 * 60 * 1000
+const SILENT_MS = 75 * 60 * 1000
 
 const plan = computed(() => overview.value?.plan ?? null)
 const planName = computed(() => (plan.value ? t(`dashboard.plans.${plan.value.key}`) : ''))

@@ -1051,11 +1051,12 @@
     },
     "operator": {
       "title": "Server health",
-      "intro": "For Reeve's operators. A bot that hasn't reported for 15 minutes counts as silent, and a backup older than 26 hours as missed.",
+      "intro": "For Reeve's operators. Bots report hourly, so one that hasn't reported for 75 minutes counts as silent, and a backup older than 26 hours as missed.",
       "checked": "Checked at {time}.",
       "noLink": "The runtime isn't connected to this deploy, so the Bot column shows reports only.",
       "refresh": "Check servers again",
       "caption": "Every server Reeve could be running for, with its bot's last report and open problems",
+      "tableRegion": "Server health table, scrolls sideways",
       "notOperator": {
         "title": "Operators only",
         "text": "This page is for Reeve's operators. Sign in with an operator's Discord account to see it.",

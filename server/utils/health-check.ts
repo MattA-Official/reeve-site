@@ -7,11 +7,13 @@ import type { BatchDatabase } from './config-store'
 import { lifecycleStops, type OperatorAction } from './operator-store'
 
 const MINUTE_MS = 60 * 1000
-// No report for this long counts as the bot having gone quiet. The runtime reports every minute or so.
-export const SILENT_MS = 15 * MINUTE_MS
+// No report for this long counts as the bot having gone quiet. The runtime reports hourly (warden #287), so
+// an hour plus 15 minutes' slack.
+export const SILENT_MS = 75 * MINUTE_MS
 // Backups run nightly, so a day plus two hours' slack.
 export const BACKUP_STALE_MS = 26 * 60 * MINUTE_MS
-// A saved config takes a moment to reach the bot; only a version this old counts as not applied.
+// A saved config takes a moment to reach the bot. Only a report measured this long after the save counts,
+// since reports are hourly and the last one may predate the save.
 export const CONFIG_GRACE_MS = 10 * MINUTE_MS
 // Notices older than this are not sent late, for example once the webhook is first set.
 export const NOTICE_MAX_AGE_MS = 24 * 60 * MINUTE_MS
@@ -100,7 +102,8 @@ export function problemsOf(row: HealthRow, now: Date): HealthProblem[] {
   if (silent) problems.push('silent')
   if (health && !silent) {
     if (!health.gatewayConnected) problems.push('gateway')
-    if (row.live && health.configVersion !== row.live.version && olderThan(row.live.savedAt, CONFIG_GRACE_MS, now)) problems.push('config')
+    if (row.live && health.configVersion !== row.live.version
+      && health.measuredAt.getTime() - row.live.savedAt.getTime() > CONFIG_GRACE_MS) problems.push('config')
   }
   if (health?.backupsReported && olderThan(health.lastBackupAt ?? row.createdAt, BACKUP_STALE_MS, now)) problems.push('backup')
   return problems
@@ -151,7 +154,7 @@ export async function runHealthCheck(db: BatchDatabase, now: Date): Promise<Chec
   for (const [serverId, problems] of current) {
     for (const problem of problems) {
       if (open.some(alert => alert.serverId === serverId && alert.problem === problem)) continue
-      writes.push(db.insert(healthAlerts).values({ serverId, problem, startedAt: now }))
+      writes.push(db.insert(healthAlerts).values({ serverId, problem, startedAt: now }).onConflictDoNothing())
       started++
     }
   }

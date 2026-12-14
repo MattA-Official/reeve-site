@@ -272,6 +272,8 @@ export const healthAlerts = sqliteTable('health_alerts', {
   clearSentAt: integer('clear_sent_at', { mode: 'timestamp' }),
 }, table => [
   index('health_alerts_open').on(table.serverId, table.clearedAt),
+  // At most one open alert per problem, so two checks running at once can't both open one.
+  uniqueIndex('health_alerts_one_open').on(table.serverId, table.problem).where(sql`${table.clearedAt} is null`),
 ])
 
 // Every change of a server's lifecycle state, and why.

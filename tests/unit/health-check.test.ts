@@ -49,13 +49,21 @@ describe('finding problems', () => {
   })
 
   it('counts a bot that never reported, or stopped reporting, as silent', async () => {
-    await healthy(guild, minutes(20))
+    await healthy(guild, minutes(80))
     expect(await problems()).toEqual({ [guild]: ['silent'], [other]: ['silent'] })
   })
 
-  it('gives a new server time to report', async () => {
-    await db.update(servers).set({ createdAt: minutes(5) })
+  it('gives a new server time to report, and an hourly report time to arrive', async () => {
+    await healthy(other, minutes(70))
+    await db.update(servers).set({ createdAt: minutes(5) }).where(eqId(guild))
     expect(await problems()).toEqual({ [guild]: [], [other]: [] })
+  })
+
+  it('ignores a report from before a recent save', async () => {
+    await recordHealth(db, guild, report(minutes(50), { configVersion: 1 }), minutes(50))
+    await healthy(other)
+    await db.insert(configVersions).values({ serverId: guild, version: 2, hash: 'b', savedFrom: 'website', savedAt: minutes(45), validation: 'valid', live: true })
+    expect((await problems())[guild]).toEqual([])
   })
 
   it('sees a lost Discord connection, and a bot behind its live config once the grace has passed', async () => {
@@ -105,6 +113,13 @@ describe('alerting', () => {
     await markSent(db, third.notices, later(10))
     expect(await pendingNotices(db, later(10))).toEqual([])
     expect((await db.select().from(healthAlerts))[0]).toMatchObject({ clearedAt: later(10), startSentAt: now, clearSentAt: later(10) })
+  })
+
+  it('opens one alert per problem even when two checks run at once', async () => {
+    await healthy(other)
+    await Promise.all([runHealthCheck(db, now), runHealthCheck(db, now)])
+    expect((await db.select().from(healthAlerts)).filter(row => row.clearedAt === null)).toHaveLength(1)
+    expect(await pendingNotices(db, now)).toHaveLength(1)
   })
 
   it('sends one line for a problem that cleared before anyone was told', async () => {

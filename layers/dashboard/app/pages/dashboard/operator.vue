@@ -149,7 +149,12 @@ useSeoMeta({ title: () => t('dashboard.operator.title'), description: () => t('d
             {{ t('dashboard.operator.noLink') }}
           </template>
         </p>
-        <div class="rv-table-wrap rv-op-table">
+        <div
+          class="rv-table-wrap rv-op-table"
+          role="region"
+          tabindex="0"
+          :aria-label="t('dashboard.operator.tableRegion')"
+        >
           <table class="rv-table">
             <caption class="rv-sr">
               {{ t('dashboard.operator.caption') }}

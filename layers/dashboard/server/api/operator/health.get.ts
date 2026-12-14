@@ -14,14 +14,20 @@ const STATUS_CALLS = 50
 type Live = Awaited<ReturnType<ControlLink['status']>> | 'unreachable' | null
 
 async function liveStatus(link: ControlLink, guild: string): Promise<Live> {
+  let timer: ReturnType<typeof setTimeout> | undefined
   try {
     return await Promise.race([
       link.status(guild),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('unavailable: timed out')), STATUS_TIMEOUT_MS)),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('unavailable: timed out')), STATUS_TIMEOUT_MS)
+      }),
     ])
   }
   catch {
     return 'unreachable'
+  }
+  finally {
+    clearTimeout(timer)
   }
 }
 

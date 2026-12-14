@@ -26,7 +26,7 @@ describe('the webhook setting', () => {
 describe('alert lines', () => {
   it('names the server in plain text, the problem in words and the runtime state', () => {
     expect(noticeLine(notice, 'stopped')).toBe(
-      'Problem: \\*\\*Loud\\*\\* \\@everyone (123456789012345678): no health report for 15 minutes or more, since 2027-01-04 12:00 UTC. The runtime says the bot is stopped.',
+      'Problem: \\*\\*Loud\\*\\* \\@everyone (123456789012345678): no health report for 75 minutes or more, since 2027-01-04 12:00 UTC. The runtime says the bot is stopped.',
     )
     expect(noticeLine({ ...notice, name: 'Room', kind: 'clear', problem: 'gateway', clearedAt: new Date('2027-01-04T12:10:00Z') })).toBe(
       'Cleared: Room (123456789012345678): the bot is not connected to Discord, from 2027-01-04 12:00 UTC until 2027-01-04 12:10 UTC.',
@@ -38,10 +38,20 @@ describe('alert lines', () => {
     const messages = alertMessages('**Heading**', lines)
     expect(messages.length).toBeGreaterThan(1)
     for (const message of messages) {
-      expect(message.length).toBeLessThanOrEqual(2000)
-      expect(message.startsWith('**Heading**\n')).toBe(true)
+      expect(message.content.length).toBeLessThanOrEqual(2000)
+      expect(message.content.startsWith('**Heading**\n')).toBe(true)
     }
-    expect(messages.flatMap(message => message.split('\n').slice(1))).toEqual(lines)
+    expect(messages.flatMap(message => message.content.split('\n').slice(1))).toEqual(lines)
+    expect(messages.reduce((sum, message) => sum + message.lines, 0)).toBe(lines.length)
+  })
+
+  it('keeps a name with line breaks on one line, and never splits an escape', () => {
+    const line = noticeLine({ ...notice, name: 'Two\nlines\r\u2028here' })
+    expect(line).not.toMatch(/[\n\r\u2028]/)
+    expect(line).toContain('Two lines  here')
+    expect(alertMessages('h', [line])).toEqual([{ content: `h\n${line}`, lines: 1 }])
+    const long = noticeLine({ ...notice, name: `${'a'.repeat(99)}*tail` })
+    expect(long).toContain(`${'a'.repeat(99)}\\* (`)
   })
 })
 

@@ -11,10 +11,13 @@ const STATUS_TIMEOUT_MS = 3_000
 const STATUS_CALLS = 20
 
 async function runtimeState(link: ControlLink, guild: string): Promise<RuntimeState> {
+  let timer: ReturnType<typeof setTimeout> | undefined
   try {
     const status = await Promise.race([
       link.status(guild),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('unavailable: timed out')), STATUS_TIMEOUT_MS)),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('unavailable: timed out')), STATUS_TIMEOUT_MS)
+      }),
     ])
     if (!status.provisioned) return 'not_provisioned'
     if (!status.running || status.suspended) return 'stopped'
@@ -22,6 +25,9 @@ async function runtimeState(link: ControlLink, guild: string): Promise<RuntimeSt
   }
   catch {
     return 'unreachable'
+  }
+  finally {
+    clearTimeout(timer)
   }
 }
 
@@ -64,10 +70,9 @@ export default defineTask({
     const sent: Notice[] = []
     let line = 0
     for (const message of messages) {
-      const count = message.split('\n').length - 1
-      if (!await postAlert(webhook, message)) break
-      sent.push(...outcome.notices.slice(line, line + count))
-      line += count
+      if (!await postAlert(webhook, message.content)) break
+      sent.push(...outcome.notices.slice(line, line + message.lines))
+      line += message.lines
     }
     await markSent(db, sent, now)
     if (sent.length < outcome.notices.length) console.warn(`health: ${outcome.notices.length - sent.length} alerts not sent; trying again next run`)

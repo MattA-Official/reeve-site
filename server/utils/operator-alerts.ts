@@ -20,7 +20,7 @@ export type RuntimeState = 'running' | 'setup' | 'stopped' | 'not_provisioned' |
 // Operator-facing words. These never reach a server's members or owners, so they live here, beside the
 // only code that sends them, rather than in the site's locale files.
 const PROBLEM_TEXT: Record<HealthProblem, string> = {
-  silent: 'no health report for 15 minutes or more',
+  silent: 'no health report for 75 minutes or more',
   gateway: 'the bot is not connected to Discord',
   config: 'the bot is not running the live config version',
   backup: 'no finished backup for more than 26 hours',
@@ -33,8 +33,11 @@ const RUNTIME_TEXT: Record<RuntimeState, string> = {
   unreachable: 'The runtime did not answer.',
 }
 
-// Removes Discord formatting from a server's name, so it reads as written.
-const plain = (text: string) => text.replace(/[\\`*_~|>#[\]()<@:]/g, character => `\\${character}`).slice(0, 100)
+// Removes Discord formatting from a server's name, so it reads as written, and keeps it on one line.
+// Cut to length first, so an escape is never split from its character.
+// eslint-disable-next-line no-control-regex
+const plain = (text: string) => text.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, ' ').slice(0, 100)
+  .replace(/[\\`*_~|>#[\]()<@:]/g, character => `\\${character}`)
 const clock = (time: Date) => `${time.toISOString().slice(0, 16).replace('T', ' ')} UTC`
 
 export function noticeLine(notice: Notice, runtime?: RuntimeState): string {
@@ -50,18 +53,19 @@ export function noticeLine(notice: Notice, runtime?: RuntimeState): string {
   }
 }
 
-// Splits the lines into messages under Discord's limit, each with the heading.
-export function alertMessages(heading: string, lines: string[]): string[] {
-  const messages: string[] = []
-  let current = heading
+// Splits the lines into messages under Discord's limit, each with the heading. `lines` is how many of the
+// given lines each message carries, in order, so the caller can mark exactly those as sent.
+export function alertMessages(heading: string, lines: string[]): { content: string, lines: number }[] {
+  const messages: { content: string, lines: number }[] = []
+  let current = { content: heading, lines: 0 }
   for (const line of lines) {
-    if (current.length + 1 + line.length > MESSAGE_LIMIT && current !== heading) {
+    if (current.lines > 0 && current.content.length + 1 + line.length > MESSAGE_LIMIT) {
       messages.push(current)
-      current = heading
+      current = { content: heading, lines: 0 }
     }
-    current = `${current}\n${line}`
+    current = { content: `${current.content}\n${line}`, lines: current.lines + 1 }
   }
-  if (current !== heading) messages.push(current)
+  if (current.lines > 0) messages.push(current)
   return messages
 }
 

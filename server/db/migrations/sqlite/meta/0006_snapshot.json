@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "2c38a772-28f8-48d8-ab77-6c5a434d630d",
+  "id": "898f0703-cb3e-44a1-bd66-d47f754e1617",
   "prevId": "cbacb1e6-982b-4237-b259-cc487b6da811",
   "tables": {
     "accounts": {
@@ -569,6 +569,15 @@
             "cleared_at"
           ],
           "isUnique": false
+        },
+        "health_alerts_one_open": {
+          "name": "health_alerts_one_open",
+          "columns": [
+            "server_id",
+            "problem"
+          ],
+          "isUnique": true,
+          "where": "\"health_alerts\".\"cleared_at\" is null"
         }
       },
       "foreignKeys": {

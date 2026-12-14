@@ -10,6 +10,7 @@ CREATE TABLE `health_alerts` (
 );
 --> statement-breakpoint
 CREATE INDEX `health_alerts_open` ON `health_alerts` (`server_id`,`cleared_at`);--> statement-breakpoint
+CREATE UNIQUE INDEX `health_alerts_one_open` ON `health_alerts` (`server_id`,`problem`) WHERE "health_alerts"."cleared_at" is null;--> statement-breakpoint
 ALTER TABLE `server_health` ADD `config_loaded_at` integer;--> statement-breakpoint
 ALTER TABLE `server_health` ADD `last_backup_at` integer;--> statement-breakpoint
 ALTER TABLE `server_health` ADD `backups_reported` integer DEFAULT false NOT NULL;
