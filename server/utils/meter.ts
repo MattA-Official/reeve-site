@@ -115,7 +115,7 @@ export async function syncPeriod(
 
 export async function issueLease(db: BatchDatabase, guild: string, request: LeaseRequest, settings: MeterSettings, now: Date): Promise<LeaseAnswer> {
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
-    const earlier = await leaseForRequest(db, guild, request.requestId)
+    const earlier = await leaseForRequest(db, guild, request.requestId, now)
     if (earlier) return earlier
     const answer = await tryIssue(db, guild, request, settings, now)
     if (answer) return answer
@@ -123,7 +123,7 @@ export async function issueLease(db: BatchDatabase, guild: string, request: Leas
   throw new MeterBusy()
 }
 
-async function leaseForRequest(db: BatchDatabase, guild: string, requestId: string): Promise<LeaseAnswer | null> {
+async function leaseForRequest(db: BatchDatabase, guild: string, requestId: string, now: Date): Promise<LeaseAnswer | null> {
   const [row] = await db.select({ lease: usageLeases, periodEnd: usagePeriods.periodEnd })
     .from(usageLeases)
     .leftJoin(usagePeriods, and(eq(usagePeriods.serverId, usageLeases.serverId), eq(usagePeriods.periodStart, usageLeases.periodStart)))
@@ -131,7 +131,7 @@ async function leaseForRequest(db: BatchDatabase, guild: string, requestId: stri
   if (!row) return null
   const { lease } = row
   const pack = lease.packSpends.reduce((sum, spend) => sum + spend.units, 0)
-  const limit = lease.fromByok > 0 ? undefined : await limitFor(db, guild, lease.periodStart, new Date())
+  const limit = lease.fromByok > 0 ? undefined : await limitFor(db, guild, lease.periodStart, now)
   return {
     id: lease.id,
     units: lease.unitsIssued,
@@ -141,17 +141,28 @@ async function leaseForRequest(db: BatchDatabase, guild: string, requestId: stri
   }
 }
 
-// What the period could grant, read after the lease's batch. Packs count while unexpired, whenever bought.
+// What the period could grant, read after the lease's batch. `left` is the allowance and budget still
+// unspent plus what unexpired packs hold. `total` is `left` plus what this period has already granted: its
+// allowance and budget used, and pack units its leases spent less what they gave back. Units a pack gave
+// to an earlier period are in neither, so an old pack never makes a new period look used.
 export async function limitFor(db: BatchDatabase, guild: string, periodStart: Date, now: Date): Promise<Limit | undefined> {
   const [balance] = await db.select().from(usagePeriods)
     .where(and(eq(usagePeriods.serverId, guild), eq(usagePeriods.periodStart, periodStart)))
-  const packs = await db.select({ bought: messagePacks.unitsBought, left: messagePacks.unitsLeft }).from(messagePacks)
+  const packs = await db.select({ left: messagePacks.unitsLeft }).from(messagePacks)
     .where(and(eq(messagePacks.serverId, guild), gt(messagePacks.expiresAt, now)))
-  const total = (balance ? balance.allowance + balance.paygLimit : 0) + packs.reduce((sum, each) => sum + each.bought, 0)
+  const leases = await db.select().from(usageLeases)
+    .where(and(eq(usageLeases.serverId, guild), eq(usageLeases.periodStart, periodStart)))
+  const packUsed = leases.reduce((sum, lease) => {
+    const spent = lease.packSpends.reduce((each, spend) => each + spend.units, 0)
+    const back = lease.unitsReturned === null ? 0 : refundFor(lease, lease.unitsReturned).packs.reduce((each, refund) => each + refund.units, 0)
+    return sum + spent - back
+  }, 0)
+  const left = Math.max(0, (balance ? balance.allowance - balance.allowanceUsed + balance.paygLimit - balance.paygUsed : 0)
+    + packs.reduce((sum, each) => sum + each.left, 0))
+  const used = (balance ? balance.allowanceUsed + balance.paygUsed : 0) + Math.max(0, packUsed)
+  const total = left + used
   if (total <= 0) return undefined
-  const left = (balance ? balance.allowance - balance.allowanceUsed + balance.paygLimit - balance.paygUsed : 0)
-    + packs.reduce((sum, each) => sum + each.left, 0)
-  return { total, left: Math.max(0, left) }
+  return { total, left }
 }
 
 interface Refund {

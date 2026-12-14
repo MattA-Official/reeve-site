@@ -125,6 +125,24 @@ describe('leases', () => {
     expect(await issueLease(db, guild, { requestId: 'req-00003' }, settings, now)).toMatchObject({ limit: { left: 6_000 } })
   })
 
+  it('leave pack units spent in an earlier period out of this period\'s total', async () => {
+    await entitle(30_000)
+    const packId = await pack(5_000, new Date('2026-11-01T00:00:00Z'))
+    // 4,000 of the pack went in an earlier period.
+    await db.update(messagePacks).set({ unitsLeft: 1_000 }).where(eq(messagePacks.id, packId))
+    expect(await issueLease(db, guild, { requestId: 'req-00001' }, settings, now)).toMatchObject({ limit: { total: 31_000, left: 21_000 } })
+  })
+
+  it('count pack units given back as unused', async () => {
+    await entitle(0)
+    await pack(15_000)
+    const first = await issueLease(db, guild, { requestId: 'req-00001' }, settings, now)
+    expect(first).toMatchObject({ split: { pack: 10_000 }, limit: { total: 15_000, left: 5_000 } })
+    const second = await issueLease(db, guild, { requestId: 'req-00002', settle: { id: first.id!, unitsReturned: 4_000 } }, settings, now)
+    // 4,000 back to the pack, then 9,000 spent: 6,000 + 9,000 used, nothing left.
+    expect(second).toMatchObject({ units: 9_000, limit: { total: 15_000, left: 0 } })
+  })
+
   it('leave the limit out of a refusal', async () => {
     await entitle(10_000)
     await issueLease(db, guild, { requestId: 'req-00001' }, settings, now)
