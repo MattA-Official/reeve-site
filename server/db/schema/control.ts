@@ -157,8 +157,26 @@ export const usageHourly = sqliteTable('usage_hourly', {
   fullUnits: integer('full_units').notNull().default(0),
   editUnits: integer('edit_units').notNull().default(0),
   triageCount: integer('triage_count').notNull().default(0),
+  // Learned triage (ADR 0040, plan S7): messages embedded and scored, the billing unit, and how many of
+  // those got the closer check, shown to the owner but not billed. Never more checks than messages.
+  screenedMessages: integer('screened_messages').notNull().default(0),
+  triageChecks: integer('triage_checks').notNull().default(0),
 }, table => [
   primaryKey({ columns: [table.serverId, table.hour, table.source] }),
+])
+
+// The runtime's own count of the Workers AI calls it made for a server in one hour (S7). For reconciling
+// with the bot's counts and for abuse alerts; never billed. A later report for the hour replaces it.
+export const usageRuntimeCounts = sqliteTable('usage_runtime_counts', {
+  serverId: text('server_id').notNull().references(() => servers.id, { onDelete: 'cascade' }),
+  hour: integer('hour', { mode: 'timestamp' }).notNull(),
+  embedCalls: integer('embed_calls').notNull(),
+  embeddedMessages: integer('embedded_messages').notNull(),
+  checks: integer('checks').notNull(),
+  checkInputTokens: integer('check_input_tokens').notNull(),
+  receivedAt: integer('received_at', { mode: 'timestamp' }).notNull(),
+}, table => [
+  primaryKey({ columns: [table.serverId, table.hour] }),
 ])
 
 // Units handed to a server's bot in advance, so it can count locally without a call per batch.

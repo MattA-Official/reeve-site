@@ -6,7 +6,7 @@
 // balances are read first; the table checks (never below zero, never above the allowance or budget) make
 // the whole batch fail if another lease spent the same units meanwhile, and the lease is worked out again.
 import { and, asc, eq, exists, gt, isNull, sql } from 'drizzle-orm'
-import { entitlements, messagePacks, servers, subscriptions, usageHourly, usageLeases, usagePeriods } from '../db/schema/control'
+import { entitlements, messagePacks, servers, subscriptions, usageHourly, usageLeases, usagePeriods, usageRuntimeCounts } from '../db/schema/control'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { ServerState } from '../db/schema/control'
 import type { BatchDatabase } from './config-store'
@@ -317,15 +317,38 @@ export interface UsageRow {
   fullUnits: number
   editUnits: number
   triageCount: number
+  screenedMessages: number
+  triageChecks: number
+}
+
+// The runtime's own Workers AI counts for one hour (S7): reconciliation only, never billing.
+export interface RuntimeCounts {
+  embedCalls: number
+  embeddedMessages: number
+  checks: number
+  checkInputTokens: number
 }
 
 // Replaces a server's totals for one hour, one row per source, so a report sent again changes nothing.
-export async function recordUsage(db: BatchDatabase, guild: string, hour: Date, rows: UsageRow[]): Promise<void> {
-  if (rows.length === 0) return
-  const statements = rows.map((row) => {
-    const counts = { gateUnits: row.gateUnits, fullUnits: row.fullUnits, editUnits: row.editUnits, triageCount: row.triageCount }
+// The runtime's counts, when sent, replace that hour's; when not sent, they are left alone.
+export async function recordUsage(db: BatchDatabase, guild: string, hour: Date, rows: UsageRow[], runtime: RuntimeCounts | null = null, now = new Date()): Promise<void> {
+  const statements: BatchItem<'sqlite'>[] = rows.map((row) => {
+    const counts = {
+      gateUnits: row.gateUnits,
+      fullUnits: row.fullUnits,
+      editUnits: row.editUnits,
+      triageCount: row.triageCount,
+      screenedMessages: row.screenedMessages,
+      triageChecks: row.triageChecks,
+    }
     return db.insert(usageHourly).values({ serverId: guild, hour, source: row.source, ...counts })
       .onConflictDoUpdate({ target: [usageHourly.serverId, usageHourly.hour, usageHourly.source], set: counts })
   })
-  await db.batch(statements as [typeof statements[number], ...typeof statements])
+  if (runtime) {
+    const values = { ...runtime, receivedAt: now }
+    statements.push(db.insert(usageRuntimeCounts).values({ serverId: guild, hour, ...values })
+      .onConflictDoUpdate({ target: [usageRuntimeCounts.serverId, usageRuntimeCounts.hour], set: values }))
+  }
+  const [first, ...rest] = statements
+  if (first) await db.batch([first, ...rest])
 }
