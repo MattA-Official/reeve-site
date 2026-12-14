@@ -9,6 +9,9 @@ import type { ConfigFiles } from './config-bundle'
 export const TRIAGE_MODES = ['off', 'shadow', 'on'] as const
 export type TriageMode = typeof TRIAGE_MODES[number]
 
+// Discord IDs are written as bare integers, beyond what a JavaScript number holds exactly, so big
+// integers are read as BigInt rather than refused.
+const PARSE = { integersAsBigInt: 'asNeeded' } as const
 const MAIN = 'warden.toml'
 const LOCAL = 'warden.local.toml'
 
@@ -18,7 +21,7 @@ function modeIn(text: string | undefined): TriageMode | undefined | null {
   if (text === undefined) return undefined
   let table: unknown
   try {
-    table = parse(text)
+    table = parse(text, PARSE)
   }
   catch {
     return null
@@ -68,7 +71,7 @@ export function withTriageMode(files: ConfigFiles, mode: TriageMode): ConfigFile
 function withoutMode(text: string): string | null {
   let table: Record<string, unknown>
   try {
-    table = parse(text) as Record<string, unknown>
+    table = parse(text, PARSE) as Record<string, unknown>
   }
   catch {
     return null
@@ -80,7 +83,7 @@ function withoutMode(text: string): string | null {
     if (Object.keys(triage).length === 0) delete llm!.triage
   }
   if (llm && typeof llm === 'object' && Object.keys(llm).length === 0) delete table.llm
-  return JSON.stringify(table)
+  return JSON.stringify(table, (_key, value: unknown) => (typeof value === 'bigint' ? `${value}n` : value))
 }
 
 function sameApartFromMode(before: string, after: string): boolean {
