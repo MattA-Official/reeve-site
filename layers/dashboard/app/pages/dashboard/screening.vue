@@ -6,11 +6,12 @@
 // (the routes enforce both).
 import type { DayRow } from '~~/server/utils/screening'
 import type { ScreeningLedgerRow } from '~~/server/utils/runtime'
-import type { TriageMode } from '~~/server/utils/triage-mode'
+import type { TriageMode, TriageNeed } from '~~/server/utils/triage-mode'
 
 interface Screening {
   mode: TriageMode | null
   liveVersion: number | null
+  needs: TriageNeed[]
   allowed: boolean
   isOwner: boolean
   // Daily safeguarding counts come only to the owner and Administrators.
@@ -30,7 +31,7 @@ const FIRST_DAYS = 8
 
 const { t, n } = useI18n()
 const localePath = useLocalePath()
-const { selectedId, selected, statusOf, announcement } = useDashboard()
+const { selectedId, selected, statusOf, announcement, tabLink } = useDashboard()
 // The legal drafts aren't in production builds, so the links to them appear only where they exist.
 const legalDrafts = useRuntimeConfig().public.legalDrafts
 
@@ -258,6 +259,13 @@ const csvHref = computed(() => (selectedId.value ? `/api/servers/${selectedId.va
             <span class="rv-option-sub">{{ t(`dashboard.screening.mode.sub.${option.mode}`) }}</span>
           </button>
         </div>
+        <p
+          v-if="data.needs.length && (data.mode !== 'off' || picked !== 'off')"
+          class="rv-screen-note"
+        >
+          {{ t(`dashboard.screening.needs.${data.needs.length === 2 ? 'both' : data.needs[0]}`) }}
+          <NuxtLink :to="tabLink(localePath('/dashboard/configuration'))">{{ t('dashboard.screening.needs.action') }}</NuxtLink>
+        </p>
         <p
           v-if="!data.allowed"
           class="rv-screen-note"
