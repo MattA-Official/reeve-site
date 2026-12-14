@@ -43,6 +43,13 @@
       "when": 1797119327287,
       "tag": "0005_operator_suspend",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797210618399,
+      "tag": "0006_health_alerts",
+      "breakpoints": true
     }
   ]
 }

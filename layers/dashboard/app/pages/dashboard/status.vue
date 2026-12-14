@@ -9,7 +9,7 @@ const { overview, failed } = useServerOverview(selectedId)
 const timeFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 const time = (iso: string) => timeFormat.format(new Date(iso))
 // A report older than this counts as the bot having gone quiet.
-const SILENT_MS = 15 * 60 * 1000
+const SILENT_MS = 75 * 60 * 1000
 
 const rows = computed(() => {
   const o = overview.value

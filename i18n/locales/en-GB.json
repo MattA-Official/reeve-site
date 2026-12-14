@@ -1048,6 +1048,72 @@
         ],
         "reference": "Configuration reference"
       }
+    },
+    "operator": {
+      "title": "Server health",
+      "intro": "For Reeve's operators. Bots report hourly, so one that hasn't reported for 75 minutes counts as silent, and a backup older than 26 hours as missed.",
+      "checked": "Checked at {time}.",
+      "noLink": "The runtime isn't connected to this deploy, so the Bot column shows reports only.",
+      "refresh": "Check servers again",
+      "caption": "Every server Reeve could be running for, with its bot's last report and open problems",
+      "tableRegion": "Server health table, scrolls sideways",
+      "notOperator": {
+        "title": "Operators only",
+        "text": "This page is for Reeve's operators. Sign in with an operator's Discord account to see it.",
+        "action": "Sign in with Discord"
+      },
+      "columns": {
+        "server": "Server",
+        "bot": "Bot",
+        "discord": "Discord",
+        "report": "Last report",
+        "config": "Config",
+        "backup": "Last backup",
+        "problems": "Problems"
+      },
+      "states": {
+        "onboarding": "onboarding",
+        "trial": "trial",
+        "active": "active",
+        "grace": "grace period",
+        "limited": "limited",
+        "past_due": "payment overdue",
+        "cancelled": "cancelled",
+        "suspended": "suspended by an operator",
+        "notWatched": "bot meant to be stopped"
+      },
+      "bot": {
+        "running": "Running",
+        "setup": "Waiting for a config that passes",
+        "stopped": "Stopped",
+        "notProvisioned": "Not set up",
+        "unreachable": "Runtime didn't answer",
+        "notAsked": "Not asked"
+      },
+      "discord": {
+        "connected": "Connected",
+        "disconnected": "Disconnected",
+        "none": "No report yet"
+      },
+      "config": {
+        "running": "Running version {version}",
+        "none": "No version loaded",
+        "live": "Live version {version}",
+        "noLive": "No live version",
+        "loaded": "Loaded {time}"
+      },
+      "backup": {
+        "none": "None yet",
+        "notReported": "Not reported"
+      },
+      "problems": {
+        "none": "None",
+        "since": "{problem} since {time}",
+        "silent": "Silent",
+        "gateway": "Disconnected from Discord",
+        "config": "Behind its live config",
+        "backup": "Backup missed"
+      }
     }
   },
   "status": {

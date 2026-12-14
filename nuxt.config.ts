@@ -8,6 +8,7 @@ const configuredUrl = process.env.NUXT_PUBLIC_SITE_URL?.trim()
 const siteUrl = configuredUrl || 'https://reeve.invalid'
 const onCloudflare = process.env.NITRO_PRESET?.startsWith('cloudflare') ?? false
 const purgeSchedule = '0 3 * * *'
+const healthSchedule = '*/5 * * * *'
 // The browser's toolbar colour on phones: the page ground, read from the Citation tokens.
 const pageGround = tokens.color.tokens.find(token => token.name === 'bg')?.value
 // Workers Builds deploys each pull request with `wrangler preview`, which refuses to run
@@ -81,6 +82,11 @@ export default defineNuxtConfig({
     // Signs the runtime's calls to /api/internal (server/utils/internal-link.ts). A Worker secret,
     // NUXT_INTERNAL_LINK_SECRET; without it every internal route answers 401.
     internalLinkSecret: '',
+    // Operator health alerts (O1, server/tasks/health/check.ts): a Discord webhook URL in a private staff
+    // channel, as the Worker secret NUXT_OPERATOR_ALERT_WEBHOOK. Unset, alerts are recorded but not sent.
+    operatorAlertWebhook: '',
+    // Names the deploy in each alert's heading.
+    operatorAlertEnvironment: environment,
     // The usage meter's draft figures (server/utils/meter-settings.ts): NUXT_METERING_LEASE_UNITS and
     // NUXT_METERING_PAYG_PENCE_PER100K.
     metering: {
@@ -121,17 +127,18 @@ export default defineNuxtConfig({
   nitro: {
     prerender: {
       crawlLinks: true,
-      routes: ['/', '/dashboard', '/dashboard/add', '/dashboard/configuration', '/dashboard/data', '/dashboard/status'],
+      routes: ['/', '/dashboard', '/dashboard/add', '/dashboard/configuration', '/dashboard/data', '/dashboard/operator', '/dashboard/status'],
     },
     experimental: { tasks: true },
     // Retention for beta sign-up requests, daily at 03:00 UTC.
     // The lifecycle check runs at the same time (server/tasks/lifecycle/daily.ts).
-    scheduledTasks: { [purgeSchedule]: ['beta:purge', 'lifecycle:daily'] },
+    // The operator health check runs every five minutes (server/tasks/health/check.ts).
+    scheduledTasks: { [purgeSchedule]: ['beta:purge', 'lifecycle:daily'], [healthSchedule]: ['health:check'] },
     // Nitro runs the task when the Worker's Cron Trigger fires, but doesn't declare the trigger itself.
     cloudflare: {
       wrangler: {
         ...workerPreviews,
-        triggers: { crons: [purgeSchedule] },
+        triggers: { crons: [purgeSchedule, healthSchedule] },
         vars: workerVars,
         // The runtime's ControlLink entrypoint (C3). Only once the runtime Worker exists and exports it, or
         // the deploy fails: set REEVE_RUNTIME_SERVICE on the build to its Worker name.

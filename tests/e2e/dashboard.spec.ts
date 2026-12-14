@@ -298,3 +298,41 @@ test('Add Reeve says so when someone else already has the server', async ({ page
   await main.getByRole('button', { name: 'Continue without paying' }).click()
   await expect(main.getByRole('alert')).toHaveText('Someone else has already added Reeve to this server. Ask them to give you access.')
 })
+
+test('Server health asks non-operators to sign in as one', async ({ page }) => {
+  await page.route('**/api/operator/health', route => route.fulfill({ status: 404, json: { message: 'Not found' } }))
+  await page.goto('/dashboard/operator')
+  const main = page.getByRole('main')
+  await expect(main.getByRole('heading', { level: 1, name: 'Server health' })).toBeVisible()
+  await expect(main.getByRole('heading', { level: 2, name: 'Operators only' })).toBeVisible()
+  await expect(main.getByRole('link', { name: 'Sign in with Discord' })).toHaveAttribute('href', /returnTo=%2Fdashboard%2Foperator/)
+})
+
+test('Server health lists each bot\'s state and problems in words', async ({ page }) => {
+  const now = new Date().toISOString()
+  let calls = 0
+  await page.route('**/api/operator/health', (route) => {
+    calls++
+    return route.fulfill({ json: {
+      runtimeLinked: true,
+      checkedAt: now,
+      servers: [
+        { id: other, name: 'Night Owls', state: 'trial', suspended: false, watched: true, health: null, liveVersion: null, problems: [{ problem: 'silent', since: hourAgo() }], now: ['silent'], runtime: { provisioned: true, running: false, setup: null, suspended: false, configVersion: null } },
+        { id: guild, name: 'The Reading Room', state: 'active', suspended: false, watched: true, health: { gatewayConnected: true, configVersion: 3, configLoadedAt: hourAgo(), lastBackupAt: hourAgo(), backupsReported: true, measuredAt: now, receivedAt: now }, liveVersion: 3, problems: [], now: [], runtime: { provisioned: true, running: true, setup: false, suspended: false, configVersion: 3 } },
+      ],
+    } })
+  })
+  await page.goto('/dashboard/operator')
+  const table = page.getByRole('table', { name: /Every server Reeve could be running for/ })
+  const owls = table.getByRole('row', { name: /Night Owls/ })
+  await expect(owls).toContainText('Stopped')
+  await expect(owls).toContainText('No report yet')
+  await expect(owls).toContainText(/Silent since/)
+  const room = table.getByRole('row', { name: /The Reading Room/ })
+  await expect(room).toContainText('Running')
+  await expect(room).toContainText('Running version 3')
+  await expect(room).toContainText('Live version 3')
+  await expect(room.getByRole('cell').last()).toHaveText('None')
+  await page.getByRole('button', { name: 'Check servers again' }).click()
+  await expect.poll(() => calls).toBe(2)
+})
