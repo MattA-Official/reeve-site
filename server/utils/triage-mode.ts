@@ -42,8 +42,8 @@ export function triageMode(files: ConfigFiles): TriageMode | null {
 }
 
 // What else learned triage needs before it reads anything, as the files write it: `llm.enabled` (the
-// local file wins) and an admin-only forum for its cards, `channels.llm_admin_review`. The bot accepts a
-// mode without them but screens nothing. `/config set` in Discord can also turn `llm.enabled` on; the
+// local file wins) and an admin-only forum for its cards, `channels.llm_admin_review`. Without
+// `llm.enabled` the screen stays off; with it, the bot refuses a config that lacks the forum. `/config set` in Discord can also turn `llm.enabled` on; the
 // site can't see that, so this only speaks for the files.
 export type TriageNeed = 'llm_enabled' | 'admin_review_forum'
 

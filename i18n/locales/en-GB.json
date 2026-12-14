@@ -1149,9 +1149,9 @@
         "download": "Download usage as CSV"
       },
       "needs": {
-        "llm_enabled": "Screening won't read anything until AI is turned on: set enabled = true under [llm] in warden.toml.",
-        "admin_review_forum": "Screening won't read anything until it has a forum for admins' cards: set channels.llm_admin_review to an admin-only forum.",
-        "both": "Screening won't read anything until AI is turned on and admins have a forum for its cards: set enabled = true under [llm], and channels.llm_admin_review to an admin-only forum.",
+        "llm_enabled": "Your configuration files don't turn AI on: set enabled = true under [llm] in warden.toml. Screening reads nothing until AI is on.",
+        "admin_review_forum": "Screening needs a forum for admins' cards: set channels.llm_admin_review to an admin-only forum, separate from the moderators' llm_actions forum. Saving fails without it while AI is on.",
+        "both": "Your configuration files don't turn AI on, and screening needs a forum for admins' cards. Set enabled = true under [llm] in warden.toml, and channels.llm_admin_review to an admin-only forum, separate from the moderators' llm_actions forum.",
         "action": "Edit the configuration"
       }
     },

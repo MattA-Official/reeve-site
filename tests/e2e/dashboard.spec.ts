@@ -425,7 +425,7 @@ test('Screening offers only off to a manager who isn\'t the owner, and says why'
   await expect(modes.getByRole('button', { name: /^Off/ })).not.toHaveAttribute('aria-disabled')
   await expect(page.getByText(/^Only the server owner can turn screening on or start a test, as it sends/)).toBeVisible()
   await expect(page.getByRole('columnheader', { name: 'Safeguarding' })).toHaveCount(0)
-  await expect(page.getByText(/^Screening won't read anything until AI is turned on: set enabled = true/)).toBeVisible()
+  await expect(page.getByText(/^Your configuration files don't turn AI on: set enabled = true/)).toBeVisible()
   await expect(page.getByRole('link', { name: 'Edit the configuration' })).toHaveAttribute('href', `/dashboard/configuration?server=${guild}`)
   await expect(page.getByText('Safeguarding counts are shown to the owner and Administrators only.')).toBeVisible()
 })
