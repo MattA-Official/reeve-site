@@ -110,6 +110,9 @@ export default defineNuxtConfig({
     // writes only an empty shell, kept out of search.
     '/dashboard': { ssr: false, robots: false },
     '/dashboard/**': { ssr: false, robots: false },
+    // Legal documents are drafts for Matt and legal advice: prerendered for review, unlinked, and kept
+    // out of search and the sitemap until they are final.
+    '/legal/**': { robots: false, sitemap: false },
     '/api/beta': {
       security: {
         rateLimiter: {
@@ -127,7 +130,7 @@ export default defineNuxtConfig({
   nitro: {
     prerender: {
       crawlLinks: true,
-      routes: ['/', '/dashboard', '/dashboard/add', '/dashboard/configuration', '/dashboard/data', '/dashboard/operator', '/dashboard/status'],
+      routes: ['/', '/dashboard', '/dashboard/add', '/dashboard/configuration', '/dashboard/data', '/dashboard/operator', '/dashboard/status', '/legal/sub-processors', '/legal/member-privacy-notice'],
     },
     experimental: { tasks: true },
     // Retention for beta sign-up requests, daily at 03:00 UTC.
