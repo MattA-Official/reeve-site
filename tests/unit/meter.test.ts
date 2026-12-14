@@ -190,13 +190,13 @@ describe('hourly usage', () => {
   it('stores learned triage\'s counts, and the runtime\'s own counts only when sent', async () => {
     const hour = new Date('2027-01-04T11:00:00Z')
     const row = { source: 'allowance' as const, gateUnits: 0, fullUnits: 0, editUnits: 0, triageCount: 0, screenedMessages: 900, triageChecks: 70 }
-    const runtime = { embedCalls: 90, embeddedMessages: 900, checks: 70, checkInputTokens: 52_000 }
+    const runtime = { embedCalls: 90, embeddedMessages: 900, checks: 70, checkInputTokens: 52_000, claudeCalls: 2, claudeInputTokens: 8_000, claudeOutputTokens: 400 }
     await recordUsage(db, guild, hour, [row], runtime, hour)
     expect((await db.select().from(usageHourly))[0]).toMatchObject({ screenedMessages: 900, triageChecks: 70 })
     // A later report with no rows replaces the runtime's counts; one without them leaves them.
     await recordUsage(db, guild, hour, [], { ...runtime, embedCalls: 91 }, hour)
     await recordUsage(db, guild, hour, [{ ...row, screenedMessages: 901 }], null, hour)
-    expect((await db.select().from(usageRuntimeCounts)).map(each => [each.embedCalls, each.embeddedMessages])).toEqual([[91, 900]])
+    expect((await db.select().from(usageRuntimeCounts)).map(each => [each.embedCalls, each.embeddedMessages, each.claudeCalls, each.claudeOutputTokens])).toEqual([[91, 900, 2, 400]])
     expect((await db.select().from(usageHourly))[0]?.screenedMessages).toBe(901)
   })
 })

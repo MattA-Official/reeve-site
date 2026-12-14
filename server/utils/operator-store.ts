@@ -66,6 +66,9 @@ export async function serverOverview(db: BatchDatabase, guild: string, by: Opera
     embeddedMessages: sql<number>`coalesce(sum(${usageRuntimeCounts.embeddedMessages}), 0)`,
     checks: sql<number>`coalesce(sum(${usageRuntimeCounts.checks}), 0)`,
     checkInputTokens: sql<number>`coalesce(sum(${usageRuntimeCounts.checkInputTokens}), 0)`,
+    claudeCalls: sql<number>`coalesce(sum(${usageRuntimeCounts.claudeCalls}), 0)`,
+    claudeInputTokens: sql<number>`coalesce(sum(${usageRuntimeCounts.claudeInputTokens}), 0)`,
+    claudeOutputTokens: sql<number>`coalesce(sum(${usageRuntimeCounts.claudeOutputTokens}), 0)`,
   }).from(usageRuntimeCounts)
     .where(and(eq(usageRuntimeCounts.serverId, guild), gte(usageRuntimeCounts.hour, new Date(by.now.getTime() - 30 * DAY_MS))))
   const [health] = await db.select().from(serverHealth).where(eq(serverHealth.serverId, guild))

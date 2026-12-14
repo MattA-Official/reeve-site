@@ -327,6 +327,9 @@ export interface RuntimeCounts {
   embeddedMessages: number
   checks: number
   checkInputTokens: number
+  claudeCalls: number
+  claudeInputTokens: number
+  claudeOutputTokens: number
 }
 
 // Replaces a server's totals for one hour, one row per source, so a report sent again changes nothing.
