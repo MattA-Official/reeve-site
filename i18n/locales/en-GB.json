@@ -768,6 +768,7 @@
       "overview": "Overview",
       "billing": "Billing",
       "config": "Configuration",
+      "screening": "Screening",
       "data": "Data",
       "status": "Status"
     },
@@ -1047,6 +1048,105 @@
           "Ticket forms: up to 5 questions, labels up to 45 characters"
         ],
         "reference": "Configuration reference"
+      },
+      "triage_owner_only": "Only the server owner can turn screening on or start a test. Nothing was saved.",
+      "triage_not_allowed": "Screening isn't available for this server yet, so it has to stay off. Nothing was saved.",
+      "triage_unreadable": "Reeve couldn't read the screening mode in your files, so nothing was saved. Check the [llm.triage] section of warden.toml."
+    },
+    "screening": {
+      "unavailable": "Reeve's bot for this server isn't answering, so screening can't be shown. Try again in a minute.",
+      "near": {
+        "label": "allowance",
+        "title": "You've used {percent}% of this period's screening",
+        "text": "{used} of {total} messages screened. If you run out before {date}, screening pauses until then, safeguarding alerts included, and Reeve posts a note in your log channel. Moderation without AI keeps working."
+      },
+      "mode": {
+        "label": "mode",
+        "title": "Screening is {mode}",
+        "unreadable": "Reeve couldn't read the screening mode",
+        "word": {
+          "off": "off",
+          "shadow": "in test mode",
+          "on": "on"
+        },
+        "text": "Reeve reads each message, tells moderators about likely rule breaks, and tells admins about members who may need help. Before you change this, read {who} and the {notice}.",
+        "who": "who receives what",
+        "notice": "privacy notice for members",
+        "group": "Screening mode",
+        "name": {
+          "off": "Off",
+          "shadow": "Test",
+          "on": "On"
+        },
+        "sub": {
+          "off": "Screening reads and sends nothing.",
+          "shadow": "Screening runs and uses your allowance, but moderators see nothing. Admins still get safeguarding alerts.",
+          "on": "Moderators get a card for each likely rule break."
+        },
+        "current": "Current",
+        "ownerOnly": "Owner only",
+        "ownerNote": "Only the server owner can turn screening on or start a test, as it sends members' messages to Cloudflare and Google. You can still turn it off.",
+        "locked": "Screening isn't available for {server} yet. We're opening it server by server during the beta.",
+        "textPlain": "Reeve reads each message, tells moderators about likely rule breaks, and tells admins about members who may need help."
+      },
+      "save": {
+        "action": "Save screening mode",
+        "note": "The bot uses the new mode as soon as it's saved.",
+        "saving": "Saving.",
+        "saved": "Saved. Screening is {mode}.",
+        "invalid": "Your configuration needs a change first, so nothing was saved:",
+        "changed": "Someone changed the configuration while you were here, so nothing was saved. Reload the page and try again.",
+        "noConfig": "This server has no saved configuration yet. Save one on the Configuration tab first."
+      },
+      "days": {
+        "label": "last 31 days",
+        "title": "Daily totals",
+        "text": "Numbers only. No messages or names.",
+        "test": "On test days moderators saw nothing, so Flagged shows what screening would have sent them.",
+        "region": "Daily totals, scrolls sideways",
+        "caption": "Screening for each of the last 31 days",
+        "columns": {
+          "day": "Day",
+          "mode": "Mode",
+          "screened": "Screened",
+          "checked": "Checked",
+          "flagged": "Flagged",
+          "safeguarding": "Safeguarding",
+          "safeguardingHidden": "Safeguarding counts are shown to the owner and Administrators only."
+        },
+        "showing": "Showing {shown} of {total} days.",
+        "failed": "Some checks failed on {days} of them.",
+        "all": "Show all {total} days"
+      },
+      "usage": {
+        "label": "usage",
+        "title": "Usage by minute",
+        "spans": "Days to show",
+        "span": {
+          "1": "1 day",
+          "7": "7 days",
+          "31": "31 days"
+        },
+        "text": "Once billing starts, your bill will be worked out from these rows. Messages screened with your own key are counted but not charged.",
+        "truncated": "Only the latest 10,000 rows are shown. Pick fewer days to see the rest.",
+        "empty": "Nothing was screened in these days.",
+        "region": "Usage by minute, scrolls sideways",
+        "caption": "Screened messages and checks for each minute, by where they were paid from",
+        "columns": {
+          "minute": "Minute (UTC)",
+          "source": "Paid from",
+          "screened": "Screened",
+          "checks": "Checks",
+          "lease": "Lease"
+        },
+        "source": {
+          "allowance": "Allowance",
+          "pack": "Message pack",
+          "payg": "Pay as you go",
+          "byok": "Your own key"
+        },
+        "noLease": "None",
+        "download": "Download usage as CSV"
       }
     },
     "operator": {

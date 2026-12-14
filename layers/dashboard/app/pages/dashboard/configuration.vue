@@ -101,7 +101,10 @@ function failure(error: unknown) {
     return
   }
   phase.value = 'edit'
-  if (status === 409) notice.value = t('dashboard.config.changed')
+  // Learned triage's mode is the owner's choice (screening tab): the save is refused with a reason.
+  const triage = data?.error && ['triage_owner_only', 'triage_not_allowed', 'triage_unreadable'].includes(data.error) ? data.error : null
+  if (triage) notice.value = t(`dashboard.config.${triage}`)
+  else if (status === 409) notice.value = t('dashboard.config.changed')
   else if (status === 422) notice.value = t('dashboard.config.notApplied')
   else if (status === 503) notice.value = t('dashboard.config.unavailable')
   else if (status === 403) notice.value = t('dashboard.config.notAdmin')

@@ -1,0 +1,1 @@
+ALTER TABLE `servers` ADD `triage_allowed` integer DEFAULT 0 NOT NULL;

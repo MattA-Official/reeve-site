@@ -23,8 +23,39 @@ export interface ControlLink {
   suspend(guild: string): Promise<{ suspended: true }>
   resume(guild: string): Promise<{ resumed: true }>
   remove(guild: string): Promise<{ removed: true }>
+  // Learned triage's counts for whole UTC days, `from` to `to` inclusive (YYYY-MM-DD, at most 31 days).
+  // Counts only: no messages and no members. `invalid` for a bad range.
+  screening(guild: string, from: string, to: string): Promise<ScreeningCounts>
   // `setup`: true while the bot waits for a config that passes, null when it isn't running.
   status(guild: string): Promise<{ provisioned: boolean, running: boolean, setup?: boolean | null, suspended: boolean, configVersion: number | null }>
+}
+
+export interface ScreeningDay {
+  day: string
+  mode: 'shadow' | 'on'
+  messages: number
+  escalated: number
+  checked: number
+  failed: number
+  // In shadow, what would have gone to moderators and admins.
+  flagged: number
+  safeguarding: number
+}
+
+export interface ScreeningLedgerRow {
+  at: string
+  source: 'allowance' | 'pack' | 'payg' | 'byok'
+  screened: number
+  checks: number
+  leaseId: string | null
+}
+
+// Days oldest first; ledger rows per minute, source and lease, newest first, at most 10,000. `truncated`
+// says there were more.
+export interface ScreeningCounts {
+  days: ScreeningDay[]
+  ledger: ScreeningLedgerRow[]
+  truncated: boolean
 }
 
 // The kinds of error the runtime throws, as `Error("<kind>: <words>")`.
