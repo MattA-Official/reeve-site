@@ -107,7 +107,46 @@ describe('leases', () => {
 
   it('count but never limit a server that brings its own keys', async () => {
     await entitle(0, { bringYourOwnKeys: true })
-    expect(await issueLease(db, guild, { requestId: 'req-00001' }, settings, now)).toMatchObject({ units: 10_000, split: { byok: 10_000 } })
+    const lease = await issueLease(db, guild, { requestId: 'req-00001' }, settings, now)
+    expect(lease).toMatchObject({ units: 10_000, split: { byok: 10_000 } })
+    expect(lease).not.toHaveProperty('limit')
+  })
+
+  it('say how much the period could grant in all, and how much is left after the lease', async () => {
+    await entitle(30_000, { paygBudgetPence: 3 })
+    await pack(5_000)
+    // Allowance 30,000, a 5,000 pack and a 1,000-unit budget: 36,000 in all.
+    const first = await issueLease(db, guild, { requestId: 'req-00001' }, settings, now)
+    expect(first).toMatchObject({ limit: { total: 36_000, left: 26_000 } })
+    await issueLease(db, guild, { requestId: 'req-00002', settle: { id: first.id!, unitsReturned: 0 } }, settings, now)
+    const third = await issueLease(db, guild, { requestId: 'req-00003' }, settings, now)
+    expect(third).toMatchObject({ units: 10_000, split: { allowance: 10_000 }, limit: { total: 36_000, left: 6_000 } })
+    // A retry answers with the balance as it is now.
+    expect(await issueLease(db, guild, { requestId: 'req-00003' }, settings, now)).toMatchObject({ limit: { left: 6_000 } })
+  })
+
+  it('leave pack units spent in an earlier period out of this period\'s total', async () => {
+    await entitle(30_000)
+    const packId = await pack(5_000, new Date('2026-11-01T00:00:00Z'))
+    // 4,000 of the pack went in an earlier period.
+    await db.update(messagePacks).set({ unitsLeft: 1_000 }).where(eq(messagePacks.id, packId))
+    expect(await issueLease(db, guild, { requestId: 'req-00001' }, settings, now)).toMatchObject({ limit: { total: 31_000, left: 21_000 } })
+  })
+
+  it('count pack units given back as unused', async () => {
+    await entitle(0)
+    await pack(15_000)
+    const first = await issueLease(db, guild, { requestId: 'req-00001' }, settings, now)
+    expect(first).toMatchObject({ split: { pack: 10_000 }, limit: { total: 15_000, left: 5_000 } })
+    const second = await issueLease(db, guild, { requestId: 'req-00002', settle: { id: first.id!, unitsReturned: 4_000 } }, settings, now)
+    // 4,000 back to the pack, then 9,000 spent: 6,000 + 9,000 used, nothing left.
+    expect(second).toMatchObject({ units: 9_000, limit: { total: 15_000, left: 0 } })
+  })
+
+  it('leave the limit out of a refusal', async () => {
+    await entitle(10_000)
+    await issueLease(db, guild, { requestId: 'req-00001' }, settings, now)
+    expect(await issueLease(db, guild, { requestId: 'req-00002' }, settings, now)).not.toHaveProperty('limit')
   })
 
   it.each<[ServerState, string]>([['onboarding', 'no_plan'], ['pending_deletion', 'cancelled'], ['deleted', 'cancelled']])('refuse a server that is %s', async (state, reason) => {
