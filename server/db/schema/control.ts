@@ -174,6 +174,11 @@ export const usageRuntimeCounts = sqliteTable('usage_runtime_counts', {
   embeddedMessages: integer('embedded_messages').notNull(),
   checks: integer('checks').notNull(),
   checkInputTokens: integer('check_input_tokens').notNull(),
+  // Calls through the runtime's Anthropic route (report triage, summaries, stage 2); input includes cache
+  // reads and writes.
+  claudeCalls: integer('claude_calls').notNull().default(0),
+  claudeInputTokens: integer('claude_input_tokens').notNull().default(0),
+  claudeOutputTokens: integer('claude_output_tokens').notNull().default(0),
   receivedAt: integer('received_at', { mode: 'timestamp' }).notNull(),
 }, table => [
   primaryKey({ columns: [table.serverId, table.hour] }),

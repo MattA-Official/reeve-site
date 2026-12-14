@@ -16,9 +16,13 @@ describe('usage reports', () => {
 
   it('reads learned triage\'s counts and the runtime\'s own, even with no rows', () => {
     const runtimeCounts = { embedCalls: 9, embeddedMessages: 90, checks: 7, checkInputTokens: 5_000 }
+    const noClaude = { claudeCalls: 0, claudeInputTokens: 0, claudeOutputTokens: 0 }
     expect(parseUsageReport({ hour, rows: [{ ...old, screenedMessages: 90, triageChecks: 7 }], runtimeCounts }, now))
-      .toMatchObject({ rows: [{ screenedMessages: 90, triageChecks: 7 }], runtime: runtimeCounts })
-    expect(parseUsageReport({ hour, rows: [], runtimeCounts }, now)).toEqual({ hour: new Date(hour), rows: [], runtime: runtimeCounts })
+      .toMatchObject({ rows: [{ screenedMessages: 90, triageChecks: 7 }], runtime: { ...runtimeCounts, ...noClaude } })
+    expect(parseUsageReport({ hour, rows: [], runtimeCounts }, now)).toEqual({ hour: new Date(hour), rows: [], runtime: { ...runtimeCounts, ...noClaude } })
+    const claude = { claudeCalls: 3, claudeInputTokens: 12_000, claudeOutputTokens: 900 }
+    expect(parseUsageReport({ hour, rows: [], runtimeCounts: { ...runtimeCounts, ...claude } }, now)).toMatchObject({ runtime: claude })
+    expect(parseUsageReport({ hour, rows: [], runtimeCounts: { ...runtimeCounts, claudeCalls: -1 } }, now)).toEqual({ problem: 'runtimeCounts' })
   })
 
   it('refuses more checks than messages, bad counts and partial runtime counts', () => {
