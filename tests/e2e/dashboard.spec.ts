@@ -105,7 +105,22 @@ test('Status lists the connection, screening and review in words', async ({ page
   await expect(page.getByRole('link', { name: 'Status for all of Reeve' })).toHaveAttribute('href', '/status')
 })
 
-test('Configuration shows each file as a tab, checks with the bot and saves', async ({ page }) => {
+// The section list is a nav on a wide screen and a select on a phone (the -Config-Phone board).
+async function openSection(page: Page, name: string) {
+  if ((page.viewportSize()?.width ?? 1440) < 860) await page.getByLabel('Section', { exact: true }).selectOption({ label: name })
+  else await page.getByRole('navigation', { name: 'Configuration sections' }).getByRole('button', { name, exact: true }).click()
+}
+
+const channelsAndRoles = {
+  channels: [
+    { id: '400000000000000001', name: 'tickets', kind: 'text', parent: null, position: 1 },
+    { id: '400000000000000002', name: 'mod-log', kind: 'text', parent: null, position: 2 },
+    { id: '400000000000000003', name: 'reports', kind: 'forum', parent: null, position: 3 },
+  ],
+  roles: [{ id: '500000000000000001', name: 'Moderators', position: 2, managed: false }],
+}
+
+test('Configuration keeps the files in TOML and sharing, checks with the bot and saves after a review', async ({ page }) => {
   await signedIn(page)
   const live = { version: 4, files: { 'warden.toml': '# warden.toml\n[logging]\nmessage_store_days = 14\n', 'rules/public.toml': '# public rules\n', 'rules/internal.toml': '# internal rules\n', 'rules/ethics.md': '# ethics\n' } }
   await page.route(/\/api\/servers\/\d+\/config$/, async (route) => {
@@ -113,8 +128,10 @@ test('Configuration shows each file as a tab, checks with the bot and saves', as
     const body = route.request().postDataJSON() as { files: Record<string, string>, basedOn: number }
     expect(body.basedOn).toBe(4)
     expect(Object.keys(body.files).sort()).toEqual(['rules/ethics.md', 'rules/internal.toml', 'rules/public.toml', 'warden.toml'])
+    expect(body.files['warden.toml']).toContain('message_store_days = 21')
     return route.fulfill({ status: 201, json: { version: 5 } })
   })
+  await page.route(/\/api\/servers\/\d+\/config\/directory$/, route => route.fulfill({ json: channelsAndRoles }))
   let checks = 0
   await page.route(/\/api\/servers\/\d+\/config\/check$/, route => route.fulfill({
     json: checks++ === 0 ? { ok: false, errors: ['logging.message_store_days must be 7 to 30 days'] } : { ok: true },
@@ -122,6 +139,8 @@ test('Configuration shows each file as a tab, checks with the bot and saves', as
 
   await page.goto(`/dashboard/configuration?server=${guild}`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Configuration')
+  await expect(page.getByText('No unsaved changes')).toBeVisible()
+  await openSection(page, 'TOML and sharing')
   const tabs = page.getByRole('tablist', { name: 'Configuration files' }).getByRole('tab')
   await expect(tabs).toHaveText(['warden.toml', 'automod.toml', 'rules/public.toml', 'rules/internal.toml', 'rules/ethics.md'])
   await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
@@ -138,7 +157,8 @@ test('Configuration shows each file as a tab, checks with the bot and saves', as
   await tabs.first().click()
 
   await editor.fill('# warden.toml\n[logging]\nmessage_store_days = 60\n')
-  await page.getByRole('button', { name: 'Check configuration' }).click()
+  await expect(page.getByText('1 unsaved change')).toBeVisible()
+  await page.getByRole('button', { name: 'Check with Discord' }).click()
   await expect(page.getByRole('heading', { level: 2, name: 'Nothing was saved' })).toBeVisible()
   await expect(page.getByText('logging.message_store_days must be 7 to 30 days')).toBeVisible()
 
@@ -146,11 +166,47 @@ test('Configuration shows each file as a tab, checks with the bot and saves', as
   await editor.fill('# warden.toml\n[logging]\nmessage_store_days = 21\n')
   await expect(page.getByText('logging.message_store_days must be 7 to 30 days')).toBeVisible()
   await expect(page.getByText('These are from your last check')).toBeVisible()
-  await page.getByRole('button', { name: 'Check configuration' }).click()
+  await page.getByRole('button', { name: 'Check with Discord' }).click()
   await expect(page.getByRole('heading', { level: 2, name: 'No problems found' })).toBeVisible()
-  await page.getByRole('button', { name: 'Save and reload' }).click()
+
+  await page.getByRole('button', { name: 'Review and save' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'Review 1 change' })).toBeFocused()
+  await expect(page.getByText('logging.message_store_days changed from 14 to 21')).toBeVisible()
+  await page.getByText('Show the changes as TOML').click()
+  const diff = page.getByRole('region', { name: 'Changes to warden.toml' })
+  await expect(diff).toBeVisible()
+  await expect(diff).toContainText('Removed: message_store_days = 14')
+  await expect(diff).toContainText('Added: message_store_days = 21')
+  await page.getByRole('button', { name: 'Save and apply' }).click()
   await expect(page.getByRole('heading', { level: 2, name: 'Saved and reloaded' })).toBeVisible()
   await expect(page.getByText(/^Saved on \d{1,2} \w+ \d{4}, \d{2}:\d{2}\. Reeve keeps this version and records that Matt saved it\.$/)).toBeVisible()
+  await expect(page.getByText('No unsaved changes')).toBeVisible()
+})
+
+test('Configuration picks channels by name and writes their IDs into warden.toml', async ({ page }) => {
+  await signedIn(page)
+  const toml = '# Reeve\n[guild]\nid = 123456789012345678\n\n[channels]\n# Each ticket is a thread here.\ntickets = 0\n'
+  await page.route(/\/api\/servers\/\d+\/config$/, route => route.fulfill({ json: { live: { version: 2, files: { 'warden.toml': toml, 'rules/public.toml': '# p\n', 'rules/internal.toml': '# i\n', 'rules/ethics.md': '# e\n' } }, history: [] } }))
+  await page.route(/\/api\/servers\/\d+\/config\/directory$/, route => route.fulfill({ json: channelsAndRoles }))
+  await page.goto(`/dashboard/configuration?server=${guild}`)
+
+  // Setup says what's still missing before the bot can start.
+  await expect(page.getByRole('heading', { level: 2, name: 'Before the bot can start' })).toBeVisible()
+  await expect(page.getByText('0 of 13 are set.', { exact: false })).toBeVisible()
+
+  await openSection(page, 'Channels')
+  const tickets = page.getByRole('combobox', { name: 'Tickets channel' })
+  await expect(tickets.getByRole('option')).toHaveText(['Not set', '#tickets', '#mod-log'])
+  await tickets.selectOption({ label: '#tickets' })
+  await expect(page.getByText('1 unsaved change')).toBeVisible()
+
+  // The edit keeps the file's comments: the form writes one key in place.
+  await openSection(page, 'TOML and sharing')
+  const editor = page.getByRole('textbox', { name: 'warden.toml' })
+  await expect(editor).toHaveValue(/# Each ticket is a thread here\.\ntickets = 400000000000000001\n/)
+
+  await page.getByRole('button', { name: 'Review and save' }).click()
+  await expect(page.getByText('Tickets channel changed from not set to #tickets')).toBeVisible()
 })
 
 test('Configuration says so when someone saved a newer version first', async ({ page }) => {
@@ -159,8 +215,11 @@ test('Configuration says so when someone saved a newer version first', async ({ 
     ? route.fulfill({ json: { live: { version: 4, files: { 'warden.toml': '# x\n', 'rules/public.toml': '# p\n', 'rules/internal.toml': '# i\n', 'rules/ethics.md': '# e\n' } }, history: [] } })
     : route.fulfill({ status: 409, json: { error: 'changed', live: 5 } }))
   await page.goto(`/dashboard/configuration?server=${guild}`)
-  await page.getByRole('button', { name: 'Save and reload' }).click()
-  await expect(page.getByRole('alert')).toContainText('Someone saved a newer version while you were editing')
+  await openSection(page, 'TOML and sharing')
+  await page.getByRole('textbox', { name: 'warden.toml' }).fill('# y\n')
+  await page.getByRole('button', { name: 'Review and save' }).click()
+  await page.getByRole('button', { name: 'Save and apply' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'Someone saved' })).toContainText('Someone saved a newer version while you were editing')
 })
 
 test('Configuration names the rules files that are still empty, without asking the bot', async ({ page }) => {
@@ -172,7 +231,7 @@ test('Configuration names the rules files that are still empty, without asking t
     return route.fulfill({ json: { ok: true } })
   })
   await page.goto(`/dashboard/configuration?server=${guild}`)
-  await page.getByRole('button', { name: 'Check configuration' }).click()
+  await page.getByRole('button', { name: 'Check with Discord' }).click()
   await expect(page.getByRole('heading', { level: 2, name: 'Nothing was saved' })).toBeVisible()
   await expect(page.getByText('rules/public.toml is empty. Reeve needs it to start, so add it before checking.')).toBeVisible()
   await expect(page.getByText('rules/ethics.md is empty.', { exact: false })).toBeVisible()

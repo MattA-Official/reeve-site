@@ -26,9 +26,35 @@ export interface ControlLink {
   // Learned triage's counts for whole UTC days, `from` to `to` inclusive (YYYY-MM-DD, at most 31 days).
   // Counts only: no messages and no members. `invalid` for a bad range.
   screening(guild: string, from: string, to: string): Promise<ScreeningCounts>
+  // The server's channels and roles for the configuration form's pickers (warden ADR 0041), read from
+  // Discord. Names and IDs only; no @everyone.
+  directory(guild: string): Promise<Directory>
+  // Has the bot make a missing channel, forum or category. The caller checks `admin` may change config.
+  createChannel(guild: string, req: NewChannel): Promise<CreatedChannel>
   // `setup`: true while the bot waits for a config that passes, null when it isn't running.
   status(guild: string): Promise<{ provisioned: boolean, running: boolean, setup?: boolean | null, suspended: boolean, configVersion: number | null }>
 }
+
+export type ChannelKind = 'text' | 'voice' | 'category' | 'announcement' | 'stage' | 'forum' | 'media' | 'other'
+
+export interface Directory {
+  channels: { id: string, name: string, kind: ChannelKind, parent: string | null, position: number }[]
+  roles: { id: string, name: string, position: number, managed: boolean }[]
+}
+
+export interface NewChannel {
+  admin: string
+  adminName: string
+  kind: 'text' | 'forum' | 'category'
+  name: string
+  parent?: string | null
+  staffOnly?: string[]
+  tags?: string[]
+}
+
+export type CreatedChannel
+  = | { created: true, channel: { id: string, name: string, kind: NewChannel['kind'] } }
+    | { created: false, reason: 'invalid' | 'missing_permissions' | 'discord', message?: string, missing?: string[], error?: string }
 
 export interface ScreeningDay {
   day: string

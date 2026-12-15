@@ -357,6 +357,65 @@
 .rv-dash-notice { margin: 0; color: var(--ink); }
 .rv-dash-side, .rv-dash-side-state { display: flex; flex-direction: column; gap: var(--space-12); min-width: 0; }
 
+/* Configuration form (Site-Citation-Dashboard-Config boards, Warden ADR 0041). */
+.rv-cfg { display: flex; flex-direction: column; gap: var(--space-14); }
+.rv-cfg-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-10); padding: var(--space-10) var(--space-14); border: 1px solid var(--rule); border-radius: var(--radius-card); background: var(--card-bg); }
+.rv-cfg-bar-count { font-family: var(--font-mono); font-size: var(--type-code-size); color: var(--ink); }
+.rv-cfg-layout { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: var(--space-24); align-items: start; }
+.rv-cfg-nav-select { display: none; }
+.rv-cfg-nav-list { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.rv-cfg-nav-list button { width: 100%; min-height: var(--target-min); display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); padding: 0 var(--space-10); border: 0; border-left: 2px solid transparent; background: transparent; color: var(--body); font: inherit; font-size: var(--type-label-size); font-weight: 500; text-align: left; cursor: pointer; }
+.rv-cfg-nav-list button[aria-current="true"] { border-left-color: var(--accent); background: var(--badge-bg); color: var(--ink); font-weight: 700; }
+.rv-cfg-badge { font-family: var(--font-mono); font-size: var(--type-note-size); font-weight: 500; color: var(--link); white-space: nowrap; }
+.rv-cfg-main { display: flex; flex-direction: column; gap: var(--space-14); min-width: 0; }
+.rv-cfg-main h2:focus { outline: none; }
+.rv-cfg-main h2:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.rv-cfg-stack { display: flex; flex-direction: column; gap: var(--space-14); }
+.rv-cfg-section { gap: var(--space-14); }
+.rv-cfg-section > h2:focus { outline: none; }
+.rv-cfg-section > h2:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.rv-cfg-field { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; padding-top: var(--space-14); border-top: 1px solid var(--rule); }
+.rv-cfg-field-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); color: var(--ink); font-weight: 700; }
+.rv-cfg-field-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
+.rv-cfg-field-row > .rv-input { flex: 1 1 16ch; width: auto; }
+.rv-cfg-help { margin: 0; font-size: var(--type-note-size); line-height: 1.5; color: var(--muted); }
+.rv-cfg-problem { padding-left: var(--space-10); border-left: 3px solid var(--accent); color: var(--ink); }
+.rv-cfg-problem p { margin: 0; }
+.rv-cfg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
+.rv-cfg-chips { display: flex; flex-wrap: wrap; gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
+.rv-cfg-chips > li { display: inline-flex; align-items: center; gap: var(--space-4); }
+.rv-cfg-chip-remove { min-width: var(--target-min); min-height: var(--target-min); padding: 0 var(--space-8); border: 0; background: transparent; color: var(--link); font: inherit; font-size: var(--type-note-size); font-weight: 700; cursor: pointer; }
+.rv-cfg-fieldset { margin: 0; padding: 0; border: 0; }
+/* A fieldset's border would run through its legend: the rule goes on the legend instead. */
+.rv-cfg-fieldset.rv-cfg-field { padding-top: 0; border-top: 0; }
+.rv-cfg-fieldset.rv-cfg-field > legend { width: 100%; box-sizing: border-box; margin-bottom: var(--space-6); padding-top: var(--space-14); border-top: 1px solid var(--rule); }
+.rv-cfg-legend { padding: 0; font-family: var(--font-mono); font-size: var(--type-note-size); color: var(--muted); }
+.rv-cfg-choice, .rv-cfg-check { min-height: var(--target-min); display: flex; align-items: center; gap: var(--space-10); color: var(--body); cursor: pointer; }
+.rv-cfg-choice input, .rv-cfg-check input { flex: none; width: var(--space-20); height: var(--space-20); margin: 0; accent-color: var(--accent); }
+.rv-cfg-choice-text { display: flex; flex-direction: column; gap: var(--space-2); }
+.rv-cfg-check:has(input:disabled) { cursor: default; color: var(--muted); }
+.rv-cfg-grants { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8) var(--space-24); }
+.rv-cfg-switch[aria-checked="true"] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
+.rv-cfg-checklist { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.rv-cfg-checklist > li { display: grid; grid-template-columns: minmax(0, 120px) minmax(0, 1fr); gap: var(--space-14); align-items: start; padding-block: var(--space-14); border-top: 1px solid var(--rule); }
+.rv-cfg-checklist-body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-8); }
+.rv-cfg-checklist-body p { margin: 0; }
+/* Channel names stay readable in the create table; the type column takes the slack. */
+.rv-cfg-section .rv-table td:has(> .rv-input) { min-width: 24ch; }
+.rv-cfg-diff summary { min-height: var(--target-min); display: flex; align-items: center; color: var(--link); font-weight: 700; cursor: pointer; }
+.rv-cfg-diff-lines { margin: 0; padding: var(--space-12) var(--space-14); overflow-x: auto; border-radius: var(--radius-code); background: var(--code-bg); color: var(--body); font-family: var(--font-mono); font-size: var(--type-code-size); line-height: 1.6; }
+.rv-cfg-diff-lines > code > span { display: block; }
+.rv-cfg-add { color: var(--ink); background: var(--tint-bg); }
+.rv-cfg-del { color: var(--muted); text-decoration: line-through; }
+@container rv-page (max-width: 859px) {
+  /* Phone board: the section list becomes a select above the form. */
+  .rv-cfg-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-14); }
+  .rv-cfg-nav-list { display: none; }
+  .rv-cfg-nav-select { display: flex; flex-direction: column; gap: var(--space-6); }
+  .rv-cfg-grants { grid-template-columns: minmax(0, 1fr); }
+  .rv-cfg-checklist > li { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
+}
+
 /* Add Reeve (D5): steps, choices and the summary. */
 .rv-add { gap: var(--space-18); }
 .rv-add-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-8); margin: 0; padding: 0; list-style: none; }
