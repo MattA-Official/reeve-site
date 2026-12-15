@@ -382,8 +382,10 @@
 .rv-cfg-problem { padding-left: var(--space-10); border-left: 3px solid var(--accent); color: var(--ink); }
 .rv-cfg-problem p { margin: 0; }
 .rv-cfg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
+.rv-cfg-field-head code { overflow-wrap: anywhere; }
 .rv-cfg-chips { display: flex; flex-wrap: wrap; gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
 .rv-cfg-chips > li { display: inline-flex; align-items: center; gap: var(--space-4); }
+.rv-cfg-chip { min-height: var(--target-min); padding-right: 0; background: var(--tint-bg); color: var(--ink); }
 .rv-cfg-chip-remove { min-width: var(--target-min); min-height: var(--target-min); padding: 0 var(--space-8); border: 0; background: transparent; color: var(--link); font: inherit; font-size: var(--type-note-size); font-weight: 700; cursor: pointer; }
 .rv-cfg-fieldset { margin: 0; padding: 0; border: 0; }
 /* A fieldset's border would run through its legend: the rule goes on the legend instead. */

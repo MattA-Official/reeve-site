@@ -36,15 +36,22 @@ async function write(field: string, raw: string | null) {
 const setRoles = (roles: string[]) => write('roles', idsRaw(roles))
 // Chosen in the select, added by its button, so moving through the list changes nothing (WCAG 3.2.2).
 const picked = ref('')
+// Said politely after a role is added or removed, since the list changes out of view.
+const said = ref('')
 async function addRole() {
   if (!entry.value || !picked.value) return
-  await setRoles([...entry.value.roles, picked.value])
+  const added = picked.value
+  await setRoles([...entry.value.roles, added])
   picked.value = ''
+  said.value = t('dashboard.config.form.staff.addedRole', { role: roleLabel(added) })
+  await nextTick()
+  document.getElementById('cfg-entry-add')?.focus()
 }
 // The button pressed is gone afterwards: focus goes to the next role's, or to the role picker.
 async function removeRole(role: string) {
   if (!entry.value) return
   const index = entry.value.roles.indexOf(role)
+  said.value = t('dashboard.config.form.staff.removedRole', { role: roleLabel(role) })
   await setRoles(entry.value.roles.filter(r => r !== role))
   await nextTick()
   const buttons = document.querySelectorAll<HTMLButtonElement>('#cfg-entry-chips .rv-cfg-chip-remove')
@@ -248,7 +255,7 @@ const entryIssues = computed(() => entry.value ? draft.issuesFor(`staff.roles.${
           <li
             v-for="role in entry.roles"
             :key="role"
-            class="rv-chip rv-chip-ui"
+            class="rv-chip rv-cfg-chip"
           >
             {{ roleLabel(role) }}
             <button
@@ -292,6 +299,12 @@ const entryIssues = computed(() => entry.value ? draft.issuesFor(`staff.roles.${
             {{ t('dashboard.config.form.staff.addRole') }}
           </button>
         </div>
+        <p
+          class="rv-sr"
+          role="status"
+        >
+          {{ said }}
+        </p>
       </div>
 
       <fieldset class="rv-cfg-field rv-cfg-fieldset">

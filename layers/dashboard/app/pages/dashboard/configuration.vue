@@ -17,7 +17,12 @@ provide(CONFIG_DRAFT, draft)
 // The board's sections, in its order. The ones not in the form yet point to the TOML view.
 const SECTIONS = ['setup', 'staff', 'channels', 'logging', 'tickets', 'reports', 'appeals', 'restrictions', 'retention', 'ai', 'rules', 'automod', 'toml', 'history'] as const
 type Section = typeof SECTIONS[number]
-const BUILT: Section[] = ['setup', 'staff', 'channels', 'toml']
+const BUILT: Section[] = ['setup', 'staff', 'channels', 'logging', 'tickets', 'reports', 'appeals', 'restrictions', 'retention', 'toml']
+// The plain sections, all settings and no lists of tables.
+const PLAIN = ['logging', 'reports', 'appeals', 'restrictions', 'retention'] as const
+const isPlain = (name: Section): name is typeof PLAIN[number] => (PLAIN as readonly string[]).includes(name)
+// The warden.toml tables each section edits, for its count of problems.
+const TABLES: Partial<Record<Section, string[]>> = { staff: ['staff'], channels: ['channels'], logging: ['logging'], tickets: ['tickets'], reports: ['reports'], appeals: ['appeals'], restrictions: ['restrictions', 'durations'], retention: ['retention'] }
 const section = ref<Section>('setup')
 const reviewing = ref(false)
 
@@ -198,8 +203,7 @@ function badge(name: Section): string {
     const missing = status.value.channels.missing.length + (status.value.hasConfigGrant ? 0 : 1) + (status.value.rules.public ? 0 : 1)
     return missing ? t('dashboard.config.form.badge.missing', { count: missing }) : ''
   }
-  const key = name === 'staff' ? 'staff' : name === 'channels' ? 'channels' : null
-  const count = key ? draft.issuesFor(key).length : 0
+  const count = (TABLES[name] ?? []).reduce((sum, table) => sum + draft.issuesFor(table).length, 0)
   return count ? t('dashboard.config.form.badge.problems', { count }) : ''
 }
 </script>
@@ -388,6 +392,14 @@ function badge(name: Section): string {
           />
           <ConfigStaff v-else-if="section === 'staff'" />
           <ConfigChannels v-else-if="section === 'channels'" />
+          <ConfigTickets
+            v-else-if="section === 'tickets'"
+            @go="go"
+          />
+          <ConfigSettings
+            v-else-if="isPlain(section)"
+            :section="section"
+          />
           <ConfigFiles v-else-if="section === 'toml'" />
           <ConfigLater
             v-else-if="!BUILT.includes(section)"

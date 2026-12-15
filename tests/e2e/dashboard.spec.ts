@@ -106,9 +106,12 @@ test('Status lists the connection, screening and review in words', async ({ page
 })
 
 // The section list is a nav on a wide screen and a select on a phone (the -Config-Phone board).
+const SECTION_KEYS: Record<string, string> = { 'Setup': 'setup', 'Staff': 'staff', 'Channels': 'channels', 'Logging': 'logging', 'Tickets': 'tickets', 'Reports': 'reports', 'Appeals': 'appeals', 'Retention': 'retention', 'TOML and sharing': 'toml' }
 async function openSection(page: Page, name: string) {
-  if ((page.viewportSize()?.width ?? 1440) < 860) await page.getByLabel('Section', { exact: true }).selectOption({ label: name })
-  else await page.getByRole('navigation', { name: 'Configuration sections' }).getByRole('button', { name, exact: true }).click()
+  // On a phone the option's text may end with its badge, so it's picked by value.
+  if ((page.viewportSize()?.width ?? 1440) < 860) await page.getByLabel('Section', { exact: true }).selectOption(SECTION_KEYS[name]!)
+  // A section's name may be followed by its badge, such as "2 to fix".
+  else await page.getByRole('navigation', { name: 'Configuration sections' }).getByRole('button', { name: new RegExp(`^${name}( |$)`) }).click()
 }
 
 const channelsAndRoles = {
@@ -227,6 +230,53 @@ test('Configuration reuses a channel an earlier Setup run made, rather than maki
   await expect(page.getByText('#tickets already exists, so Reeve used it as it is.', { exact: false })).toBeVisible()
   expect(created).toBe(0)
   await expect(page.getByText('1 unsaved change')).toBeVisible()
+})
+
+test('Configuration sets plain settings, shows defaults and edits ticket categories', async ({ page }) => {
+  await signedIn(page)
+  const toml = '[reports]\n# Where staff reports go.\nstaff_reports = "own_forum"\n\n[tickets.categories.general]\nlabel = "General help"\nhandled_by = ["mods"]\nclaimable_by = ["mods"]\nllm_enabled = true\nsend_transcript = true\nquestions = [{ id = "topic", label = "What do you need?", style = "paragraph", required = true }]\n\n[staff.roles.mods]\nroles = []\npreset = "moderator"\n'
+  await page.route(/\/api\/servers\/\d+\/config$/, route => route.fulfill({ json: { live: { version: 2, files: { 'warden.toml': toml, 'rules/public.toml': '# p\n', 'rules/internal.toml': '# i\n', 'rules/ethics.md': '# e\n' } }, history: [] } }))
+  await page.route(/\/api\/servers\/\d+\/config\/directory$/, route => route.fulfill({ json: channelsAndRoles }))
+  await page.goto(`/dashboard/configuration?server=${guild}`)
+
+  await openSection(page, 'Reports')
+  await expect(page.getByText('Not set, so Reeve uses the default: 10.').first()).toBeVisible()
+  await page.getByRole('radio', { name: /^The reports forum/ }).check()
+  const rate = page.getByRole('spinbutton', { name: 'Reports per member each hour' })
+  await rate.fill('5')
+  await rate.blur()
+
+  await openSection(page, 'Retention')
+  const years = page.getByRole('spinbutton', { name: 'Years the moderation record is kept' })
+  await years.fill('3')
+  await years.blur()
+
+  await openSection(page, 'Logging')
+  const voice = page.getByRole('switch', { name: 'Voice log' })
+  await expect(voice).toHaveAttribute('aria-checked', 'true')
+  await voice.click()
+  await expect(voice).toHaveAttribute('aria-checked', 'false')
+
+  await openSection(page, 'Tickets')
+  await expect(page.getByRole('heading', { level: 2, name: 'General help' })).toBeVisible()
+  await expect(page.getByText('This category asks 1 questions.', { exact: false })).toBeVisible()
+  await page.getByRole('switch', { name: 'Members can open it' }).click()
+  await page.getByLabel('Add a category').fill('appeals_help')
+  await page.getByRole('button', { name: 'Add the category' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'appeals_help' })).toBeFocused()
+
+  await openSection(page, 'TOML and sharing')
+  const editor = page.getByRole('textbox', { name: 'warden.toml' })
+  await expect(editor).toHaveValue(/# Where staff reports go\.\nstaff_reports = "same_forum"\n/)
+  await expect(editor).toHaveValue(/rate_limit_per_hour = 5/)
+  await expect(editor).toHaveValue(/records_years = 3/)
+  await expect(editor).toHaveValue(/log_voice\.enabled = false|\[logging\.log_voice\]\nenabled = false/)
+  await expect(editor).toHaveValue(/open = false/)
+  await expect(editor).toHaveValue(/\[tickets\.categories\.appeals_help\]\nlabel = "appeals_help"/)
+  // Warden needs these on every category, so a new one gets them.
+  await expect(editor).toHaveValue(/\[tickets\.categories\.appeals_help\](?:\n[^\n]+)*\ndescription = ""/)
+  await expect(editor).toHaveValue(/\[tickets\.categories\.appeals_help\](?:\n[^\n]+)*\nretention_days = 365/)
+  await expect(editor).toHaveValue(/questions = \[\{ id = "details", label = "What do you need help with\?", style = "paragraph", required = true \}\]/)
 })
 
 test('Configuration says so when someone saved a newer version first', async ({ page }) => {
