@@ -70,7 +70,16 @@ export function createConfigDraft(): ConfigDraft {
     }
   }
 
-  async function setValue(path: string[], raw: string | null): Promise<string | null> {
+  // Edits run one after another: each reads the text the last one wrote, so two quick edits (a radio,
+  // then a number) can't both start from the same text and lose one.
+  let queue: Promise<unknown> = Promise.resolve()
+  function setValue(path: string[], raw: string | null): Promise<string | null> {
+    const next = queue.then(() => writeValue(path, raw))
+    queue = next.catch(() => null)
+    return next
+  }
+
+  async function writeValue(path: string[], raw: string | null): Promise<string | null> {
     try {
       const checker = await useConfigChecker()
       const edited = checker.set(files['warden.toml'], path, raw)

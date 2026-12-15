@@ -1,0 +1,335 @@
+<!-- One plain setting of the Configuration form (Warden ADR 0041, step B3): its control, its key, its help,
+the default it falls back to, and Reeve's problems with it. -->
+<script setup lang="ts">
+import { idsRaw, stringRaw, stringsRaw } from '../../utils/config-form'
+import { DURATION, settingKey, settingValue, valueAt, type Setting } from '../../utils/config-settings'
+import { useConfigDraft } from '../../composables/useConfigDraft'
+
+// `words` names the setting's copy when its path holds a name, as a ticket category's does.
+const props = defineProps<{ setting: Setting, words?: string }>()
+const { t } = useI18n()
+const draft = useConfigDraft()
+const failed = ref('')
+const picked = ref('')
+
+const key = computed(() => settingKey(props.setting))
+const id = computed(() => `cfg-set-${key.value.replace(/\W/g, '-')}`)
+const words = computed(() => props.words ?? `dashboard.config.form.settings.${key.value.replace(/\./g, '_')}`)
+const current = computed(() => settingValue(draft.main.value, props.setting))
+const problems = computed(() => draft.issuesFor(key.value))
+
+// What the box holds. Kept apart from the file while someone types: a re-render from another write
+// landing would otherwise put the old value back before the change is read.
+const typed = ref('')
+const editingText = ref(false)
+const asText = () => props.setting.kind === 'durations' ? (current.value.value as string[]).join(', ') : String(current.value.value ?? '')
+watch(() => asText(), (now) => {
+  if (!editingText.value) typed.value = now
+}, { immediate: true })
+
+async function write(raw: string | null) {
+  const reason = await draft.setValue(props.setting.path, raw)
+  failed.value = !reason ? '' : reason === 'checker' ? t('dashboard.config.form.checker.failed') : t('dashboard.config.form.editFailed', { reason })
+}
+
+const flagLabel = (flag: string) => props.setting.rawChoices ? flag : t(`${words.value}.choices.${flag}`)
+
+// How a value reads in the default line and the choices.
+function shown(value: unknown): string {
+  const s = props.setting
+  if (s.kind === 'bool') return t(value ? 'dashboard.config.form.settings.on' : 'dashboard.config.form.settings.off')
+  if (s.kind === 'choice') return t(`${words.value}.choices.${String(value)}`)
+  if (s.kind === 'duration') return value === 'none' ? t('dashboard.config.form.settings.none') : String(value)
+  if (s.kind === 'flags') return (value as string[]).map(flagLabel).join(', ')
+  if (Array.isArray(value)) return value.length ? value.join(', ') : t('dashboard.config.form.settings.empty')
+  if (value === '' || value === null) return t('dashboard.config.form.settings.empty')
+  return String(value)
+}
+
+function onInt(event: Event) {
+  const text = (event.target as HTMLInputElement).value.trim()
+  if (text === '') return write(null)
+  if (!/^\d+$/.test(text)) {
+    failed.value = t('dashboard.config.form.settings.notWhole')
+    return
+  }
+  return write(String(Number(text)))
+}
+const onText = (event: Event) => {
+  const text = (event.target as HTMLInputElement).value.trim()
+  return write(text ? stringRaw(text) : null)
+}
+function onDurations(event: Event) {
+  const list = (event.target as HTMLInputElement).value.split(/[\s,]+/).filter(Boolean)
+  const bad = list.filter(d => !DURATION.test(d))
+  if (bad.length) {
+    failed.value = t('dashboard.config.form.settings.badDurations', { list: bad.join(', ') })
+    return
+  }
+  return write(stringsRaw(list))
+}
+const toggle = () => write(String(!current.value.value))
+function toggleFlag(flag: string, on: boolean) {
+  const now = current.value.value as string[]
+  return write(stringsRaw(on ? [...now, flag] : now.filter(f => f !== flag)))
+}
+
+// For a wait: "none" and the lengths in the list it draws from.
+const waits = computed(() => {
+  const from = props.setting.choicesFrom
+  const list = from ? valueAt(draft.main.value, from) : undefined
+  const lengths = Array.isArray(list) ? list.filter((d): d is string => typeof d === 'string') : ['1d', '7d', '30d']
+  const all = ['none', ...lengths]
+  const value = String(current.value.value)
+  return all.includes(value) ? all : [...all, value]
+})
+
+// Channels: chosen in the list, added by the button (WCAG 3.2.2).
+const channelIds = computed(() => current.value.value as string[])
+const channelLabel = (channelId: string) => {
+  const name = draft.channelName(channelId)
+  return name ? `#${name}` : t('dashboard.config.form.channels.notOnServer', { id: channelId })
+}
+const addable = computed(() => (draft.directory.value?.channels ?? []).filter(c => !channelIds.value.includes(c.id)))
+async function addChannel() {
+  if (!picked.value) return
+  await write(idsRaw([...channelIds.value, picked.value]))
+  picked.value = ''
+}
+async function removeChannel(channelId: string) {
+  const index = channelIds.value.indexOf(channelId)
+  await write(idsRaw(channelIds.value.filter(c => c !== channelId)))
+  await nextTick()
+  const buttons = document.querySelectorAll<HTMLButtonElement>(`#${id.value}-chips .rv-cfg-chip-remove`)
+  ;(buttons[Math.min(index, buttons.length - 1)] ?? document.getElementById(id.value))?.focus()
+}
+
+// Keys with no default must be written: say so while one isn't.
+const defaultLine = computed(() => {
+  const { def } = props.setting
+  if (def === null) return current.value.written ? '' : t('dashboard.config.form.settings.required')
+  return t(current.value.written ? 'dashboard.config.form.settings.default' : 'dashboard.config.form.settings.usingDefault', { value: shown(def) })
+})
+
+const describedBy = computed(() => [`${id.value}-help`, problems.value.length ? `${id.value}-problem` : ''].filter(Boolean).join(' '))
+const grouped = computed(() => ['choice', 'flags', 'bool', 'channels'].includes(props.setting.kind))
+</script>
+
+<template>
+  <div
+    class="rv-cfg-field"
+    :role="grouped ? 'group' : undefined"
+    :aria-labelledby="grouped ? `${id}-label` : undefined"
+    :aria-describedby="grouped && (setting.kind === 'choice' || setting.kind === 'flags') ? describedBy : undefined"
+  >
+    <div class="rv-cfg-field-head">
+      <label
+        v-if="!grouped"
+        :id="`${id}-label`"
+        :for="id"
+      >{{ t(`${words}.label`) }}</label>
+      <span
+        v-else
+        :id="`${id}-label`"
+      >{{ t(`${words}.label`) }}</span>
+      <code class="rv-code-inline">{{ key }}</code>
+    </div>
+    <span
+      :id="`${id}-help`"
+      class="rv-cfg-help"
+    >
+      {{ t(`${words}.help`) }}
+      {{ defaultLine }}
+    </span>
+
+    <div
+      v-if="setting.kind === 'int' || setting.kind === 'text' || setting.kind === 'durations'"
+      class="rv-cfg-field-row"
+    >
+      <input
+        :id="id"
+        v-model="typed"
+        class="rv-input"
+        :class="{ 'rv-input-mono': setting.kind !== 'text' }"
+        :type="setting.kind === 'int' ? 'number' : 'text'"
+        :inputmode="setting.kind === 'int' ? 'numeric' : undefined"
+        :min="setting.min"
+        :max="setting.max"
+        :aria-describedby="describedBy"
+        :aria-invalid="problems.length ? 'true' : undefined"
+        autocomplete="off"
+        spellcheck="false"
+        @focus="editingText = true"
+        @blur="editingText = false; typed = asText()"
+        @change="setting.kind === 'int' ? onInt($event) : setting.kind === 'text' ? onText($event) : onDurations($event)"
+      >
+    </div>
+
+    <div
+      v-else-if="setting.kind === 'duration'"
+      class="rv-cfg-field-row"
+    >
+      <select
+        :id="id"
+        class="rv-input"
+        :value="String(current.value)"
+        :aria-describedby="describedBy"
+        @change="write(stringRaw(($event.target as HTMLSelectElement).value))"
+      >
+        <option
+          v-for="wait in waits"
+          :key="wait"
+          :value="wait"
+        >
+          {{ shown(wait) }}
+        </option>
+      </select>
+    </div>
+
+    <button
+      v-else-if="setting.kind === 'bool'"
+      :id="id"
+      type="button"
+      role="switch"
+      class="rv-btn rv-btn-ghost rv-btn-s rv-cfg-switch"
+      :aria-labelledby="`${id}-label`"
+      :aria-describedby="describedBy"
+      :aria-checked="current.value === true ? 'true' : 'false'"
+      @click="toggle"
+    >
+      {{ shown(current.value) }}
+    </button>
+
+    <div
+      v-else-if="setting.kind === 'choice'"
+      :id="id"
+    >
+      <label
+        v-for="choice in setting.choices"
+        :key="choice"
+        class="rv-cfg-choice"
+      >
+        <input
+          type="radio"
+          :name="id"
+          :checked="current.value === choice"
+          @change="write(stringRaw(choice))"
+        >
+        <span class="rv-cfg-choice-text">
+          <strong>{{ t(`${words}.choices.${choice}`) }}</strong>
+          <span class="rv-cfg-help">{{ t(`${words}.choiceHelp.${choice}`) }}</span>
+        </span>
+      </label>
+    </div>
+
+    <div
+      v-else-if="setting.kind === 'flags'"
+      :id="id"
+      class="rv-cfg-grants"
+    >
+      <label
+        v-for="flag in setting.choices"
+        :key="flag"
+        class="rv-cfg-check"
+      >
+        <input
+          type="checkbox"
+          :checked="(current.value as string[]).includes(flag)"
+          @change="toggleFlag(flag, ($event.target as HTMLInputElement).checked)"
+        >
+        <span>{{ flagLabel(flag) }}</span>
+      </label>
+    </div>
+
+    <template v-else-if="setting.kind === 'channels'">
+      <p
+        v-if="!channelIds.length"
+        class="rv-text rv-text-s"
+      >
+        {{ t('dashboard.config.form.settings.empty') }}
+      </p>
+      <ul
+        v-else
+        :id="`${id}-chips`"
+        class="rv-cfg-chips"
+        role="list"
+        :aria-labelledby="`${id}-label`"
+      >
+        <li
+          v-for="channelId in channelIds"
+          :key="channelId"
+          class="rv-chip rv-chip-ui"
+        >
+          {{ channelLabel(channelId) }}
+          <button
+            type="button"
+            class="rv-cfg-chip-remove"
+            :aria-label="t('dashboard.config.form.settings.removeChannel', { channel: channelLabel(channelId) })"
+            @click="removeChannel(channelId)"
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        </li>
+      </ul>
+      <div class="rv-cfg-field-row">
+        <label
+          class="rv-sr"
+          :for="id"
+        >{{ t('dashboard.config.form.settings.pickChannel') }}</label>
+        <select
+          :id="id"
+          v-model="picked"
+          class="rv-input"
+          :aria-describedby="describedBy"
+        >
+          <option value="">
+            {{ t('dashboard.config.form.settings.pickChannel') }}
+          </option>
+          <option
+            v-for="channel in addable"
+            :key="channel.id"
+            :value="channel.id"
+          >
+            #{{ channel.name }}
+          </option>
+        </select>
+        <button
+          type="button"
+          class="rv-btn rv-btn-ghost rv-btn-s"
+          :aria-disabled="picked ? undefined : 'true'"
+          @click="addChannel"
+        >
+          {{ t('dashboard.config.form.settings.addChannel') }}
+        </button>
+      </div>
+    </template>
+
+    <button
+      v-if="current.written && setting.def !== null"
+      type="button"
+      class="rv-dash-textbtn"
+      @click="write(null)"
+    >
+      {{ t('dashboard.config.form.settings.useDefault', { setting: t(`${words}.label`) }) }}
+    </button>
+    <p
+      class="rv-dash-notice"
+      role="alert"
+    >
+      {{ failed }}
+    </p>
+    <div
+      v-if="problems.length"
+      :id="`${id}-problem`"
+      class="rv-cfg-problem"
+    >
+      <p
+        v-for="problem in problems"
+        :key="problem.message"
+        class="rv-text rv-text-s"
+      >
+        <strong>{{ t('dashboard.config.form.channels.problemLabel') }}</strong> {{ problem.message }}
+      </p>
+    </div>
+  </div>
+</template>

@@ -1357,7 +1357,319 @@
           "issueAt": "{file}, {key}: {message}",
           "issueIn": "{file}: {message}"
         },
-        "editFailed": "Reeve couldn't make that change in warden.toml: {reason}"
+        "editFailed": "Reeve couldn't make that change in warden.toml: {reason}",
+        "settings": {
+          "on": "On",
+          "off": "Off",
+          "none": "Straight away",
+          "empty": "None",
+          "default": "Default: {value}.",
+          "usingDefault": "Not set, so Reeve uses the default: {value}.",
+          "required": "Required: there's no default.",
+          "notWhole": "Enter a whole number.",
+          "badDurations": "Reeve can't read these lengths: {list}. Use a number with m, h or d, such as 30m, 6h or 7d.",
+          "removeChannel": "Remove {channel}",
+          "pickChannel": "Choose a channel",
+          "addChannel": "Add the channel",
+          "useDefault": "Use the default for {setting}",
+          "sections": {
+            "logging": {
+              "tag": "logging",
+              "text": "How long messages are kept for the logs, and which log channels Reeve posts to. To skip single events in a channel, use TOML."
+            },
+            "tickets": {
+              "tag": "tickets",
+              "text": "Limits for members, and the kinds of ticket they can open."
+            },
+            "reports": {
+              "tag": "reports",
+              "text": "What a report captures, how often members can send them, and where reports about staff go."
+            },
+            "appeals": {
+              "tag": "appeals",
+              "text": "How often a ban can be appealed, and when members can appeal by default."
+            },
+            "restrictions": {
+              "tag": "restrictions and lengths",
+              "text": "What staff can restrict, where restrictions don't apply, and the lengths each form offers."
+            },
+            "retention": {
+              "tag": "retention",
+              "text": "How long Reeve keeps each kind of record. The privacy notice and data retention reference explain each one."
+            }
+          },
+          "logging_message_store_days": {
+            "label": "Days messages are kept",
+            "help": "How long messages are stored, so edits and deletions can be logged. 7 to 30."
+          },
+          "logging_ignore_channels": {
+            "label": "Channels never logged",
+            "help": "Messages in these channels are never stored or logged."
+          },
+          "logging_log_messages_enabled": {
+            "label": "Message log",
+            "help": "Edits and deletions."
+          },
+          "logging_log_members_enabled": {
+            "label": "Member log",
+            "help": "Joins, leaves and profile changes."
+          },
+          "logging_log_moderation_enabled": {
+            "label": "Moderation log",
+            "help": "Every case and action."
+          },
+          "logging_log_server_enabled": {
+            "label": "Server log",
+            "help": "Changes to channels, roles and the server."
+          },
+          "logging_log_voice_enabled": {
+            "label": "Voice log",
+            "help": "Joins, leaves and moves in voice."
+          },
+          "logging_log_automod_enabled": {
+            "label": "AutoMod log",
+            "help": "Each time an AutoMod rule acts."
+          },
+          "tickets_max_open_per_user": {
+            "label": "Open tickets per member",
+            "help": "The most tickets one member can have open across all categories."
+          },
+          "tickets_ping_staff": {
+            "label": "Ping staff on new tickets",
+            "help": "A new ticket's thread pings the roles that handle its category. Off, the queue card still tells staff."
+          },
+          "reports_staff_reports": {
+            "label": "Reports about staff",
+            "help": "Where a report goes when it's about a member of staff.",
+            "choices": {
+              "own_forum": "Their own forum",
+              "same_forum": "The reports forum",
+              "concerns": "As admin concerns"
+            },
+            "choiceHelp": {
+              "own_forum": "Sent to the staff reports forum, which only staff with the reports about staff grant can see.",
+              "same_forum": "Sent to the reports forum, where moderators can read them but only admins can act.",
+              "concerns": "No report card: each one raises an admin concern in the concerns forum."
+            }
+          },
+          "reports_context_messages": {
+            "label": "Messages kept around a report",
+            "help": "How many messages either side of a reported one are saved with it."
+          },
+          "reports_rate_limit_per_hour": {
+            "label": "Reports per member each hour",
+            "help": "The most reports one member can send in an hour."
+          },
+          "reports_dedupe_window_minutes": {
+            "label": "Minutes to group repeat reports",
+            "help": "Reports of the same message within this time join the first one."
+          },
+          "reports_voice_presence": {
+            "label": "Record who is in voice",
+            "help": "Keeps member IDs and times only, for as long as messages are kept, so voice reports list who was there. Off, a voice report keeps only the reported member's channel."
+          },
+          "reports_abusive_suggest_at": {
+            "label": "Abusive reports before a suggestion",
+            "help": "Once a member's reports are marked abusive this many times, Reeve suggests restricting their reporting. Staff decide. 0 turns the suggestion off."
+          },
+          "appeals_ban_cooldown_days": {
+            "label": "Days between ban appeals",
+            "help": "After a ban appeal is decided, how long before that ban can be appealed again. 1 to 365."
+          },
+          "appeals_max_hold_days": {
+            "label": "Longest an appeal holds its case",
+            "help": "An open appeal keeps its case from being redacted for at most this many days. 30 to 365."
+          },
+          "appeals_appeal_server_invite": {
+            "label": "Appeal server invite",
+            "help": "An invite to a separate server Reeve is in, so a banned member can still get its messages about their appeal. Optional."
+          },
+          "appeals_default_wait_warn": {
+            "label": "Appeal wait after a warning",
+            "help": "What the form's appeal wait starts on. Staff can change it each time."
+          },
+          "appeals_default_wait_timeout": {
+            "label": "Appeal wait after a timeout",
+            "help": "What the form's appeal wait starts on. Staff can change it each time."
+          },
+          "appeals_default_wait_ban": {
+            "label": "Appeal wait after a ban",
+            "help": "What the form's appeal wait starts on. Staff can change it each time."
+          },
+          "appeals_default_wait_restrict": {
+            "label": "Appeal wait after a restriction",
+            "help": "What the form's appeal wait starts on. Staff can change it each time."
+          },
+          "restrictions_features": {
+            "label": "What staff can restrict",
+            "help": "Turning on a restriction that works through a role makes that role and its channel overwrites when Reeve next applies the config. With none ticked, restrictions are off.",
+            "choices": {
+              "reports": "Sending reports",
+              "tickets": "Opening tickets",
+              "media": "Images, files and voice messages",
+              "voice": "Joining voice",
+              "channels": "Chosen channels",
+              "reactions": "Reactions",
+              "threads": "Threads and posts",
+              "polls": "Polls",
+              "emoji": "Other servers' emoji, stickers and sounds",
+              "mentions": "Mentioning {'@'}everyone, {'@'}here and roles",
+              "invites": "Invites",
+              "apps": "Commands and apps",
+              "speaking": "Speaking in voice",
+              "video": "Video",
+              "soundboard": "Soundboard and activities"
+            }
+          },
+          "restrictions_exempt_channels": {
+            "label": "Channels restrictions skip",
+            "help": "Channels and categories that get no restriction overwrites, such as private staff areas."
+          },
+          "durations_timeout": {
+            "label": "Timeout lengths",
+            "help": "The lengths the timeout form offers, separated by commas."
+          },
+          "durations_warning_expiry": {
+            "label": "Warning expiry lengths",
+            "help": "When a warning can expire. Never is always offered first."
+          },
+          "durations_ban_delete_messages": {
+            "label": "Message history a ban deletes",
+            "help": "How far back a ban can delete messages. None is always offered first."
+          },
+          "durations_appeal_wait": {
+            "label": "Appeal waits",
+            "help": "The waits the appeal question offers. Straight away is always offered first."
+          },
+          "durations_restriction": {
+            "label": "Restriction lengths",
+            "help": "The lengths the restrict form offers for every feature but chosen channels."
+          },
+          "durations_channel_restriction": {
+            "label": "Channel restriction lengths",
+            "help": "The lengths offered for restricting chosen channels. Permanent is always offered too."
+          },
+          "durations_bulkban_joined_within": {
+            "label": "Bulk ban join windows",
+            "help": "The windows the bulk ban joined within option offers."
+          },
+          "durations_summary": {
+            "label": "Summary windows",
+            "help": "The windows the summary command offers. Each must be shorter than the days messages are kept."
+          },
+          "durations_config_override": {
+            "label": "Config override lengths",
+            "help": "How long a change made with the config command in Discord can last."
+          },
+          "retention_records_years": {
+            "label": "Years the moderation record is kept",
+            "help": "Cases, appeals, reports and tickets are deleted this long after they end. 1 to 10."
+          },
+          "retention_report_snapshots": {
+            "label": "Report snapshots, days",
+            "help": "The saved messages and files of a report."
+          },
+          "retention_staff_reports": {
+            "label": "Reports about staff, days",
+            "help": "Counted from when the report is resolved."
+          },
+          "retention_warning_cases": {
+            "label": "Warnings, days",
+            "help": "How long a warning case is kept before it's redacted."
+          },
+          "retention_ban_cases_after_lift": {
+            "label": "Ban cases after the ban ends, days",
+            "help": "Counted from when the ban is lifted."
+          },
+          "retention_llm_assessments": {
+            "label": "AI assessments, days",
+            "help": "The AI's reasoning on each message it checked closely."
+          },
+          "retention_automod_events": {
+            "label": "AutoMod hits, days",
+            "help": "At least 7, the time members have to ask for a review."
+          },
+          "retention_llm_reviews": {
+            "label": "AI review cards, days",
+            "help": "Cards in the AI review forum. An open card is kept."
+          },
+          "retention_concerns": {
+            "label": "Concerns, days",
+            "help": "Counted from the finding. An open concern is kept."
+          },
+          "retention_triage_labels": {
+            "label": "Screening examples, days",
+            "help": "The examples the screen learns your server from. 1 to 90."
+          }
+        },
+        "tickets": {
+          "tableLabel": "Ticket categories",
+          "category": "Category",
+          "handledBy": "Handled by",
+          "handling": "Seen by",
+          "state": "Members can open it",
+          "actions": "Actions",
+          "staff": "Staff who handle it",
+          "adminOnly": "Admins only",
+          "safeguarding": "Admins only, safeguarding",
+          "open": "Yes",
+          "closed": "No",
+          "edit": "Edit {name}",
+          "categoryTag": "category",
+          "addKey": "Add a category",
+          "addHelp": "Its key: lowercase letters, numbers and underscores, such as appeals_help. A new category starts closed to members, with AI and transcripts off.",
+          "addInvalid": "Use lowercase letters, numbers and underscores, starting with a letter.",
+          "addTaken": "There's already a category called {key}.",
+          "addGo": "Add the category",
+          "questions": "Questions",
+          "questionsText": "This category asks {count} questions. Questions are edited in TOML for now.",
+          "fields": {
+            "label": {
+              "label": "Name",
+              "help": "What members see when they choose a kind of ticket."
+            },
+            "description": {
+              "label": "Description",
+              "help": "One line under the name."
+            },
+            "handled_by": {
+              "label": "Handled by",
+              "help": "Staff entries added to each ticket. They're pinged, and can work on and close it."
+            },
+            "claimable_by": {
+              "label": "Can claim",
+              "help": "Staff entries that can claim a ticket. Each must also handle it."
+            },
+            "admin_only": {
+              "label": "Admins only",
+              "help": "For complaints about staff. Every entry that handles it needs the safeguarding grant, and it's kept at least 1,095 days."
+            },
+            "safeguarding": {
+              "label": "Safeguarding",
+              "help": "Handled like admins only, and never sent to AI."
+            },
+            "llm_enabled": {
+              "label": "AI can read it",
+              "help": "Whether AI may read tickets in this category. Must be off for safeguarding."
+            },
+            "send_transcript": {
+              "label": "Send the transcript",
+              "help": "Whether the member gets the transcript by DM when the ticket closes. Never sent for safeguarding."
+            },
+            "retention_days": {
+              "label": "Days kept after closing",
+              "help": "Applies to tickets opened after the change."
+            },
+            "max_open_per_user": {
+              "label": "Open tickets per member here",
+              "help": "Optional. A lower limit for this category only."
+            },
+            "open": {
+              "label": "Members can open it",
+              "help": "Off, the ticket panel lists it as not open right now."
+            }
+          }
+        }
       }
     },
     "screening": {
