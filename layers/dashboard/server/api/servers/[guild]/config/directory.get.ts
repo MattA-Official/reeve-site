@@ -8,7 +8,8 @@ import { directoryCache } from '../../../../utils/directory-cache'
 
 export default defineEventHandler(async (event) => {
   const guild = guildParam(getRouterParam(event, 'guild'))
-  await requireManager(event, guild, 'admin')
+  // Fresh: the list names admin-only channels, so a lost Administrator role must count at once.
+  await requireManager(event, guild, 'admin', { fresh: true })
   const cached = directoryCache.get(guild, Date.now())
   if (cached) return cached
   const link = controlLink(event)

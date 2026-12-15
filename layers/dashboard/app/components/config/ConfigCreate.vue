@@ -35,6 +35,14 @@ async function create() {
   for (const field of props.fields) {
     const name = (names[field.key] ?? '').trim() || field.suggested
     working.value = t('dashboard.config.form.create.working', { name })
+    // Made by an earlier run whose IDs weren't saved: use it rather than make a second one.
+    const kinds = field.kind === 'forum' ? ['forum'] : ['text', 'announcement']
+    const existing = draft.directory.value?.channels.find(c => c.name === name && kinds.includes(c.kind))
+    if (existing) {
+      await draft.setValue(['channels', field.key], idRaw(existing.id))
+      results.value.push(t('dashboard.config.form.create.reused', { name }))
+      continue
+    }
     const staffOnly = field.audience === 'staff' ? staffRoles.value : field.audience === 'admins' ? adminRoles.value : []
     try {
       const answer = await $fetch<{ created: true, channel: { id: string, name: string } } | { created: false, reason: string, missing?: string[] }>(

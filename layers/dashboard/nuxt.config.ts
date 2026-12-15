@@ -63,7 +63,9 @@ export default defineNuxtConfig({
       },
     }])),
     // Making channels (the Setup section's "Create the missing channels") is a Discord write the bot
-    // doesn't rate limit, so it has its own, tighter bucket: one Setup run is at most 17 channels.
+    // doesn't rate limit, so it has its own, tighter bucket: one Setup run is at most 17 channels. This is
+    // best effort: nuxt-security counts per IP in each Worker isolate's memory, not per server. A per-server
+    // cap in the runtime is tracked as follow-up work.
     '/api/servers/*/config/channel': {
       headers: { 'cache-control': 'no-store' },
       security: {

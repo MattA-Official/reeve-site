@@ -1143,7 +1143,7 @@
             "one": "Create 1 channel in {server}",
             "other": "Create {count} channels in {server}"
           },
-          "text": "Reeve creates these and fills in the settings. You can rename or move them in Discord afterwards.",
+          "text": "Reeve creates these in Discord straight away and fills in the settings here. The channels exist at once; only the settings wait until you save. You can rename or move them in Discord afterwards.",
           "tableLabel": "Channels to create",
           "setting": "Setting",
           "name": "Channel name",
@@ -1166,7 +1166,8 @@
           "refused": "Discord didn't create #{name}. Nothing else was changed.",
           "failed": "Reeve couldn't create #{name} just now. Try again in a minute.",
           "textKind": "Text channel",
-          "forumKind": "Forum with the tags {tags}"
+          "forumKind": "Forum with the tags {tags}",
+          "reused": "#{name} already exists, so Reeve used it. Review and save to use it."
         },
         "staff": {
           "tag": "staff",

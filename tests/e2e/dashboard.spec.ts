@@ -209,6 +209,26 @@ test('Configuration picks channels by name and writes their IDs into warden.toml
   await expect(page.getByText('Tickets channel changed from not set to #tickets')).toBeVisible()
 })
 
+test('Configuration reuses a channel an earlier Setup run made, rather than making it twice', async ({ page }) => {
+  await signedIn(page)
+  const others = ['reports_forum', 'appeals_forum', 'concerns_forum', 'automod_review', 'llm_actions', 'log_messages', 'log_members', 'log_moderation', 'log_server', 'log_voice', 'log_automod', 'rules']
+  const toml = `[channels]\ntickets = 0\n${others.map((key, i) => `${key} = ${400000000000000100 + i}`).join('\n')}\n`
+  await page.route(/\/api\/servers\/\d+\/config$/, route => route.fulfill({ json: { live: { version: 2, files: { 'warden.toml': toml, 'rules/public.toml': '# p\n', 'rules/internal.toml': '# i\n', 'rules/ethics.md': '# e\n' } }, history: [] } }))
+  await page.route(/\/api\/servers\/\d+\/config\/directory$/, route => route.fulfill({ json: channelsAndRoles }))
+  let created = 0
+  await page.route(/\/api\/servers\/\d+\/config\/channel$/, (route) => {
+    created++
+    return route.fulfill({ json: { created: false, reason: 'discord' } })
+  })
+  await page.goto(`/dashboard/configuration?server=${guild}`)
+  await page.getByRole('button', { name: 'Create the missing channel' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: /^Create 1 channel in/ })).toBeFocused()
+  await page.getByRole('button', { name: 'Create 1 channel' }).click()
+  await expect(page.getByText('#tickets already exists, so Reeve used it.', { exact: false })).toBeVisible()
+  expect(created).toBe(0)
+  await expect(page.getByText('1 unsaved change')).toBeVisible()
+})
+
 test('Configuration says so when someone saved a newer version first', async ({ page }) => {
   await signedIn(page)
   await page.route(/\/api\/servers\/\d+\/config$/, route => route.request().method() === 'GET'
