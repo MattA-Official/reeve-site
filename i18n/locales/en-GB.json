@@ -1167,7 +1167,7 @@
           "failed": "Reeve couldn't create #{name} just now. Try again in a minute.",
           "textKind": "Text channel",
           "forumKind": "Forum with the tags {tags}",
-          "reused": "#{name} already exists, so Reeve used it. Review and save to use it."
+          "reused": "#{name} already exists, so Reeve used it as it is. Check with Discord to confirm who can see it, then review and save."
         },
         "staff": {
           "tag": "staff",
