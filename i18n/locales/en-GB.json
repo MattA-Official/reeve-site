@@ -1051,7 +1051,314 @@
       },
       "triage_owner_only": "Only the server owner can turn screening on or start a test. Nothing was saved.",
       "triage_not_allowed": "Screening isn't available for this server yet, so it has to stay off. Nothing was saved.",
-      "triage_unreadable": "Reeve couldn't read the screening mode in your files, so nothing was saved. Check the [llm.triage] section of warden.toml."
+      "triage_unreadable": "Reeve couldn't read the screening mode in your files, so nothing was saved. Check the [llm.triage] section of warden.toml.",
+      "form": {
+        "sections": {
+          "label": "Configuration sections",
+          "select": "Section",
+          "setup": "Setup",
+          "staff": "Staff",
+          "channels": "Channels",
+          "logging": "Logging",
+          "tickets": "Tickets",
+          "reports": "Reports",
+          "appeals": "Appeals",
+          "restrictions": "Restrictions and lengths",
+          "retention": "Retention",
+          "ai": "AI",
+          "rules": "Rules",
+          "automod": "AutoMod",
+          "toml": "TOML and sharing",
+          "history": "History"
+        },
+        "badge": {
+          "missing": "{count} missing",
+          "problems": "{count} to fix"
+        },
+        "bar": {
+          "none": "No unsaved changes",
+          "some": {
+            "one": "1 unsaved change",
+            "other": "{count} unsaved changes"
+          },
+          "checkDiscord": "Check with Discord",
+          "review": "Review and save"
+        },
+        "checker": {
+          "loading": "Loading Reeve's checks.",
+          "failed": "Reeve's checks didn't load, so problems show only when you check with Discord. The form still works."
+        },
+        "review": {
+          "tag": "review",
+          "title": {
+            "one": "Review 1 change",
+            "other": "Review {count} changes"
+          },
+          "none": "There's nothing to save: the files are as they were loaded.",
+          "text": "Saving checks the files with Discord again, then Reeve starts using them.",
+          "problems": "Reeve's checks found problems. Fix them before you save, or the save will be refused.",
+          "showToml": "Show the changes as TOML",
+          "save": "Save and apply",
+          "back": "Keep editing",
+          "fileChanged": "{file}: edited",
+          "set": "{setting} set to {value}",
+          "removed": "{setting} removed",
+          "changed": "{setting} changed from {before} to {after}",
+          "notSet": "not set",
+          "added": "Added:",
+          "removedLine": "Removed:",
+          "diffLabel": "Changes to {file}"
+        },
+        "setup": {
+          "tag": "setup",
+          "title": "Before the bot can start",
+          "text": "The bot runs once these are set. Everything else has a default.",
+          "listLabel": "Needed to start",
+          "done": "Done",
+          "missing": "Missing {count}",
+          "staffTitle": "Staff roles",
+          "staffDone": {
+            "one": "1 entry: {names}.",
+            "other": "{count} entries: {names}."
+          },
+          "staffNone": "There are no entries yet. At least one needs the config grant, or nobody can change the config from Discord.",
+          "staffNoConfig": "None of the entries gives the config grant yet. Set one to the Admin preset.",
+          "openStaff": "Open the staff section",
+          "channelsTitle": "Core channels",
+          "channelsText": "{set} of {total} are set.",
+          "channelsMissing": "Missing: {list}.",
+          "openChannels": "Open the channels section",
+          "create": {
+            "one": "Create the missing channel",
+            "other": "Create the {count} missing channels"
+          },
+          "rulesTitle": "Rules",
+          "rulesText": "{public} public rules, {internal} internal rules.",
+          "rulesNone": "No public rules yet. Add them in rules/public.toml.",
+          "openRules": "Open TOML and sharing"
+        },
+        "create": {
+          "tag": "create channels",
+          "title": {
+            "one": "Create 1 channel in {server}",
+            "other": "Create {count} channels in {server}"
+          },
+          "text": "Reeve creates these in Discord straight away and fills in the settings here. The channels exist at once; only the settings wait until you save. You can rename or move them in Discord afterwards.",
+          "tableLabel": "Channels to create",
+          "setting": "Setting",
+          "name": "Channel name",
+          "nameFor": "Name for {setting}",
+          "type": "Type",
+          "who": "Who can see it",
+          "everyone": "Everyone",
+          "staff": "Staff",
+          "admins": "Admins",
+          "needs": "Reeve needs the Manage Channels permission for this. Staff-only channels also need Manage Roles, and Reeve's role must hold the permissions it gives itself in them.",
+          "noStaff": "Add staff roles first, so Reeve knows who may see the staff-only channels.",
+          "go": {
+            "one": "Create 1 channel",
+            "other": "Create {count} channels"
+          },
+          "cancel": "Close the panel",
+          "working": "Creating {name}.",
+          "made": "Created #{name}. Review and save to use it.",
+          "missingPermissions": "Reeve couldn't create #{name}: it's missing {permissions} in this server.",
+          "refused": "Discord didn't create #{name}. Nothing else was changed.",
+          "failed": "Reeve couldn't create #{name} just now. Try again in a minute.",
+          "textKind": "Text channel",
+          "forumKind": "Forum with the tags {tags}",
+          "reused": "#{name} already exists, so Reeve used it as it is. Check with Discord to confirm who can see it, then review and save."
+        },
+        "staff": {
+          "tag": "staff",
+          "title": "Staff roles",
+          "text": "Each entry names Discord roles and what members with them may do. A member gets everything from every entry they're in.",
+          "tableLabel": "Staff role entries",
+          "entry": "Entry",
+          "roles": "Discord roles",
+          "preset": "Preset",
+          "grants": "Extra grants",
+          "none": "None",
+          "edit": "Edit {name}",
+          "editing": "Editing",
+          "add": "Add an entry",
+          "addName": "Name for the new entry",
+          "addHelp": "Lowercase letters, numbers and underscores, such as support. Ticket categories use it to refer to this entry.",
+          "addGo": "Add the entry",
+          "addTaken": "There's already an entry called {name}.",
+          "addInvalid": "Use lowercase letters, numbers and underscores, starting with a letter.",
+          "rolesHelp": "Members with any of these roles get this entry's grants.",
+          "addRole": "Add the role",
+          "removeRole": "Remove {role}",
+          "presetHelp": "What members can do before any extra grants.",
+          "presets": {
+            "moderator": "Moderator",
+            "moderatorSub": "Warn, time out, restrict, kick, purge, cases, reports and reviews",
+            "senior": "Senior",
+            "seniorSub": "Moderator, plus bans, bulk bans, revoking cases, takeovers and deciding appeals",
+            "admin": "Admin",
+            "adminSub": "Everything, including config",
+            "none": "None",
+            "noneSub": "Only the grants ticked below"
+          },
+          "grantsHelp": "On top of the preset. Grants the preset already gives are ticked and can't be changed here.",
+          "fromPreset": "from the preset",
+          "isStaff": "Counts as staff",
+          "isStaffHelp": "Staff aren't screened by the local AI model, are exempt from AutoMod rules that exempt staff, and are protected as staff when reported or bulk banned. On by default when a preset is set.",
+          "on": "On",
+          "off": "Off",
+          "removeNote": "To remove an entry, delete its section in TOML and sharing.",
+          "unknownRole": "Role {id}, not on this server",
+          "areas": {
+            "moderation": "moderation",
+            "cases": "cases",
+            "reports": "reports",
+            "tickets": "tickets",
+            "reviews": "reviews",
+            "oversight": "oversight",
+            "setup": "setup"
+          },
+          "grantNames": {
+            "warn": "Warn",
+            "timeout": "Time out",
+            "restrict": "Restrict",
+            "kick": "Kick",
+            "ban": "Ban",
+            "bulkban": "Bulk ban",
+            "bulkban_signoff": "Sign off large bulk bans",
+            "purge": "Purge",
+            "cases_view": "View cases",
+            "cases_edit": "Edit cases",
+            "cases_revoke": "Revoke cases",
+            "reports_handle": "Handle reports",
+            "reports_takeover": "Take over reports",
+            "reports_staff": "Reports about staff",
+            "tickets_takeover": "Take over tickets",
+            "tickets_admin": "Move admin tickets",
+            "automod_review": "AutoMod reviews",
+            "llm_review": "AI reviews",
+            "summaries": "Summaries",
+            "appeals_decide": "Decide appeals",
+            "concerns": "Admin concerns",
+            "safeguarding": "Safeguarding",
+            "config": "Change config",
+            "gdpr": "Data requests"
+          },
+          "pickRole": "Choose a role",
+          "entryTag": "entry"
+        },
+        "channels": {
+          "intro": "Pick each channel by name. Forum settings list only forums, and the others list only text channels. Problems found by Reeve's checks show under each one.",
+          "groups": {
+            "tickets": "Tickets and reports",
+            "appeals": "Appeals and concerns",
+            "reviews": "Review forums",
+            "logs": "Logs",
+            "public": "Public"
+          },
+          "notSet": "Not set",
+          "notOnServer": "ID {id}, not on this server",
+          "set": "Set",
+          "unset": "Not set",
+          "problem": "Problem",
+          "problemLabel": "Problem:",
+          "required": "Needed to start",
+          "optional": "Needed only for a feature",
+          "noDirectory": "Reeve couldn't load this server's channels, so the lists show only what's set. You can still edit the IDs in TOML and sharing.",
+          "fields": {
+            "tickets": {
+              "label": "Tickets channel",
+              "help": "A text channel. Each ticket is a private thread in it."
+            },
+            "reports_forum": {
+              "label": "Reports forum",
+              "help": "A forum where staff get a post for each report."
+            },
+            "staff_reports_forum": {
+              "label": "Reports about staff",
+              "help": "An admin-only forum, needed while reports about staff go to their own forum."
+            },
+            "ticket_queue": {
+              "label": "Ticket queue",
+              "help": "A staff text channel with a card for each new ticket in a category staff handle."
+            },
+            "admin_ticket_queue": {
+              "label": "Admin ticket queue",
+              "help": "An admin-only text channel with a card for each admin-only or safeguarding ticket."
+            },
+            "appeals_forum": {
+              "label": "Appeals forum",
+              "help": "A staff forum with a post for each appeal."
+            },
+            "concerns_forum": {
+              "label": "Concerns forum",
+              "help": "An admin-only forum for concerns about staff."
+            },
+            "automod_review": {
+              "label": "AutoMod review forum",
+              "help": "A staff forum where AutoMod's catches are reviewed."
+            },
+            "llm_actions": {
+              "label": "AI review forum",
+              "help": "A staff forum for the AI's review and override cards."
+            },
+            "llm_admin_review": {
+              "label": "AI admin forum",
+              "help": "An admin-only forum, needed while AI screening is on."
+            },
+            "log_messages": {
+              "label": "Message log",
+              "help": "Edited and deleted messages."
+            },
+            "log_members": {
+              "label": "Member log",
+              "help": "Joins, leaves and profile changes."
+            },
+            "log_moderation": {
+              "label": "Moderation log",
+              "help": "Every case and action."
+            },
+            "log_server": {
+              "label": "Server log",
+              "help": "Channel, role and server changes."
+            },
+            "log_voice": {
+              "label": "Voice log",
+              "help": "Who joins and leaves voice."
+            },
+            "log_automod": {
+              "label": "AutoMod log",
+              "help": "What AutoMod caught."
+            },
+            "rules": {
+              "label": "Rules channel",
+              "help": "Where Reeve posts the public rules."
+            }
+          },
+          "groupTags": {
+            "tickets": "tickets and reports",
+            "appeals": "appeals and concerns",
+            "reviews": "review forums",
+            "logs": "logs",
+            "public": "public"
+          }
+        },
+        "later": {
+          "tag": "toml for now",
+          "title": "This section isn't in the form yet",
+          "text": "Change these settings in TOML and sharing. Reeve's checks and the check with Discord still cover them.",
+          "open": "Open TOML and sharing"
+        },
+        "toml": {
+          "tag": "toml",
+          "title": "The files",
+          "text": "This is what the form reads and writes. Edit either one: changes show in both. To share your config, copy the files. To use someone else's, paste theirs here.",
+          "issues": "Reeve's checks found these:",
+          "issueAt": "{file}, {key}: {message}",
+          "issueIn": "{file}: {message}"
+        },
+        "editFailed": "Reeve couldn't make that change in warden.toml: {reason}"
+      }
     },
     "screening": {
       "unavailable": "Reeve's bot for this server isn't answering, so screening can't be shown. Try again in a minute.",

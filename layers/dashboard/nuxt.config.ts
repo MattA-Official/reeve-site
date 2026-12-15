@@ -25,6 +25,17 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
+    // The Configuration tab runs Warden's own config checks as WebAssembly (Warden ADR 0041), loaded from
+    // this site. Compiling it needs 'wasm-unsafe-eval'; plain eval stays blocked. The rest is the default.
+    '/dashboard/configuration': {
+      security: {
+        headers: {
+          contentSecurityPolicy: {
+            'script-src': ['\'self\'', 'https:', '\'unsafe-inline\'', '\'strict-dynamic\'', '\'nonce-{{nonce}}\'', '\'wasm-unsafe-eval\''],
+          },
+        },
+      },
+    },
     // Sign-in answers change with the session, so no cache may keep them.
     '/api/auth/**': { headers: { 'cache-control': 'no-store' } },
     // Starting sign-in and the callback (which calls Discord) are rate limited by IP like the beta form.
@@ -51,6 +62,20 @@ export default defineNuxtConfig({
         },
       },
     }])),
+    // Making channels (the Setup section's "Create the missing channels") is a Discord write the bot
+    // doesn't rate limit, so it has its own, tighter bucket: one Setup run is at most 17 channels. This is
+    // best effort: nuxt-security counts per IP in each Worker isolate's memory, not per server. A per-server
+    // cap in the runtime is tracked as follow-up work.
+    '/api/servers/*/config/channel': {
+      headers: { 'cache-control': 'no-store' },
+      security: {
+        rateLimiter: {
+          tokensPerInterval: 40,
+          interval: 600_000,
+          ipHeader: process.env.NITRO_PRESET?.startsWith('cloudflare') ? 'cf-connecting-ip' : undefined,
+        },
+      },
+    },
     // Each call asks Discord for the person's servers and may start a bot to check a config, or (sign-up)
     // provision one.
     ...Object.fromEntries(['/api/servers/**', '/api/sign-up'].map(route => [route, {

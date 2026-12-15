@@ -1,0 +1,112 @@
+// The Configuration tab's working copy (Warden ADR 0041): the files as loaded, the edited files, Warden's
+// own offline check run on every edit, and the server's channels and roles for the pickers. The page
+// creates it and its sections inject it, so the form and the TOML view always show the same text.
+import type { ComputedRef, InjectionKey, Ref } from 'vue'
+import type { ConfigIssue } from './useConfigChecker'
+import { changes, readToml, type Change, type Table } from '../utils/config-form'
+
+export const CONFIG_FILES = ['warden.toml', 'automod.toml', 'rules/public.toml', 'rules/internal.toml', 'rules/ethics.md'] as const
+export type ConfigFileName = typeof CONFIG_FILES[number]
+
+export interface DirectoryChannel { id: string, name: string, kind: string, parent: string | null, position: number }
+export interface DirectoryRole { id: string, name: string, position: number, managed: boolean }
+
+export interface ConfigDraft {
+  // As loaded or last saved, and as edited. Both hold every file of the bundle, warden.local.toml too.
+  live: Ref<Record<string, string>>
+  files: Record<ConfigFileName, string>
+  // The main file read as a table, or null while it doesn't parse.
+  main: ComputedRef<Table | null>
+  // Warden's offline check of the edited files; empty when they pass.
+  issues: Ref<ConfigIssue[]>
+  checkerReady: Ref<boolean>
+  checkerFailed: Ref<boolean>
+  directory: Ref<{ channels: DirectoryChannel[], roles: DirectoryRole[] } | null>
+  directoryFailed: Ref<boolean>
+  pending: ComputedRef<Change[]>
+  // Writes one setting of warden.toml (TOML text, or null to remove it). Answers why not, or null.
+  setValue: (path: string[], raw: string | null) => Promise<string | null>
+  issuesFor: (key: string) => ConfigIssue[]
+  channelName: (id: string | null) => string | null
+  roleName: (id: string) => string | null
+  loadDirectory: (guild: string) => Promise<void>
+}
+
+export const CONFIG_DRAFT: InjectionKey<ConfigDraft> = Symbol('config-draft')
+
+export function createConfigDraft(): ConfigDraft {
+  const live = ref<Record<string, string>>({})
+  const files = reactive(Object.fromEntries(CONFIG_FILES.map(name => [name, '']))) as Record<ConfigFileName, string>
+  const issues = ref<ConfigIssue[]>([])
+  const checkerReady = ref(false)
+  const checkerFailed = ref(false)
+  const directory = ref<ConfigDraft['directory']['value']>(null)
+  const directoryFailed = ref(false)
+
+  const main = computed(() => readToml(files['warden.toml']))
+  const pending = computed(() => CONFIG_FILES.flatMap(name => changes(name, live.value[name] ?? '', files[name])))
+
+  // Warden's check, a moment after typing stops. The bundle is what Save would send.
+  let timer: ReturnType<typeof setTimeout> | undefined
+  watch(files, () => {
+    clearTimeout(timer)
+    timer = setTimeout(runCheck, 250)
+  }, { deep: true })
+
+  async function runCheck() {
+    try {
+      const checker = await useConfigChecker()
+      const forms = CONFIG_FILES as readonly string[]
+      const bundle: Record<string, string> = Object.fromEntries(Object.entries(live.value).filter(([name]) => !forms.includes(name)))
+      for (const name of CONFIG_FILES) {
+        if (files[name].trim() !== '' || name === 'warden.toml') bundle[name] = files[name]
+      }
+      issues.value = checker.check(bundle)
+      checkerReady.value = true
+      checkerFailed.value = false
+    }
+    catch {
+      checkerFailed.value = true
+    }
+  }
+
+  async function setValue(path: string[], raw: string | null): Promise<string | null> {
+    try {
+      const checker = await useConfigChecker()
+      const edited = checker.set(files['warden.toml'], path, raw)
+      if ('error' in edited) return edited.error
+      files['warden.toml'] = edited.text
+      return null
+    }
+    catch {
+      checkerFailed.value = true
+      return 'checker'
+    }
+  }
+
+  const issuesFor = (key: string) => issues.value.filter(issue => issue.key === key || issue.key.startsWith(`${key}.`))
+
+  const channelName = (id: string | null) => (id ? directory.value?.channels.find(c => c.id === id)?.name ?? null : null)
+  const roleName = (id: string) => directory.value?.roles.find(r => r.id === id)?.name ?? null
+
+  async function loadDirectory(guild: string) {
+    directoryFailed.value = false
+    try {
+      // A plain string keeps Nitro's route typing out of it, which is too deep to check here.
+      const url: string = `/api/servers/${guild}/config/directory`
+      directory.value = await $fetch<{ channels: DirectoryChannel[], roles: DirectoryRole[] }>(url)
+    }
+    catch {
+      directory.value = null
+      directoryFailed.value = true
+    }
+  }
+
+  return { live, files, main, issues, checkerReady, checkerFailed, directory, directoryFailed, pending, setValue, issuesFor, channelName, roleName, loadDirectory }
+}
+
+export function useConfigDraft(): ConfigDraft {
+  const draft = inject(CONFIG_DRAFT)
+  if (!draft) throw new Error('useConfigDraft needs the Configuration page')
+  return draft
+}
