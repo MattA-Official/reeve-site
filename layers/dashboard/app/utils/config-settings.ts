@@ -30,13 +30,13 @@ export const SETTINGS: Record<'logging' | 'tickets' | 'reports' | 'appeals' | 'r
       .map((channel): Setting => ({ path: ['logging', channel, 'enabled'], kind: 'bool', def: true })),
   ],
   tickets: [
-    { path: ['tickets', 'max_open_per_user'], kind: 'int', def: 2, min: 1 },
+    { path: ['tickets', 'max_open_per_user'], kind: 'int', def: 2, min: 1, max: 255 },
     { path: ['tickets', 'ping_staff'], kind: 'bool', def: true },
   ],
   reports: [
     { path: ['reports', 'staff_reports'], kind: 'choice', def: 'own_forum', choices: ['own_forum', 'same_forum', 'concerns'] },
     { path: ['reports', 'context_messages'], kind: 'int', def: 10, min: 0, max: 25 },
-    { path: ['reports', 'rate_limit_per_hour'], kind: 'int', def: 10, min: 1 },
+    { path: ['reports', 'rate_limit_per_hour'], kind: 'int', def: 10, min: 1, max: 65535 },
     { path: ['reports', 'dedupe_window_minutes'], kind: 'int', def: 60, min: 0 },
     { path: ['reports', 'voice_presence'], kind: 'bool', def: true },
     { path: ['reports', 'abusive_suggest_at'], kind: 'int', def: 3, min: 0 },

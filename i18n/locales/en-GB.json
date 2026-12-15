@@ -1623,10 +1623,11 @@
           "edit": "Edit {name}",
           "categoryTag": "category",
           "addKey": "Add a category",
-          "addHelp": "Its key: up to 32 lowercase letters, numbers and underscores, starting with a letter, such as appeals_help. A new category starts closed to members, with AI and transcripts off. Choose who handles it before you save.",
+          "addHelp": "Its key: up to 32 lowercase letters, numbers and underscores, starting with a letter, such as appeals_help. A new category starts closed to members, with AI and transcripts off, and one question asking what the member needs. Choose who handles it before you save.",
           "addInvalid": "Use up to 32 lowercase letters, numbers and underscores, starting with a letter.",
           "addTaken": "There's already a category called {key}.",
           "addGo": "Add the category",
+          "starterQuestion": "What do you need help with?",
           "questions": "Questions",
           "questionsText": "This category asks {count} questions. Questions are edited in TOML for now.",
           "fields": {

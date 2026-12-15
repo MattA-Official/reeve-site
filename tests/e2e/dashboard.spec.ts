@@ -273,6 +273,10 @@ test('Configuration sets plain settings, shows defaults and edits ticket categor
   await expect(editor).toHaveValue(/log_voice\.enabled = false|\[logging\.log_voice\]\nenabled = false/)
   await expect(editor).toHaveValue(/open = false/)
   await expect(editor).toHaveValue(/\[tickets\.categories\.appeals_help\]\nlabel = "appeals_help"/)
+  // Warden needs these on every category, so a new one gets them.
+  await expect(editor).toHaveValue(/\[tickets\.categories\.appeals_help\](?:\n[^\n]+)*\ndescription = ""/)
+  await expect(editor).toHaveValue(/\[tickets\.categories\.appeals_help\](?:\n[^\n]+)*\nretention_days = 365/)
+  await expect(editor).toHaveValue(/questions = \[\{ id = "details", label = "What do you need help with\?", style = "paragraph", required = true \}\]/)
 })
 
 test('Configuration says so when someone saved a newer version first', async ({ page }) => {

@@ -28,15 +28,15 @@ const categorySettings = computed<Setting[]>(() => {
   const path = (field: string) => ['tickets', 'categories', key, field]
   return [
     { path: path('label'), kind: 'text', def: null },
-    { path: path('description'), kind: 'text', def: '' },
+    { path: path('description'), kind: 'text', def: null },
     { path: path('handled_by'), kind: 'flags', def: null, choices: entryNames.value, rawChoices: true },
     { path: path('claimable_by'), kind: 'flags', def: null, choices: entryNames.value, rawChoices: true },
     { path: path('admin_only'), kind: 'bool', def: false },
     { path: path('safeguarding'), kind: 'bool', def: false },
     { path: path('llm_enabled'), kind: 'bool', def: null },
     { path: path('send_transcript'), kind: 'bool', def: null },
-    { path: path('retention_days'), kind: 'int', def: 365, min: 1 },
-    { path: path('max_open_per_user'), kind: 'int', def: null, min: 1 },
+    { path: path('retention_days'), kind: 'int', def: null, min: 1 },
+    { path: path('max_open_per_user'), kind: 'int', def: null, min: 1, max: 255 },
     { path: path('open'), kind: 'bool', def: true },
   ]
 })
@@ -53,7 +53,8 @@ async function edit(key: string) {
 }
 
 // A new category starts closed to members and to AI, with no transcript, so nothing reaches anyone
-// until it's set up.
+// until it's set up. Warden needs a description, a retention and at least one question, so it gets
+// those too: questions are edited in TOML.
 async function addCategory() {
   const key = newKey.value.trim()
   if (!ENTRY_NAME.test(key)) keyProblem.value = t('dashboard.config.form.tickets.addInvalid')
@@ -62,11 +63,14 @@ async function addCategory() {
   if (keyProblem.value) return
   const writes: [string, string][] = [
     ['label', stringRaw(key)],
+    ['description', stringRaw('')],
     ['handled_by', stringsRaw([])],
     ['claimable_by', stringsRaw([])],
     ['llm_enabled', 'false'],
     ['send_transcript', 'false'],
     ['open', 'false'],
+    ['retention_days', '365'],
+    ['questions', `[{ id = "details", label = ${stringRaw(t('dashboard.config.form.tickets.starterQuestion'))}, style = "paragraph", required = true }]`],
   ]
   for (const [field, raw] of writes) {
     const reason = await draft.setValue(['tickets', 'categories', key, field], raw)

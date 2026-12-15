@@ -382,6 +382,7 @@
 .rv-cfg-problem { padding-left: var(--space-10); border-left: 3px solid var(--accent); color: var(--ink); }
 .rv-cfg-problem p { margin: 0; }
 .rv-cfg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
+.rv-cfg-field-head code { overflow-wrap: anywhere; }
 .rv-cfg-chips { display: flex; flex-wrap: wrap; gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
 .rv-cfg-chips > li { display: inline-flex; align-items: center; gap: var(--space-4); }
 .rv-cfg-chip { min-height: var(--target-min); padding-right: 0; background: var(--tint-bg); color: var(--ink); }
