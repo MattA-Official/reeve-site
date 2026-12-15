@@ -224,7 +224,7 @@ test('Configuration reuses a channel an earlier Setup run made, rather than maki
   await page.getByRole('button', { name: 'Create the missing channel' }).click()
   await expect(page.getByRole('heading', { level: 2, name: /^Create 1 channel in/ })).toBeFocused()
   await page.getByRole('button', { name: 'Create 1 channel' }).click()
-  await expect(page.getByText('#tickets already exists, so Reeve used it.', { exact: false })).toBeVisible()
+  await expect(page.getByText('#tickets already exists, so Reeve used it as it is.', { exact: false })).toBeVisible()
   expect(created).toBe(0)
   await expect(page.getByText('1 unsaved change')).toBeVisible()
 })
