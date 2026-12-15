@@ -1189,6 +1189,8 @@
           "addInvalid": "Use lowercase letters, numbers and underscores, starting with a letter.",
           "rolesHelp": "Members with any of these roles get this entry's grants.",
           "addRole": "Add the role",
+          "addedRole": "Added {role}.",
+          "removedRole": "Removed {role}.",
           "removeRole": "Remove {role}",
           "presetHelp": "What members can do before any extra grants.",
           "presets": {
@@ -1367,10 +1369,14 @@
           "usingDefault": "Not set, so Reeve uses the default: {value}.",
           "required": "Required: there's no default.",
           "notWhole": "Enter a whole number.",
-          "badDurations": "Reeve can't read these lengths: {list}. Use a number with m, h or d, such as 30m, 6h or 7d.",
+          "badDurations": "Reeve can't read these lengths: {list}. Use a whole number with m, h, d or w, such as 30m, 6h or 7d.",
           "removeChannel": "Remove {channel}",
           "pickChannel": "Choose a channel",
           "addChannel": "Add the channel",
+          "chooseChannelFirst": "Choose a channel first, then add it.",
+          "addedChannel": "Added {channel}.",
+          "removedChannel": "Removed {channel}.",
+          "noEntries": "There are no staff entries yet. Add one in Staff first.",
           "useDefault": "Use the default for {setting}",
           "sections": {
             "logging": {
@@ -1436,7 +1442,7 @@
           },
           "tickets_ping_staff": {
             "label": "Ping staff on new tickets",
-            "help": "A new ticket's thread pings the roles that handle its category. Off, the queue card still tells staff."
+            "help": "A new ticket's thread pings the roles that handle its category. With this off, the queue card still tells staff."
           },
           "reports_staff_reports": {
             "label": "Reports about staff",
@@ -1454,7 +1460,7 @@
           },
           "reports_context_messages": {
             "label": "Messages kept around a report",
-            "help": "How many messages either side of a reported one are saved with it."
+            "help": "How many messages either side of a reported one are saved with it. 0 to 25."
           },
           "reports_rate_limit_per_hour": {
             "label": "Reports per member each hour",
@@ -1466,11 +1472,11 @@
           },
           "reports_voice_presence": {
             "label": "Record who is in voice",
-            "help": "Keeps member IDs and times only, for as long as messages are kept, so voice reports list who was there. Off, a voice report keeps only the reported member's channel."
+            "help": "Keeps member IDs and times only, for as long as messages are kept, so voice reports list who was there. With this off, a voice report keeps only the channel the reported member was in."
           },
           "reports_abusive_suggest_at": {
             "label": "Abusive reports before a suggestion",
-            "help": "Once a member's reports are marked abusive this many times, Reeve suggests restricting their reporting. Staff decide. 0 turns the suggestion off."
+            "help": "Once a member's reports are marked abusive this many times in the last two years, Reeve suggests restricting their reporting. Staff decide. 0 turns the suggestion off."
           },
           "appeals_ban_cooldown_days": {
             "label": "Days between ban appeals",
@@ -1482,27 +1488,27 @@
           },
           "appeals_appeal_server_invite": {
             "label": "Appeal server invite",
-            "help": "An invite to a separate server Reeve is in, so a banned member can still get its messages about their appeal. Optional."
+            "help": "A discord.gg or discord.com/invite link to a separate server Reeve is in, so a banned member can still get its messages about their appeal. Optional."
           },
           "appeals_default_wait_warn": {
             "label": "Appeal wait after a warning",
-            "help": "What the form's appeal wait starts on. Staff can change it each time."
+            "help": "How long a member waits before appealing a warning, as the form first shows it. Staff can change it each time. Must be one of the appeal waits."
           },
           "appeals_default_wait_timeout": {
             "label": "Appeal wait after a timeout",
-            "help": "What the form's appeal wait starts on. Staff can change it each time."
+            "help": "How long a member waits before appealing a timeout, as the form first shows it. Staff can change it each time. Must be one of the appeal waits."
           },
           "appeals_default_wait_ban": {
             "label": "Appeal wait after a ban",
-            "help": "What the form's appeal wait starts on. Staff can change it each time."
+            "help": "How long a member waits before appealing a ban, as the form first shows it. Staff can change it each time. Must be one of the appeal waits."
           },
           "appeals_default_wait_restrict": {
             "label": "Appeal wait after a restriction",
-            "help": "What the form's appeal wait starts on. Staff can change it each time."
+            "help": "How long a member waits before appealing a restriction, as the form first shows it. Staff can change it each time. Must be one of the appeal waits."
           },
           "restrictions_features": {
             "label": "What staff can restrict",
-            "help": "Turning on a restriction that works through a role makes that role and its channel overwrites when Reeve next applies the config. With none ticked, restrictions are off.",
+            "help": "A restriction that works through a role gets its role and channel overwrites the next time Reeve applies the config. With none ticked, restrictions are off.",
             "choices": {
               "reports": "Sending reports",
               "tickets": "Opening tickets",
@@ -1551,54 +1557,54 @@
           },
           "durations_bulkban_joined_within": {
             "label": "Bulk ban join windows",
-            "help": "The windows the bulk ban joined within option offers."
+            "help": "How recently an account must have joined, as options when you bulk ban by join time."
           },
           "durations_summary": {
             "label": "Summary windows",
-            "help": "The windows the summary command offers. Each must be shorter than the days messages are kept."
+            "help": "The windows the summary command offers, from 5 minutes to 24 hours. Each must be shorter than the days messages are kept."
           },
           "durations_config_override": {
             "label": "Config override lengths",
-            "help": "How long a change made with the config command in Discord can last."
+            "help": "The lengths offered when you change a setting for a set time with /config set in Discord."
           },
           "retention_records_years": {
             "label": "Years the moderation record is kept",
             "help": "Cases, appeals, reports and tickets are deleted this long after they end. 1 to 10."
           },
           "retention_report_snapshots": {
-            "label": "Report snapshots, days",
+            "label": "Days report snapshots are kept",
             "help": "The saved messages and files of a report."
           },
           "retention_staff_reports": {
-            "label": "Reports about staff, days",
+            "label": "Days reports about staff are kept",
             "help": "Counted from when the report is resolved."
           },
           "retention_warning_cases": {
-            "label": "Warnings, days",
+            "label": "Days warnings are kept",
             "help": "How long a warning case is kept before it's redacted."
           },
           "retention_ban_cases_after_lift": {
-            "label": "Ban cases after the ban ends, days",
+            "label": "Days ban cases are kept after the ban ends",
             "help": "Counted from when the ban is lifted."
           },
           "retention_llm_assessments": {
-            "label": "AI assessments, days",
-            "help": "The AI's reasoning on each message it checked closely."
+            "label": "Days AI assessments are kept",
+            "help": "What the hosted model concluded about a report, with people replaced by labels. Summaries keep only usage figures."
           },
           "retention_automod_events": {
-            "label": "AutoMod hits, days",
+            "label": "Days AutoMod hits are kept",
             "help": "At least 7, the time members have to ask for a review."
           },
           "retention_llm_reviews": {
-            "label": "AI review cards, days",
+            "label": "Days AI review cards are kept",
             "help": "Cards in the AI review forum. An open card is kept."
           },
           "retention_concerns": {
-            "label": "Concerns, days",
+            "label": "Days concerns are kept",
             "help": "Counted from the finding. An open concern is kept."
           },
           "retention_triage_labels": {
-            "label": "Screening examples, days",
+            "label": "Days screening examples are kept",
             "help": "The examples the screen learns your server from. 1 to 90."
           }
         },
@@ -1606,7 +1612,7 @@
           "tableLabel": "Ticket categories",
           "category": "Category",
           "handledBy": "Handled by",
-          "handling": "Seen by",
+          "handling": "Who can see it",
           "state": "Members can open it",
           "actions": "Actions",
           "staff": "Staff who handle it",
@@ -1617,8 +1623,8 @@
           "edit": "Edit {name}",
           "categoryTag": "category",
           "addKey": "Add a category",
-          "addHelp": "Its key: lowercase letters, numbers and underscores, such as appeals_help. A new category starts closed to members, with AI and transcripts off.",
-          "addInvalid": "Use lowercase letters, numbers and underscores, starting with a letter.",
+          "addHelp": "Its key: up to 32 lowercase letters, numbers and underscores, starting with a letter, such as appeals_help. A new category starts closed to members, with AI and transcripts off. Choose who handles it before you save.",
+          "addInvalid": "Use up to 32 lowercase letters, numbers and underscores, starting with a letter.",
           "addTaken": "There's already a category called {key}.",
           "addGo": "Add the category",
           "questions": "Questions",
@@ -1642,11 +1648,11 @@
             },
             "admin_only": {
               "label": "Admins only",
-              "help": "For complaints about staff. Every entry that handles it needs the safeguarding grant, and it's kept at least 1,095 days."
+              "help": "For complaints about staff. Every entry that handles it needs the reports about staff grant. Transcripts are never sent, and tickets are kept at least 1,095 days."
             },
             "safeguarding": {
               "label": "Safeguarding",
-              "help": "Handled like admins only, and never sent to AI."
+              "help": "Only admins with the safeguarding grant handle it. It is never sent to AI, no transcript is sent, and it is kept at least 1,095 days."
             },
             "llm_enabled": {
               "label": "AI can read it",
@@ -1662,11 +1668,11 @@
             },
             "max_open_per_user": {
               "label": "Open tickets per member here",
-              "help": "Optional. A lower limit for this category only."
+              "help": "Optional. A separate limit for this category. The overall limit still applies."
             },
             "open": {
               "label": "Members can open it",
-              "help": "Off, the ticket panel lists it as not open right now."
+              "help": "With this off, the ticket panel shows it as not open right now."
             }
           }
         }

@@ -35,7 +35,7 @@ export const SETTINGS: Record<'logging' | 'tickets' | 'reports' | 'appeals' | 'r
   ],
   reports: [
     { path: ['reports', 'staff_reports'], kind: 'choice', def: 'own_forum', choices: ['own_forum', 'same_forum', 'concerns'] },
-    { path: ['reports', 'context_messages'], kind: 'int', def: 10, min: 0 },
+    { path: ['reports', 'context_messages'], kind: 'int', def: 10, min: 0, max: 25 },
     { path: ['reports', 'rate_limit_per_hour'], kind: 'int', def: 10, min: 1 },
     { path: ['reports', 'dedupe_window_minutes'], kind: 'int', def: 60, min: 0 },
     { path: ['reports', 'voice_presence'], kind: 'bool', def: true },
@@ -96,7 +96,7 @@ export function settingValue(doc: Table | null, setting: Setting): { value: unkn
 export const settingKey = (setting: Setting) => setting.path.join('.')
 
 // A duration as Warden writes it: a number and one of m, h or d.
-export const DURATION = /^[1-9]\d*[mhd]$/
+export const DURATION = /^[1-9]\d*[mhdw]$/
 
 // Ticket categories, for the Tickets section. Questions stay in TOML: a list of tables can't be written
 // one value at a time.

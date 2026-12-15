@@ -10,6 +10,8 @@ const props = defineProps<{ setting: Setting, words?: string }>()
 const { t } = useI18n()
 const draft = useConfigDraft()
 const failed = ref('')
+// Said politely after a channel is added or removed, since the list changes out of view.
+const said = ref('')
 const picked = ref('')
 
 const key = computed(() => settingKey(props.setting))
@@ -28,6 +30,7 @@ watch(() => asText(), (now) => {
 }, { immediate: true })
 
 async function write(raw: string | null) {
+  said.value = ''
   const reason = await draft.setValue(props.setting.path, raw)
   failed.value = !reason ? '' : reason === 'checker' ? t('dashboard.config.form.checker.failed') : t('dashboard.config.form.editFailed', { reason })
 }
@@ -92,13 +95,23 @@ const channelLabel = (channelId: string) => {
 }
 const addable = computed(() => (draft.directory.value?.channels ?? []).filter(c => !channelIds.value.includes(c.id)))
 async function addChannel() {
-  if (!picked.value) return
-  await write(idsRaw([...channelIds.value, picked.value]))
+  if (!picked.value) {
+    failed.value = t('dashboard.config.form.settings.chooseChannelFirst')
+    return
+  }
+  const added = picked.value
+  await write(idsRaw([...channelIds.value, added]))
   picked.value = ''
+  if (!failed.value) said.value = t('dashboard.config.form.settings.addedChannel', { channel: channelLabel(added) })
+  // Back to the list, so the next channel can be chosen.
+  await nextTick()
+  document.getElementById(id.value)?.focus()
 }
 async function removeChannel(channelId: string) {
   const index = channelIds.value.indexOf(channelId)
+  const label = channelLabel(channelId)
   await write(idsRaw(channelIds.value.filter(c => c !== channelId)))
+  if (!failed.value) said.value = t('dashboard.config.form.settings.removedChannel', { channel: label })
   await nextTick()
   const buttons = document.querySelectorAll<HTMLButtonElement>(`#${id.value}-chips .rv-cfg-chip-remove`)
   ;(buttons[Math.min(index, buttons.length - 1)] ?? document.getElementById(id.value))?.focus()
@@ -111,8 +124,22 @@ const defaultLine = computed(() => {
   return t(current.value.written ? 'dashboard.config.form.settings.default' : 'dashboard.config.form.settings.usingDefault', { value: shown(def) })
 })
 
-const describedBy = computed(() => [`${id.value}-help`, problems.value.length ? `${id.value}-problem` : ''].filter(Boolean).join(' '))
-const grouped = computed(() => ['choice', 'flags', 'bool', 'channels'].includes(props.setting.kind))
+// The "Use the default" button goes once pressed: focus moves to the setting's own control.
+async function useDefault() {
+  await write(null)
+  await nextTick()
+  const box = document.getElementById(id.value)
+  const control = box?.matches('input, select, button') ? box : box?.querySelector<HTMLElement>('input, select, button')
+  control?.focus()
+}
+
+const describedBy = computed(() => [
+  `${id.value}-help`,
+  problems.value.length ? `${id.value}-problem` : '',
+  failed.value ? `${id.value}-failed` : '',
+].filter(Boolean).join(' '))
+const invalid = computed(() => problems.value.length || failed.value ? 'true' : undefined)
+const grouped = computed(() => ['choice', 'flags', 'channels'].includes(props.setting.kind))
 </script>
 
 <template>
@@ -120,7 +147,7 @@ const grouped = computed(() => ['choice', 'flags', 'bool', 'channels'].includes(
     class="rv-cfg-field"
     :role="grouped ? 'group' : undefined"
     :aria-labelledby="grouped ? `${id}-label` : undefined"
-    :aria-describedby="grouped && (setting.kind === 'choice' || setting.kind === 'flags') ? describedBy : undefined"
+    :aria-describedby="grouped ? describedBy : undefined"
   >
     <div class="rv-cfg-field-head">
       <label
@@ -156,9 +183,10 @@ const grouped = computed(() => ['choice', 'flags', 'bool', 'channels'].includes(
         :min="setting.min"
         :max="setting.max"
         :aria-describedby="describedBy"
-        :aria-invalid="problems.length ? 'true' : undefined"
+        :aria-invalid="invalid"
         autocomplete="off"
         spellcheck="false"
+        @input="failed = ''"
         @focus="editingText = true"
         @blur="editingText = false; typed = asText()"
         @change="setting.kind === 'int' ? onInt($event) : setting.kind === 'text' ? onText($event) : onDurations($event)"
@@ -174,6 +202,7 @@ const grouped = computed(() => ['choice', 'flags', 'bool', 'channels'].includes(
         class="rv-input"
         :value="String(current.value)"
         :aria-describedby="describedBy"
+        :aria-invalid="invalid"
         @change="write(stringRaw(($event.target as HTMLSelectElement).value))"
       >
         <option
@@ -194,6 +223,7 @@ const grouped = computed(() => ['choice', 'flags', 'bool', 'channels'].includes(
       class="rv-btn rv-btn-ghost rv-btn-s rv-cfg-switch"
       :aria-labelledby="`${id}-label`"
       :aria-describedby="describedBy"
+      :aria-invalid="invalid"
       :aria-checked="current.value === true ? 'true' : 'false'"
       @click="toggle"
     >
@@ -212,6 +242,7 @@ const grouped = computed(() => ['choice', 'flags', 'bool', 'channels'].includes(
         <input
           type="radio"
           :name="id"
+          :aria-invalid="invalid"
           :checked="current.value === choice"
           @change="write(stringRaw(choice))"
         >
@@ -222,6 +253,13 @@ const grouped = computed(() => ['choice', 'flags', 'bool', 'channels'].includes(
       </label>
     </div>
 
+    <p
+      v-else-if="setting.kind === 'flags' && !setting.choices?.length"
+      :id="id"
+      class="rv-text rv-text-s"
+    >
+      {{ t('dashboard.config.form.settings.noEntries') }}
+    </p>
     <div
       v-else-if="setting.kind === 'flags'"
       :id="id"
@@ -234,6 +272,7 @@ const grouped = computed(() => ['choice', 'flags', 'bool', 'channels'].includes(
       >
         <input
           type="checkbox"
+          :aria-invalid="invalid"
           :checked="(current.value as string[]).includes(flag)"
           @change="toggleFlag(flag, ($event.target as HTMLInputElement).checked)"
         >
@@ -258,7 +297,7 @@ const grouped = computed(() => ['choice', 'flags', 'bool', 'channels'].includes(
         <li
           v-for="channelId in channelIds"
           :key="channelId"
-          class="rv-chip rv-chip-ui"
+          class="rv-chip rv-cfg-chip"
         >
           {{ channelLabel(channelId) }}
           <button
@@ -280,7 +319,8 @@ const grouped = computed(() => ['choice', 'flags', 'bool', 'channels'].includes(
           :id="id"
           v-model="picked"
           class="rv-input"
-          :aria-describedby="describedBy"
+          :aria-invalid="invalid"
+          @change="failed = ''"
         >
           <option value="">
             {{ t('dashboard.config.form.settings.pickChannel') }}
@@ -308,28 +348,42 @@ const grouped = computed(() => ['choice', 'flags', 'bool', 'channels'].includes(
       v-if="current.written && setting.def !== null"
       type="button"
       class="rv-dash-textbtn"
-      @click="write(null)"
+      @click="useDefault"
     >
       {{ t('dashboard.config.form.settings.useDefault', { setting: t(`${words}.label`) }) }}
     </button>
     <p
+      v-if="setting.kind === 'channels'"
+      class="rv-sr"
+      role="status"
+    >
+      {{ said }}
+    </p>
+    <p
+      :id="`${id}-failed`"
       class="rv-dash-notice"
       role="alert"
     >
       {{ failed }}
     </p>
+    <!-- Always there, so a problem the checker finds after an edit is read out. -->
     <div
-      v-if="problems.length"
-      :id="`${id}-problem`"
-      class="rv-cfg-problem"
+      role="status"
+      class="rv-cfg-problems"
     >
-      <p
-        v-for="problem in problems"
-        :key="problem.message"
-        class="rv-text rv-text-s"
+      <div
+        v-if="problems.length"
+        :id="`${id}-problem`"
+        class="rv-cfg-problem"
       >
-        <strong>{{ t('dashboard.config.form.channels.problemLabel') }}</strong> {{ problem.message }}
-      </p>
+        <p
+          v-for="problem in problems"
+          :key="problem.message"
+          class="rv-text rv-text-s"
+        >
+          <strong>{{ t('dashboard.config.form.channels.problemLabel') }}</strong> {{ problem.message }}
+        </p>
+      </div>
     </div>
   </div>
 </template>

@@ -14,8 +14,8 @@ describe('plain settings', () => {
   })
 
   it('reads lengths as Warden writes them', () => {
-    expect(['10m', '6h', '28d'].every(d => DURATION.test(d))).toBe(true)
-    expect(['0d', '1w', '1 h', ''].some(d => DURATION.test(d))).toBe(false)
+    expect(['10m', '6h', '28d', '1w'].every(d => DURATION.test(d))).toBe(true)
+    expect(['0d', '1y', '1 h', ''].some(d => DURATION.test(d))).toBe(false)
   })
 
   it('lists ticket categories with their handling and question count', () => {
