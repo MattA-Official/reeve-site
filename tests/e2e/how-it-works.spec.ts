@@ -13,7 +13,8 @@ test('how it works has one heading, its title, and a contents list that jumps to
 })
 
 test('the header links to the page and marks it as current', async ({ page, isMobile }) => {
-  await page.goto('/how-it-works')
+  // The Menu button works only once the page has hydrated.
+  await gotoHydrated(page, '/how-it-works')
   const banner = page.getByRole('banner')
   if (isMobile) await banner.getByRole('button', { name: 'Menu' }).click()
   await expect(banner.getByRole('link', { name: 'How it works' })).toHaveAttribute('aria-current', 'page')

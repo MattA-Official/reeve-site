@@ -33,9 +33,17 @@
 .rv-bento-hero.rv-masthead { justify-content: space-between; padding: var(--space-22) var(--space-24) var(--space-24); border: 1px solid var(--card-border); border-radius: var(--radius-card); background: var(--card-bg); }
 .rv-masthead-bar .rv-header-in { max-width: none; margin: 0; padding: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-12) var(--space-20); }
 .rv-masthead-bar .rv-nav { margin-left: auto; }
+.rv-masthead-bar .rv-nav a { white-space: nowrap; }
 .rv-masthead-body { display: flex; flex-direction: column; gap: var(--space-14); }
-@container rv-page (min-width: 1120px) {
+/* The masthead's top row is only four columns wide. With four or more pages in the nav it runs out of room
+   below 1360px, so there the nav folds into the Menu, as the header's does below 1120px, and the private beta
+   badge moves down into the kicker. */
+@container rv-page (min-width: 1360px) {
   .rv-masthead .rv-kicker[data-repeats-badge] { display: none; }
+}
+@container rv-page (max-width: 1359px) {
+  .rv-masthead-bar .rv-header-in > .rv-nav, .rv-masthead-bar .rv-header-in > .rv-header-actions, .rv-masthead-bar .rv-badge { display: none; }
+  .rv-masthead-bar .rv-menu-btn { display: inline-flex; }
 }
 @container rv-page (max-width: 859px) {
   .rv-bento-hero.rv-masthead { padding: var(--space-8) var(--space-8) var(--space-14) var(--space-14); }
@@ -498,3 +506,13 @@
 .rv-pricing-planned + .rv-pricing-per { flex-basis: 100%; }
 /* citation.css styles a disclosure's button only as a direct child; an FAQ question wraps it in a heading. */
 .rv-pricing-q > button { width: 100%; min-height: 56px; display: flex; justify-content: space-between; align-items: center; gap: var(--space-16); padding: var(--space-12) 0; border: 0; background: transparent; color: var(--t-fg, var(--ink)); font: inherit; font-size: var(--type-question-size); font-weight: var(--type-question-weight); line-height: var(--type-question-leading); text-align: left; cursor: pointer; }
+/* Privacy (Site-Citation-Privacy): the record sets switch above their table, the processors' facts as a
+   two-column list, and the legal documents as a row of links. */
+.rv-privacy-records { display: flex; flex-direction: column; gap: var(--space-12); }
+.rv-privacy-records .rv-seg { align-self: flex-start; }
+.rv-privacy-note { margin: 0; max-width: var(--prose-measure); color: var(--body); }
+.rv-privacy-facts { margin: auto 0 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-8) var(--space-12); padding-top: var(--space-12); border-top: 1px solid var(--t-rule); font-size: var(--type-note-size); line-height: var(--type-note-leading); }
+.rv-privacy-facts dt { font-family: var(--font-mono); font-size: var(--type-tag-size); color: var(--t-tag); padding-top: var(--space-2); }
+.rv-privacy-facts dd { margin: 0; color: var(--t-fg); }
+.rv-privacy-docs { margin-top: var(--space-18); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-18); }
+.rv-privacy-docs a { min-height: var(--target-min); display: inline-flex; align-items: center; }
