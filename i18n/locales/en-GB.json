@@ -143,7 +143,7 @@
           "Time out, up to 1 hour"
         ],
         "points": [
-          "A small model trained for your server reads members' messages and passes on the few it is unsure about",
+          "A small model trained for your server reads members' messages and passes on the few that might break a rule or show someone at risk",
           "Flagged messages with a little context, and reports, go to hosted models with names and IDs replaced",
           "On its own it can delete a message or time out for up to an hour, and a person can undo both",
           "Kicks, bans and role changes are always a person's call"
@@ -547,7 +547,7 @@
     "description": "How Reeve uses AI: a small model trained for your server screens chat, larger hosted models check only what it passes on and reports, with names replaced first, and AI can only delete a message or time a member out for up to an hour.",
     "kicker": "ai moderation",
     "heading": "How Reeve uses AI",
-    "lead": "A small model, trained for your server, screens members' messages. Only the few it is unsure about, along with reports, go to larger hosted models, with names replaced first. AI can take two small actions on its own, and only under rules your admins choose. Everything else is a person's decision, and a person can overrule every AI action.",
+    "lead": "A small model, trained for your server, screens members' messages. Only the few that might break a rule or show someone at risk, along with reports, go to larger hosted models, with names replaced first. AI can take two small actions on its own, and only under rules your admins choose. Everything else is a person's decision, and a person can overrule every AI action.",
     "contents": {
       "label": "on this page",
       "nav": "On this page",
@@ -564,9 +564,9 @@
         "tag": "stage 1",
         "title": "Screen",
         "text": [
-          "Cloudflare's embedding model turns each member's message, with names replaced, into a list of numbers. A small model trained for your server, kept in your server's own database, scores them for a possible rule breach or a member at risk. Most messages stop there.",
-          "About 8 in every 100 go on to Google's Gemini model for a closer check: the ones the small model is unsure about, plus about 1 in 200 picked at random to measure what it misses. Each goes with up to 10 earlier messages as context, so Google sees a large share of chat: 44 in every 100 messages on a test set.",
-          "Each night the small model learns from those checks and from your moderators' corrections. It aims to catch what an average moderator would, not everything, so members' reports still matter."
+          "An embedding model on Cloudflare turns each member's message, with names replaced, into a list of numbers. A small model trained for your server, kept in your server's own database, scores them for a possible rule breach or a member at risk. Most messages stop there.",
+          "About 8 in every 100 go on to Google's Gemini model for a closer check: the ones the small model scores highest, plus about 1 in 200 picked at random to measure what it misses. Each goes with up to 10 earlier messages as context, so Google sees a large share of chat: 44 in every 100 messages on a test set of invented conversations, and we estimate about 62 in every 100 in a long, busy channel.",
+          "Each night the small model learns from those checks and from your moderators' corrections. It aims to catch what an average moderator would, not everything, so members' reports still matter. In test mode the screen sends messages to Google in the same way, but shows your moderators nothing except alerts about a member who may be at risk."
         ],
         "chips": [
           "Trained for your server",
@@ -729,7 +729,7 @@
         "Ordinary chat never goes to Anthropic. Only flagged messages, with the messages just before them, and reports go, along with any report or appeal a moderator asks to have summarised.",
         "Staff messages, ticket threads and channels left out of logging are never screened. A staff message can appear, labelled as staff, as context beside a flagged message. Reports about staff are never sent to a hosted model.",
         "Safeguarding concerns, and messages under rules your admins keep from AI, are never sent on to another model or acted on by AI. The screen's check may read them, but it can only send them to admins trusted with safeguarding, and the card shows no content. A member's report is different: the hosted model reviews it, with names replaced, even if it touches on safeguarding or falls under a rule kept from AI, unless it is about staff.",
-        "If the screen's models can't be reached, or your plan's screened messages run out, messages go unscreened and Discord's AutoMod carries on. Reeve never falls back to sending all chat to a larger model.",
+        "If the screen's models can't be reached, too many messages are passed on at once, or your plan's screened messages run out, messages go unchecked and Discord's AutoMod carries on. Reeve never falls back to sending all chat to a larger model.",
         "Attachments never go to a hosted model. It sees only that a message had an image or a file.",
         "For each hosted review, Reeve keeps a fingerprint of the prompt, by default for 12 months, never the prompt itself."
       ]
