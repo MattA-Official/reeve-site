@@ -31,16 +31,30 @@ export async function requirePayer(event: RequestEvent, guild: string) {
   return { account, guild: manageable }
 }
 
+// For anyone reading the raw answer. The page words each reason from the locale file.
+const BILLING_REFUSALS: Record<BillingError['reason'], string> = {
+  price_missing: 'This plan or pack is not on sale yet',
+  price_mismatch: 'The price in Stripe differs from the price shown, so nothing was charged',
+  no_subscription: 'No plan to change',
+  not_payer: 'Only the person who pays can change billing',
+  same_plan: 'Already on this plan',
+  ended: 'This plan has ended',
+  unknown_plan: 'Choose a plan',
+  unknown_pack: 'Choose a pack',
+  session_mismatch: 'This checkout is for another server or person',
+  session_open: 'This checkout is not finished',
+}
+
 // Billing and Stripe errors as answers the page words from the locale file. Stripe's own message is never
 // passed on: it is written for developers.
 export function billingFailure(error: unknown): never {
   if (error instanceof BillingError) {
     const status = { price_missing: 503, price_mismatch: 503, no_subscription: 409, not_payer: 403, same_plan: 409, ended: 409, unknown_plan: 400, unknown_pack: 400, session_mismatch: 400, session_open: 409 }[error.reason]
-    throw createError({ status, statusText: error.reason, data: { error: error.reason } })
+    throw createError({ status, statusText: BILLING_REFUSALS[error.reason], data: { error: error.reason } })
   }
   if (error instanceof StripeError) {
     console.error('billing: Stripe refused a call', { status: error.status, type: error.type, code: error.code })
-    throw createError({ status: 502, statusText: 'Stripe did not answer', data: { error: 'stripe' } })
+    throw createError({ status: 502, statusText: 'Stripe did not respond. Nothing has changed', data: { error: 'stripe' } })
   }
   throw error
 }

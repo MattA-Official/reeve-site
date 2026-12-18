@@ -50,7 +50,7 @@ async function dispatch(db: BatchDatabase, call: StripeCall, event: StripeEvent,
     case 'checkout.session.completed':
     case 'checkout.session.async_payment_succeeded': {
       const session = object as unknown as StripeCheckoutSession
-      await recordEmail(db, session, now)
+      await recordEmail(db, session)
       if (session.mode === 'subscription' && session.subscription) {
         await syncSubscription(db, call, session.subscription, meter, now)
         return 'handled'
@@ -82,11 +82,11 @@ async function dispatch(db: BatchDatabase, call: StripeCall, event: StripeEvent,
 
 // The email Stripe collected at checkout, kept on the account so Reeve can reach the person who pays.
 // Discord sign-in never asks for one.
-async function recordEmail(db: BatchDatabase, session: StripeCheckoutSession, now: Date): Promise<void> {
+async function recordEmail(db: BatchDatabase, session: StripeCheckoutSession): Promise<void> {
   const accountId = session.metadata?.account
   const email = session.customer_details?.email
   if (!accountId || !email) return
-  await db.update(accounts).set({ email, lastSeenAt: now }).where(eq(accounts.id, accountId))
+  await db.update(accounts).set({ email }).where(eq(accounts.id, accountId))
 }
 
 // The plan a Stripe price stands for: the one on sale with its key, or the newest with it if it has since

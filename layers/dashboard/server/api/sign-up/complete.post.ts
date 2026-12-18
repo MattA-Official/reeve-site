@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
   const call = requireStripe()
   const body = await readBody(event).catch(() => null) as { guild?: unknown, session?: unknown } | null
   const guildId = guildParam(body?.guild)
-  if (typeof body?.session !== 'string') throw createError({ status: 400, statusText: 'Send the checkout' })
+  if (typeof body?.session !== 'string') throw createError({ status: 400, statusText: 'No checkout to finish. Start again from sign-up' })
   const guild = (await manageableNow(event, account)).find(candidate => candidate.id === guildId)
   if (!guild) throw createError({ status: 403, statusText: 'You do not manage this server' })
   try {
