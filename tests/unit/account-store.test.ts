@@ -28,7 +28,7 @@ describe('recording a sign-in', () => {
   it('creates the account once and keeps when it was created', async () => {
     await recordSignIn(db, 'u', [], earlier)
     await recordSignIn(db, 'u', [], now)
-    expect(await db.select().from(accounts)).toEqual([{ id: 'u', email: null, createdAt: earlier, lastSeenAt: now }])
+    expect(await db.select().from(accounts)).toEqual([{ id: 'u', email: null, stripeCustomerId: null, createdAt: earlier, lastSeenAt: now }])
   })
 
   it('records only Reeve servers the person manages, and forgets ones they no longer do', async () => {

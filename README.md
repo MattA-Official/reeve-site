@@ -71,7 +71,7 @@ The config service keeps each server's config bundle in `config_versions` (one l
 
 ### Operator admin
 
-`/api/operator/**` lets Reeve's own operators find a server, see its plan, usage, health and history, grant screened messages, suspend and resume it, queue an export, and start a deletion once nothing is paid for. Every action, looking included, is written to `admin_audit` with a reason. Operators are the Discord IDs in `NUXT_DASHBOARD_OPERATORS` (comma-separated, a build variable like the allowlist, and on the allowlist too). Everyone else gets 404. Extending a trial answers 501 until Stripe is connected.
+`/api/operator/**` lets Reeve's own operators find a server, see its plan, usage, health and history, grant screened messages, suspend and resume it, queue an export, and start a deletion once nothing is paid for. Every action, looking included, is written to `admin_audit` with a reason. Operators are the Discord IDs in `NUXT_DASHBOARD_OPERATORS` (comma-separated, a build variable like the allowlist, and on the allowlist too). Everyone else gets 404. Extending a trial (1 to 30 days) moves the trial end on the Stripe subscription; it answers 503 while billing isn't set up.
 
 Resuming lifts an operator's suspension. The bot starts again only when the lifecycle doesn't keep it stopped: not once deletion has started, and not for a cancelled server whose paid time has run out. A cancelled server can be deleted only once its paid time has run out. Grants are refused once deletion has started, and exports once a server is deleted.
 
@@ -80,6 +80,17 @@ Not done yet: a retention period for `admin_audit` (to be decided with the priva
 ### The usage meter
 
 The runtime asks `POST /api/internal/servers/<guild>/leases` for units to spend, and reports hourly totals to `…/usage` (contract section 7). Each lease is one D1 batch: settle the last lease, give back what it didn't spend, spend from the allowance, then packs, then pay as you go. Table checks stop two leases spending the same units. The lease size and the pay-as-you-go price are drafts, set by `NUXT_METERING_LEASE_UNITS` (default 10,000) and `NUXT_METERING_PAYG_PENCE_PER100K` (default 300).
+
+### Billing with Stripe
+
+Billing runs on Stripe (`server/utils/billing.ts`, `stripe.ts`, `stripe-webhook.ts`), on a small fetch client pinned to API version `2026-12-16.endive`. Card details only ever reach Stripe: people pay on Stripe Checkout and change their card in Stripe's customer portal.
+
+- **Catalogue (B1).** `bun scripts/stripe-setup.ts` (with `STRIPE_SECRET_KEY` in the environment, a test key unless `--live`) makes a product and price for each plan and pack. Prices are found by lookup key (`reeve_plan_<key>_monthly`, `reeve_pack_<key>`), so no price ID goes into config. Before anyone is sent to pay, the price in Stripe is checked against the price the page shows; a difference refuses the payment. Run it again after changing a price: the new price takes over the lookup key. `--webhook <site>/api/stripe/webhook` creates the endpoint with the events in `HANDLED_EVENTS` and prints its signing secret once; `--portal <site>/dashboard/billing` makes a portal configuration (card, invoices and billing details only).
+- **Secrets.** `NUXT_STRIPE_SECRET_KEY` and `NUXT_STRIPE_WEBHOOK_SECRET` as Worker secrets, and optionally `NUXT_STRIPE_PORTAL_CONFIGURATION`. A live key is refused anywhere but production. Without a key, sign-up keeps its stand-in payment step and `/api/stripe/webhook` answers 404.
+- **Checkout and portal (B2).** Sign-up (`POST /api/sign-up`) answers with a Checkout address: card up front, 30 days' trial for a server that never had a plan. Back from Stripe, `POST /api/sign-up/complete` checks the checkout with Stripe, then tells the runtime about the server. `/api/servers/<guild>/billing/…` changes the plan (Stripe prorates), cancels at the period's end or takes that back, opens the portal, and buys packs (one-off Checkout with an invoice for the receipt). Only the account that signed the server up and pays may do these; other managers see the plan.
+- **Webhooks (B3).** The only writer of `subscriptions` and `message_packs`. Signatures are checked on the raw body (five minutes' tolerance); each event ID is kept in `webhook_events` and a repeat changes nothing; a subscription event reads the subscription from Stripe as it is now, so events arriving out of order can't undo a newer state. A failure answers 500 so Stripe retries. Each Stripe customer is one Discord account (`accounts.stripe_customer_id`), with the Discord user ID in its metadata; the subscription carries the guild ID.
+
+Still to decide or build: VAT (prices are sent as tax-exclusive; Stripe Tax is off until the company is VAT registered), annual plans, pay as you go (B4), and the matching Discord SKUs before live billing.
 
 ### Closing a request
 

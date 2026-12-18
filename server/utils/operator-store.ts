@@ -21,7 +21,7 @@ export interface OperatorAction {
   now: Date
 }
 
-function audit(db: BatchDatabase, action: string, serverId: string | null, by: OperatorAction) {
+export function audit(db: BatchDatabase, action: string, serverId: string | null, by: OperatorAction) {
   return db.insert(adminAudit).values({ operatorId: by.operatorId, action, serverId, reason: by.reason, at: by.now })
 }
 

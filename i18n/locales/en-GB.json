@@ -1846,6 +1846,12 @@
         "config": "Behind its live config",
         "backup": "Backup missed"
       }
+    },
+    "billing": {
+      "product": {
+        "plan": "Reeve {plan}",
+        "pack": "Reeve top-up, {count} screened messages"
+      }
     }
   },
   "status": {

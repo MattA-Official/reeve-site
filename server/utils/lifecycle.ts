@@ -25,7 +25,8 @@ const MOVES: Record<ServerState, readonly ServerState[]> = {
   limited: ['active', 'past_due', 'cancelled'],
   // Back to whichever state it was in before the payment failed.
   past_due: ['active', 'grace', 'limited', 'cancelled'],
-  cancelled: ['active', 'pending_deletion'],
+  // Back to trial or active when a cancellation is taken back before the period ends.
+  cancelled: ['active', 'trial', 'pending_deletion'],
   pending_deletion: ['active', 'trial', 'deleted'],
   deleted: [],
 }

@@ -38,9 +38,14 @@ export const accounts = sqliteTable('accounts', {
   // Written by the Stripe webhook (build plan B3) from the checkout, never asked of Discord: sign-in has no
   // email scope. Empty until the person pays.
   email: text('email'),
+  // The person's Stripe customer, made the first time they pay (server/utils/billing.ts). One per account,
+  // so Stripe's portal shows all the servers they pay for together.
+  stripeCustomerId: text('stripe_customer_id'),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
   lastSeenAt: integer('last_seen_at', { mode: 'timestamp' }).notNull(),
-})
+}, table => [
+  uniqueIndex('accounts_stripe_customer').on(table.stripeCustomerId),
+])
 
 // The tenant: one row per Discord server Reeve is in or has been signed up for.
 export const servers = sqliteTable('servers', {

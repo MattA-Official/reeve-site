@@ -29,6 +29,9 @@ export default defineConfig({
       NUXT_DISCORD_CLIENT_ID: '100000000000000000',
       NUXT_DISCORD_CLIENT_SECRET: 'e2e-not-a-secret',
       NUXT_DISCORD_REDIRECT_URI: `http://127.0.0.1:${port}/api/auth/callback`,
+      // A made-up test key: the tests never reach Stripe. The webhook tests sign with this secret.
+      NUXT_STRIPE_SECRET_KEY: 'sk_test_e2e-not-a-key',
+      NUXT_STRIPE_WEBHOOK_SECRET: 'whsec_e2e-only',
     },
     reuseExistingServer: !process.env.CI,
   },
