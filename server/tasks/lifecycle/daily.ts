@@ -1,9 +1,10 @@
 // The daily lifecycle check (hosted build plan C6): writes the plans from config, moves servers between
 // states (plan limits from the member count, grace ending, paid periods ending), and asks the runtime to
-// remove servers 30 days after their paid period. Runs daily; see nitro.scheduledTasks.
+// remove servers 30 days after their paid period. Also forgets Stripe webhook events after 30 days. Runs daily; see nitro.scheduledTasks.
 import { db } from 'hub:db'
 import { dailyCheck, markDeleted } from '../../utils/lifecycle'
 import { syncPlans } from '../../utils/plans'
+import { pruneWebhookEvents } from '../../utils/stripe-webhook'
 
 export default defineTask({
   meta: { name: 'lifecycle:daily', description: 'Move servers between lifecycle states and refresh what they are entitled to' },
@@ -12,6 +13,7 @@ export default defineTask({
     const settings = planSettings()
     const opened = settings ? await syncPlans(db, settings, now) : []
     const outcome = await dailyCheck(db, meterSettings(), now)
+    const webhookEventsPruned = await pruneWebhookEvents(db, now)
 
     let removed = 0
     let notRemoved = 0
@@ -27,6 +29,6 @@ export default defineTask({
       }
     }
     // Counts only.
-    return { result: { plansOpened: opened.length, plansSkipped: settings === null, moved: outcome.moved.length, failed: outcome.failed, removed, notRemoved } }
+    return { result: { plansOpened: opened.length, plansSkipped: settings === null, moved: outcome.moved.length, failed: outcome.failed, removed, notRemoved, webhookEventsPruned } }
   },
 })

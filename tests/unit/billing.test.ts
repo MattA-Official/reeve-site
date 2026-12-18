@@ -20,7 +20,7 @@ import {
   startPlanCheckout,
 } from '../../server/utils/billing'
 import { DRAFT_PLANS, syncPlans } from '../../server/utils/plans'
-import { handleStripeEvent, HANDLED_EVENTS, UnknownSubscription } from '../../server/utils/stripe-webhook'
+import { handleStripeEvent, HANDLED_EVENTS, pruneWebhookEvents, UnknownSubscription } from '../../server/utils/stripe-webhook'
 import { FakeStripe } from '../fixtures/stripe/fake'
 
 const migrationsDir = resolve(__dirname, '../../server/db/migrations/sqlite')
@@ -78,7 +78,8 @@ describe('starting a checkout', () => {
     const second = await ensureCustomer(stripe.call, db, owner)
     expect(second).toBe(first)
     expect(stripe.calls.filter(call => call.path === '/v1/customers')).toHaveLength(1)
-    expect(stripe.calls[0]).toMatchObject({ idempotencyKey: `reeve-customer-${owner}`, params: { metadata: { discord_user: owner } } })
+    expect(stripe.calls[0]).toMatchObject({ idempotencyKey: `reeve-customer-${owner}` })
+    expect(stripe.calls[0]!.params).toBeUndefined()
     expect((await db.select().from(accounts))[0]!.stripeCustomerId).toBe(first)
   })
 
@@ -90,7 +91,8 @@ describe('starting a checkout', () => {
       payment_method_collection: 'always',
       client_reference_id: guild,
       line_items: [{ price: stripe.priceFor('reeve_plan_medium_monthly').id, quantity: 1 }],
-      subscription_data: { trial_period_days: 30, metadata: { guild, account: owner, plan: 'medium' } },
+      subscription_data: { trial_period_days: 30, metadata: { guild, plan: 'medium' } },
+      metadata: { kind: 'plan', guild, plan: 'medium', account: owner },
       success_url: urls.success,
     })
     expect(sent.payment_method_types).toBeUndefined()
@@ -117,7 +119,8 @@ describe('starting a checkout', () => {
     const sent = stripe.calls.find(call => call.path === '/v1/checkout/sessions')!.params as Record<string, unknown>
     expect(sent).toMatchObject({
       mode: 'payment',
-      metadata: { kind: 'pack', guild, pack: 'medium', units: '500000' },
+      metadata: { kind: 'pack', guild, pack: 'medium', units: '500000', account: owner },
+      payment_intent_data: { metadata: { kind: 'pack', guild, pack: 'medium', units: '500000' } },
       invoice_creation: { enabled: true, invoice_data: { metadata: { kind: 'pack', guild } } },
     })
   })
@@ -134,13 +137,13 @@ describe('starting a checkout', () => {
 })
 
 describe('the webhook', () => {
-  it('starts the trial when the checkout completes, and keeps the email Stripe collected', async () => {
+  it('starts the trial when the checkout completes, and keeps no copy of the email Stripe collected', async () => {
     const subscription = await signUp()
     expect(await state()).toBe('trial')
     const [row] = await subscriptionRows()
     expect(row).toMatchObject({ serverId: guild, stripeSubscriptionId: subscription.id, status: 'trialing', planId: (await plan('small')).id })
     expect(row!.currentPeriodEnd!.getTime()).toBe(subscription.items.data[0]!.current_period_end * 1000)
-    expect((await db.select().from(accounts))[0]!.email).toBe('owner@example.test')
+    expect((await db.select().from(accounts))[0]!.email).toBeNull()
   })
 
   it('changes nothing when Stripe sends the same event again', async () => {
@@ -224,7 +227,7 @@ describe('the webhook', () => {
     const old = await signUp()
     old.status = 'canceled'
     await deliver('customer.subscription.deleted', old)
-    const renewed = stripe.subscription({ customer: old.customer, lookupKey: 'reeve_plan_small_monthly', metadata: { guild, account: owner }, status: 'active' })
+    const renewed = stripe.subscription({ customer: old.customer, lookupKey: 'reeve_plan_small_monthly', metadata: { guild }, status: 'active' })
     await deliver('customer.subscription.created', renewed, new Date(now.getTime() + 1000))
     expect(await state()).toBe('active')
     await deliver('customer.subscription.updated', old, new Date(now.getTime() + 2000))
@@ -257,6 +260,12 @@ describe('the webhook', () => {
     const event = stripe.event('customer.subscription.created', subscription)
     await expect(handleStripeEvent(db, stripe.call, event, meter, now)).rejects.toBeInstanceOf(UnknownSubscription)
     expect((await db.select().from(webhookEvents))[0]!.processedAt).toBeNull()
+  })
+
+  it('forgets events after 30 days', async () => {
+    await deliver('customer.created', { id: 'cus_1' })
+    expect(await pruneWebhookEvents(db, new Date(now.getTime() + 29 * 24 * 60 * 60 * 1000))).toBe(0)
+    expect(await pruneWebhookEvents(db, new Date(now.getTime() + 31 * 24 * 60 * 60 * 1000))).toBe(1)
   })
 
   it('ignores events it does not use, and records them as handled', async () => {

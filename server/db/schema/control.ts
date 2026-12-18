@@ -35,8 +35,8 @@ export const USAGE_SOURCES = ['allowance', 'pack', 'payg', 'byok'] as const
 export const accounts = sqliteTable('accounts', {
   // The Discord user ID.
   id: text('id').primaryKey(),
-  // Written by the Stripe webhook (build plan B3) from the checkout, never asked of Discord: sign-in has no
-  // email scope. Empty until the person pays.
+  // Not written: sign-in has no email scope, and billing reads the payer's email from Stripe when it needs
+  // it rather than keeping a copy that goes stale (privacy review of B3, 18 Dec 2026).
   email: text('email'),
   // The person's Stripe customer, made the first time they pay (server/utils/billing.ts). One per account,
   // so Stripe's portal shows all the servers they pay for together.

@@ -7,8 +7,8 @@
 // - Order-proof: Stripe doesn't promise order, so a subscription event never trusts its own snapshot. It
 //   reads the subscription from Stripe as it is now and writes that, so a late, older event can't undo a
 //   newer one.
-import { and, desc, eq, isNull } from 'drizzle-orm'
-import { accounts, messagePacks, plans, servers, subscriptions, webhookEvents } from '../db/schema/control'
+import { and, desc, eq, isNull, lt } from 'drizzle-orm'
+import { messagePacks, plans, servers, subscriptions, webhookEvents } from '../db/schema/control'
 import type { BatchDatabase } from './config-store'
 import { applySubscription } from './lifecycle'
 import type { MeterSettings } from './meter'
@@ -50,7 +50,6 @@ async function dispatch(db: BatchDatabase, call: StripeCall, event: StripeEvent,
     case 'checkout.session.completed':
     case 'checkout.session.async_payment_succeeded': {
       const session = object as unknown as StripeCheckoutSession
-      await recordEmail(db, session)
       if (session.mode === 'subscription' && session.subscription) {
         await syncSubscription(db, call, session.subscription, meter, now)
         return 'handled'
@@ -78,15 +77,6 @@ async function dispatch(db: BatchDatabase, call: StripeCall, event: StripeEvent,
     default:
       return 'ignored'
   }
-}
-
-// The email Stripe collected at checkout, kept on the account so Reeve can reach the person who pays.
-// Discord sign-in never asks for one.
-async function recordEmail(db: BatchDatabase, session: StripeCheckoutSession): Promise<void> {
-  const accountId = session.metadata?.account
-  const email = session.customer_details?.email
-  if (!accountId || !email) return
-  await db.update(accounts).set({ email }).where(eq(accounts.id, accountId))
 }
 
 // The plan a Stripe price stands for: the one on sale with its key, or the newest with it if it has since
@@ -161,4 +151,14 @@ async function grantPack(db: BatchDatabase, session: StripeCheckoutSession, now:
     expiresAt: addMonths(now, PACK_MONTHS),
     stripePaymentId: payment,
   }).onConflictDoNothing()
+}
+
+// Stripe stops retrying an event after three days, so a record older than this can't stop a repeat.
+export const WEBHOOK_EVENT_DAYS = 30
+
+// Forgets handled events after 30 days. Returns how many went.
+export async function pruneWebhookEvents(db: BatchDatabase, now: Date): Promise<number> {
+  const before = new Date(now.getTime() - WEBHOOK_EVENT_DAYS * 24 * 60 * 60 * 1000)
+  const gone = await db.delete(webhookEvents).where(lt(webhookEvents.receivedAt, before)).returning({ id: webhookEvents.id })
+  return gone.length
 }

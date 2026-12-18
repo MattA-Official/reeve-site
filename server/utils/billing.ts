@@ -73,7 +73,7 @@ export async function ensureCustomer(call: StripeCall, db: BatchDatabase, accoun
   const customer = await call<{ id: string }>({
     method: 'POST',
     path: '/v1/customers',
-    params: { metadata: { discord_user: accountId } },
+    // Nothing about the person: Reeve keeps the link (accounts.stripe_customer_id), Stripe needs none.
     idempotencyKey: `reeve-customer-${accountId}`,
   })
   await db.update(accounts).set({ stripeCustomerId: customer.id }).where(and(eq(accounts.id, accountId), isNull(accounts.stripeCustomerId)))
@@ -118,7 +118,10 @@ export async function startPlanCheckout(call: StripeCall, db: BatchDatabase, inp
   const price = await checkedPrice(call, planLookupKey(input.plan.key), input.plan.monthlyPricePence, 'monthly')
   const customer = await ensureCustomer(call, db, input.accountId)
   const trial = await trialAllowed(db, input.guild)
-  const metadata = { kind: 'plan', guild: input.guild, account: input.accountId, plan: input.plan.key }
+  // The account rides on the session only, so the way back can check the checkout is theirs. The
+  // subscription needs only the server.
+  const subscriptionMetadata = { guild: input.guild, plan: input.plan.key }
+  const metadata = { kind: 'plan', ...subscriptionMetadata, account: input.accountId }
   const session = await call<StripeCheckoutSession>({
     method: 'POST',
     path: '/v1/checkout/sessions',
@@ -131,7 +134,7 @@ export async function startPlanCheckout(call: StripeCall, db: BatchDatabase, inp
       payment_method_collection: 'always',
       subscription_data: {
         trial_period_days: trial ? TRIAL_DAYS : undefined,
-        metadata,
+        metadata: subscriptionMetadata,
       },
       metadata,
       success_url: input.urls.success,
@@ -146,7 +149,8 @@ export async function startPlanCheckout(call: StripeCall, db: BatchDatabase, inp
 export async function startPackCheckout(call: StripeCall, db: BatchDatabase, input: { guild: string, accountId: string, pack: PackSettings, urls: CheckoutUrls }): Promise<{ url: string, id: string }> {
   const price = await checkedPrice(call, packLookupKey(input.pack.key), input.pack.pricePence, 'one_off')
   const customer = await ensureCustomer(call, db, input.accountId)
-  const metadata = { kind: 'pack', guild: input.guild, account: input.accountId, pack: input.pack.key, units: String(input.pack.units) }
+  const packMetadata = { kind: 'pack', guild: input.guild, pack: input.pack.key, units: String(input.pack.units) }
+  const metadata = { ...packMetadata, account: input.accountId }
   const session = await call<StripeCheckoutSession>({
     method: 'POST',
     path: '/v1/checkout/sessions',
@@ -156,7 +160,7 @@ export async function startPackCheckout(call: StripeCall, db: BatchDatabase, inp
       client_reference_id: input.guild,
       line_items: [{ price: price.id, quantity: 1 }],
       metadata,
-      payment_intent_data: { metadata },
+      payment_intent_data: { metadata: packMetadata },
       invoice_creation: { enabled: true, invoice_data: { metadata: { kind: 'pack', guild: input.guild } } },
       success_url: input.urls.success,
       cancel_url: input.urls.cancel,
