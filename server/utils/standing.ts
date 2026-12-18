@@ -7,15 +7,17 @@ import { servers } from '../db/schema/control'
 import type { BatchDatabase } from './config-store'
 
 // `unknown`: nobody has signed it up. `onboarding`: signed up, no trial or subscription yet. `subscribed`:
-// a trial or a subscription, in any state where the bot runs. `removed`: removed from Reeve.
-export type Standing = 'unknown' | 'onboarding' | 'subscribed' | 'removed'
+// a trial or a subscription, in any state where the bot runs. `removing`: removal has started and can
+// still be stopped on the dashboard. `removed`: deleted, and can't be signed up again.
+export type Standing = 'unknown' | 'onboarding' | 'subscribed' | 'removing' | 'removed'
 
 const SUBSCRIBED: readonly ServerState[] = ['trial', 'active', 'grace', 'limited', 'past_due', 'cancelled']
 
 export function standingOf(state: ServerState | undefined): Standing {
   if (state === undefined) return 'unknown'
   if (state === 'onboarding') return 'onboarding'
-  if (state === 'pending_deletion' || state === 'deleted') return 'removed'
+  if (state === 'pending_deletion') return 'removing'
+  if (state === 'deleted') return 'removed'
   return SUBSCRIBED.includes(state) ? 'subscribed' : 'unknown'
 }
 

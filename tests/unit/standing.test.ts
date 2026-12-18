@@ -21,7 +21,7 @@ describe('a server\'s standing for the runtime', () => {
       limited: 'subscribed',
       past_due: 'subscribed',
       cancelled: 'subscribed',
-      pending_deletion: 'removed',
+      pending_deletion: 'removing',
       deleted: 'removed',
     })
     expect(standingOf(undefined)).toBe('unknown')
