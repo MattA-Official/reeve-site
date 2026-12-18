@@ -82,6 +82,10 @@ test('the operator routes admit nothing to anyone not an operator', async ({ req
   expect(grant.status()).toBe(404)
 })
 
+test('an export download needs someone signed in', async ({ request }) => {
+  expect((await request.get('/api/servers/123456789012345678/exports/1')).status()).toBe(401)
+})
+
 test('the dashboard\'s config routes need someone signed in', async ({ request }) => {
   expect((await request.get('/api/servers/123456789012345678/config')).status()).toBe(401)
   const save = await request.post('/api/servers/123456789012345678/config', {
