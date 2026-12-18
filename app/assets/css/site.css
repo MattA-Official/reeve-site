@@ -476,3 +476,25 @@
   .rv-legal-doc { padding: var(--space-22) var(--space-18); }
   .rv-legal-body :is(th, td) { min-width: 18ch; }
 }
+
+/* Pricing (Site-Citation-Pricing): the every-plan card sits at the foot of the hero row, prices use the price
+   type, and the FAQ questions are headings whose buttons keep the disclosure look. */
+.rv-pricing-every { align-self: end; }
+.rv-pricing-plan { gap: var(--space-12); }
+.rv-pricing-plan .rv-btn { margin-top: auto; }
+.rv-pricing-price { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-4) var(--space-8); }
+.rv-pricing-amount { font-size: var(--type-price-size); line-height: var(--type-price-leading); font-weight: var(--type-price-weight); letter-spacing: var(--type-price-tracking); }
+.rv-pricing-planned { font-size: var(--type-price-s-size); line-height: var(--type-price-s-leading); font-weight: var(--type-price-s-weight); }
+.rv-pricing-per { font-size: var(--type-note-size); line-height: var(--type-note-leading); color: var(--t-sub); }
+.rv-pricing-pack-price { margin: 0; font-size: var(--type-price-s-size); line-height: var(--type-price-s-leading); font-weight: var(--type-price-s-weight); }
+.rv-pricing-note { margin: var(--space-14) 0 0; max-width: var(--prose-measure); color: var(--body); }
+.rv-pricing-steps { min-width: 0; display: flex; flex-direction: column; gap: var(--space-12); }
+.rv-pricing-steps .rv-seg { align-self: flex-start; }
+.rv-pricing-step { flex: 1; }
+.rv-pricing-mock { margin: 0; }
+.rv-pricing-table { margin-bottom: var(--space-18); }
+.rv-pricing-q { margin: 0; font: inherit; }
+.rv-pricing-grow { align-items: start; }
+.rv-pricing-planned + .rv-pricing-per { flex-basis: 100%; }
+/* citation.css styles a disclosure's button only as a direct child; an FAQ question wraps it in a heading. */
+.rv-pricing-q > button { width: 100%; min-height: 56px; display: flex; justify-content: space-between; align-items: center; gap: var(--space-16); padding: var(--space-12) 0; border: 0; background: transparent; color: var(--t-fg, var(--ink)); font: inherit; font-size: var(--type-question-size); font-weight: var(--type-question-weight); line-height: var(--type-question-leading); text-align: left; cursor: pointer; }

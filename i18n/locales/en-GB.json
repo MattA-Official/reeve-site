@@ -760,6 +760,207 @@
       }
     }
   },
+  "pricing": {
+    "title": "Pricing",
+    "description": "Reeve's plans: one price per Discord server, set by its size, with a monthly allowance of screened messages and a 30-day free trial.",
+    "kicker": "pricing",
+    "heading": "Pricing",
+    "lead": {
+      "soon": "The plans we expect to offer at launch. Each is priced per Discord server and set by its size. Prices are planned, and will be published before the paid beta.",
+      "live": "Each plan is priced per Discord server and set by the size of your community. Every plan starts with a 30-day free trial."
+    },
+    "every": {
+      "tag": "every plan",
+      "points": [
+        "Cases, reports, tickets and appeals",
+        "AI screening of members' messages, up to your plan's allowance",
+        "Export and erasure for every record",
+        "A 30-day free trial: cancel before it ends and pay nothing"
+      ]
+    },
+    "plans": {
+      "heading": "Plans",
+      "names": {
+        "small": "Community",
+        "medium": "Community Plus",
+        "large": "Organisation"
+      },
+      "size": {
+        "limit": "up to {count} members",
+        "any": "any size"
+      },
+      "planned": "Planned",
+      "plannedNote": "Price published before the paid beta",
+      "perMonth": "a month",
+      "everything": {
+        "small": "Everything in Reeve",
+        "medium": "Everything in Community",
+        "large": "Everything in Community Plus"
+      },
+      "messages": "{count} screened messages a month",
+      "support": {
+        "small": "Support within 2 working days",
+        "medium": "Support within 1 working day",
+        "large": "Urgent issues within 4 working hours"
+      },
+      "later": "Planned: a signed data processing agreement and invoices",
+      "start": "Start free trial",
+      "note": {
+        "soon": "Plans, allowances and prices may change before launch.",
+        "live": "Every plan starts with a 30-day free trial. You are not charged until it ends."
+      },
+      "vat": "Prices exclude VAT, which is added at checkout where it applies."
+    },
+    "grow": {
+      "heading": "If your server outgrows its plan",
+      "intro": "Screening members' messages is the part of Reeve that costs the most to run, so screened messages are what a plan limits.",
+      "promise": {
+        "tag": "our promise",
+        "title": "No surprises when you grow",
+        "points": [
+          "Your plan is set by your server's member count",
+          "We never move you to a bigger plan, or charge you more, without asking first",
+          "You always get 30 days to decide",
+          "If your server shrinks back under the limit, there's nothing to do"
+        ]
+      },
+      "label": "What happens when",
+      "steps": {
+        "pass": {
+          "label": "Day 0",
+          "tag": "day 0",
+          "title": "We tell you",
+          "text": "When your server passes its plan's member limit, Reeve tells the server owner and shows it in your dashboard. Nothing changes yet."
+        },
+        "grace": {
+          "label": "Days 1 to 30",
+          "tag": "days 1 to 30",
+          "title": "30 days' grace",
+          "text": "Everything keeps working as it is. For those 30 days your screened-message allowance is raised to the next plan's, so a growing server doesn't run short. Change plan at any time, or do nothing if your numbers drop back."
+        },
+        "after": {
+          "label": "After 30 days",
+          "tag": "after 30 days",
+          "title": "If you haven't changed plan",
+          "text": "Your allowance goes back to your plan's. If it runs out, screening pauses until the next month, a top-up or a change of plan. Logs, cases, reports, tickets, appeals and AutoMod keep working."
+        }
+      },
+      "mock": {
+        "exampleNote": "An example message. Names, numbers and dates are made up.",
+        "name": "Reeve",
+        "app": "APP",
+        "time": "Today at 14:02",
+        "title": "Plan limit · Community",
+        "fields": [
+          [
+            "Members",
+            "About 5,240"
+          ],
+          [
+            "Plan",
+            "Community, up to 5,000 members"
+          ],
+          [
+            "Grace period",
+            "30 days, until 14 March"
+          ],
+          [
+            "Changes",
+            "None until then"
+          ]
+        ],
+        "text": "The Reading Room has passed 5,000 members, the limit for the Community plan.",
+        "buttons": [
+          "Compare plans",
+          "Open the dashboard"
+        ]
+      }
+    },
+    "packs": {
+      "heading": "Extra screened messages",
+      "lead": {
+        "tag": "extra screened messages",
+        "title": "Top up when a busy month runs you short",
+        "text": "A pack is used once your monthly allowance runs out. Each belongs to one server, and lasts 12 months.",
+        "chip": "available after launch"
+      },
+      "tags": {
+        "small": "small",
+        "medium": "medium",
+        "large": "large"
+      },
+      "title": "{count} screened messages",
+      "desc": {
+        "small": "For a busy week.",
+        "medium": "For an event or a launch.",
+        "large": "For a raid season, or a month of growth."
+      }
+    },
+    "compare": {
+      "heading": "Compare plans",
+      "toggle": "Compare plans in full",
+      "caption": "What each plan includes",
+      "rows": {
+        "members": "Members",
+        "messages": "Screened messages a month",
+        "packs": "Extra screened messages",
+        "records": "Cases, reports, tickets, appeals",
+        "response": "First response",
+        "urgent": "Urgent issues",
+        "dpa": "Signed data processing agreement",
+        "invoices": "Invoices"
+      },
+      "values": {
+        "upTo": "Up to {count}",
+        "any": "Any size",
+        "available": "Available",
+        "included": "Included",
+        "notIncluded": "Not included",
+        "planned": "Planned",
+        "days2": "Within 2 working days",
+        "day1": "Within 1 working day",
+        "sameDay": "Same working day where possible",
+        "hours4": "Within 4 working hours"
+      }
+    },
+    "faq": {
+      "heading": "Questions",
+      "items": [
+        {
+          "q": "What counts as a screened message?",
+          "a": "Each member's message the screen reads counts once, and an edit that changes the text counts again. Messages from staff and bots, ticket threads and channels left out of logging aren't screened and don't count. Nor do the checks and hosted reviews that follow."
+        },
+        {
+          "q": "What happens if we run out?",
+          "a": "Screening pauses until your allowance renews, or until you add a pack. Your admins are told in your log channel when 80% is used, and again if screening pauses. Reports, cases, tickets, appeals and AutoMod keep working."
+        },
+        {
+          "q": "What if our server grows past its plan?",
+          "a": "We tell you, and you get 30 days' grace with the next plan's allowance. We never move you to a bigger plan, or charge you more, without asking."
+        },
+        {
+          "q": "Is there a free plan?",
+          "a": "No permanent free plan. Screening every message costs us something for each server, so a free plan would be paid for by paying customers. Every plan starts with a 30-day free trial instead."
+        },
+        {
+          "q": "Can we pay annually?",
+          "a": "Not at launch. We plan to offer annual plans at ten months' price for twelve."
+        },
+        {
+          "q": "What happens if we cancel?",
+          "a": "You keep access until the end of the period you've paid for. Your community's data is kept for 30 days, with an export available for the first 14, then deleted. Unused packs are not refunded."
+        },
+        {
+          "q": "How do we pay?",
+          "a": "By card, on this site. Payments are processed by Stripe, and Reeve never sees your full card number. Prices exclude VAT, which is added at checkout where it applies."
+        },
+        {
+          "q": "Do we get a data processing agreement?",
+          "a": "Yes. Every customer agrees to our data processing agreement when they add Reeve, because your community's owner decides how members' data is used and we process it for them. A signed copy for organisations is planned."
+        }
+      ]
+    }
+  },
   "dashboard": {
     "kicker": "dashboard",
     "title": "Dashboard",
