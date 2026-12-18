@@ -31,6 +31,13 @@ test('a signed call reaches the route', async ({ request }) => {
   expect(refused.status()).toBe(400)
 })
 
+test('an unknown server\'s standing is unknown', async ({ request }) => {
+  const response = await request.get(`${unknown}/standing`, { headers: await signed('GET', `${unknown}/standing`) })
+  expect(response.status()).toBe(200)
+  expect(await response.json()).toEqual({ standing: 'unknown' })
+  expect((await request.get(`${unknown}/standing`)).status()).toBe(401)
+})
+
 test('a call with a query is refused, since the signature does not cover it', async ({ request }) => {
   const response = await request.get(`${unknown}/config?version=1`, { headers: await signed('GET', `${unknown}/config`) })
   expect(response.status()).toBe(400)
