@@ -52,7 +52,8 @@ test('on narrow screens the masthead Menu opens over the page and Escape closes 
   await expect(button).toBeFocused()
   await button.click()
   await expect(menu.getByRole('button', { name: 'Close menu' })).toBeFocused()
-  await menu.getByRole('link', { name: 'AI moderation' }).focus()
+  // Tab from the menu's last link leaves the menu, whichever pages are built.
+  await menu.getByRole('link').last().focus()
   await page.keyboard.press('Tab')
   await expect(menu).toBeHidden()
   await expect(button).toHaveAttribute('aria-expanded', 'false')
