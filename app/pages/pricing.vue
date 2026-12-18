@@ -312,6 +312,9 @@ const rows = computed(() => [
           <div
             id="compare-table"
             class="rv-table-wrap rv-pricing-table"
+            role="region"
+            tabindex="0"
+            :aria-label="t('pricing.compare.caption')"
             :hidden="!compareOpen"
           >
             <table class="rv-table">

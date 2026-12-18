@@ -932,7 +932,7 @@
         },
         {
           "q": "What happens if we run out?",
-          "a": "Screening pauses until your allowance renews, or until you add a pack. Your admins are told in your log channel when 80% is used, and again if screening pauses. Reports, cases, tickets, appeals and AutoMod keep working."
+          "a": "Screening pauses until your allowance renews, or until you add a pack or change plan. Your admins are told in your log channel when 80% is used, and again if screening pauses. Reports, cases, tickets, appeals and AutoMod keep working."
         },
         {
           "q": "What if our server grows past its plan?",
@@ -956,7 +956,7 @@
         },
         {
           "q": "Do we get a data processing agreement?",
-          "a": "Yes. Every customer agrees to our data processing agreement when they add Reeve, because your community's owner decides how members' data is used and we process it for them. A signed copy for organisations is planned."
+          "a": "Yes. Every customer will agree to our data processing agreement when they sign up, because your community's owner decides how members' data is used and we process it for them. A signed copy for organisations is planned."
         }
       ]
     }
