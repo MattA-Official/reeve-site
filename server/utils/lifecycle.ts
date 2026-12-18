@@ -1,8 +1,8 @@
 // Server lifecycle and entitlements (hosted build plan C6; hosted-plan.md, "Server lifecycle"). Turns a
 // server's subscription, member count and grace into its state and what the bot obeys. Kept apart from
 // the tasks and routes so tests can run it against an in-memory SQLite database.
-import { and, desc, eq, sql } from 'drizzle-orm'
-import { entitlements, lifecycleEvents, plans, servers, subscriptions } from '../db/schema/control'
+import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { entitlements, exports, lifecycleEvents, plans, servers, subscriptions } from '../db/schema/control'
 import type { ServerState } from '../db/schema/control'
 import type { BatchDatabase } from './config-store'
 import type { MeterSettings } from './meter'
@@ -235,9 +235,19 @@ async function checkServer(
 }
 
 // Records the deletion once the runtime has destroyed the server's database, key and config.
-// Any entitlement goes with it, an operator's included.
+// Any entitlement goes with it, an operator's included, and its exports end.
 export async function markDeleted(db: BatchDatabase, guild: string, now: Date): Promise<boolean> {
   const moved = await moveServer(db, guild, 'pending_deletion', 'deleted', `${DELETION_DAYS} days after removal started`, { type: 'system' }, now)
-  if (moved) await db.delete(entitlements).where(eq(entitlements.serverId, guild))
+  if (moved) {
+    await db.delete(entitlements).where(eq(entitlements.serverId, guild))
+    await endExports(db, guild)
+  }
   return moved
+}
+
+// Ends a deleted server's exports, so none can be downloaded once its data is gone. The runtime deletes the
+// zips themselves when it removes the server (exports/<guild>/).
+export async function endExports(db: BatchDatabase, guild: string): Promise<void> {
+  await db.update(exports).set({ state: 'expired' })
+    .where(and(eq(exports.serverId, guild), inArray(exports.state, ['queued', 'running', 'ready'])))
 }

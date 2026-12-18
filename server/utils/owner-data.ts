@@ -47,7 +47,7 @@ export interface OwnerData {
   removal: { deletesOn: Date, exportsUntil: Date } | null
 }
 
-async function removalDates(db: BatchDatabase, guild: string, state: string) {
+export async function removalDates(db: BatchDatabase, guild: string, state: string) {
   if (state !== 'pending_deletion') return null
   const since = await enteredAt(db, guild, 'pending_deletion')
   if (!since) return null

@@ -10,7 +10,7 @@ export default defineTask({
     const tidied = await tidyExports(db, now)
     let built = 0
     let failed = 0
-    const claimed = await claimQueued(db)
+    const claimed = await claimQueued(db, now)
     for (const row of claimed) {
       try {
         const link = controlLink({ context: context ?? {} })
