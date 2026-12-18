@@ -1,52 +1,62 @@
-// Sign a server up (D5): checks with Discord that the person manages it, writes it as `onboarding`, and
-// tells the runtime about it with a starter configuration, and answers with the link that adds the bot. The plan is checked but not stored: with payment stubbed there is
-// no subscription to put it on.
-import { createError, defineEventHandler, readBody, setResponseStatus, useRuntimeConfig } from 'nuxt/server'
+// Sign a server up (D5): checks with Discord that the person manages it and writes it as `onboarding`.
+// - With payment open: answers with a Stripe Checkout address. The card is taken there, the trial starts,
+//   and the runtime is told about the server only once Stripe confirms (sign-up/complete).
+// - Without (no Stripe key in this deploy): the stand-in from before payment was built. The runtime is told
+//   at once and the answer is the link that adds the bot.
+import { createError, defineEventHandler, readBody, setResponseStatus } from 'nuxt/server'
 import { db } from 'hub:db'
+import { liveSubscription, startPlanCheckout } from '../../../../../server/utils/billing'
 import { planSettings } from '../../../../../server/utils/meter-settings'
-import { DRAFT_PLANS } from '../../../../../server/utils/plans'
-import { callRuntime, controlLink } from '../../../../../server/utils/runtime'
-import { installUrl, liveOrStarter, registerServer } from '../../../../../server/utils/sign-up'
-import { guildParam, runtimeFailure } from '../../utils/config-routes'
+import { DRAFT_PLANS, plansOnSale } from '../../../../../server/utils/plans'
+import { registerServer } from '../../../../../server/utils/sign-up'
+import { billingStripe } from '../../../../../server/utils/stripe-config'
+import { billingFailure, siteOrigin } from '../../utils/billing-routes'
+import { guildParam } from '../../utils/config-routes'
 import { manageableNow, requireAccount } from '../../utils/dashboard-session'
+import { discordClientId, provisionAndLink } from '../../utils/provision'
 
 export default defineEventHandler(async (event) => {
   const account = await requireAccount(event)
   const body = await readBody(event).catch(() => null) as { guild?: unknown, plan?: unknown } | null
   const guildId = guildParam(body?.guild)
-  const plans = planSettings() ?? DRAFT_PLANS
-  if (typeof body?.plan !== 'string' || !plans.some(plan => plan.key === body.plan)) throw createError({ status: 400, statusText: 'Choose a plan' })
+  const call = billingStripe()
+  // With payment open, only a plan the database has on sale can be bought; the stand-in checks config.
+  const onSale = call ? await plansOnSale(db) : []
+  const keys = call ? onSale.map(plan => plan.key) : (planSettings() ?? DRAFT_PLANS).map(plan => plan.key)
+  if (typeof body?.plan !== 'string' || !keys.includes(body.plan)) throw createError({ status: 400, statusText: 'Choose a plan' })
   const guild = (await manageableNow(event, account)).find(candidate => candidate.id === guildId)
   if (!guild) throw createError({ status: 403, statusText: 'You do not manage this server' })
-  const clientId = (useRuntimeConfig().discord as { clientId?: string }).clientId
-  if (!clientId) throw createError({ status: 503, statusText: 'Sign-up is not set up' })
+  discordClientId()
   const answer = await registerServer(db, guild, account.userId, new Date())
   if (answer === 'taken' || answer === 'removed') {
     setResponseStatus(event, 409)
     return { error: answer }
   }
-  // Provisioning is safe to repeat: it stores the live bundle, so a sign-up that failed here can be retried.
-  const bundle = await liveOrStarter(db, guild.id, account.userId, new Date())
-  const link = controlLink(event)
+
+  if (!call) {
+    const url = await provisionAndLink(event, guild.id, account.userId)
+    setResponseStatus(event, answer === 'registered' ? 201 : 200)
+    return { installUrl: url }
+  }
+
+  // Already paying (a second tab, or back from Stripe twice): nothing more to buy, so straight to adding it.
+  if (await liveSubscription(db, guild.id)) {
+    return { installUrl: await provisionAndLink(event, guild.id, account.userId) }
+  }
+  const plan = onSale.find(candidate => candidate.key === body.plan)!
+  const back = `${siteOrigin()}/dashboard/add?server=${guild.id}`
   try {
-    const provisioned = await callRuntime(() => link.provision(guild.id, bundle))
-    // Already provisioned (a retried sign-up, or a server set up by hand on staging). Site versions only go
-    // up, so push the live bundle only when the bot runs nothing or an older version. When the bot is ahead,
-    // a /config set landed that the site hasn't recorded yet: leave it alone.
-    if (provisioned.already) {
-      const running = provisioned.configVersion ?? null
-      if (running === null || running < bundle.version) {
-        const pushed = await callRuntime(() => link.pushConfig(guild.id, bundle, running))
-        if (!pushed.applied) console.warn('sign-up: config push not applied', { guild: guild.id, reason: pushed.reason, current: pushed.current })
-      }
-      else if (running > bundle.version) {
-        console.warn('sign-up: bot is ahead of the site', { guild: guild.id, running, site: bundle.version })
-      }
-    }
+    const checkout = await startPlanCheckout(call, db, {
+      guild: guild.id,
+      accountId: account.userId,
+      plan,
+      // Stripe fills in {CHECKOUT_SESSION_ID} itself.
+      urls: { success: `${back}&checkout={CHECKOUT_SESSION_ID}`, cancel: `${back}&plan=${plan.key}&cancelled=1` },
+      now: new Date(),
+    })
+    return { checkoutUrl: checkout.url }
   }
   catch (error) {
-    runtimeFailure(error)
+    billingFailure(error)
   }
-  setResponseStatus(event, answer === 'registered' ? 201 : 200)
-  return { installUrl: installUrl(clientId, guild.id) }
 })

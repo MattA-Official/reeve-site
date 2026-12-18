@@ -95,6 +95,17 @@ export default defineNuxtConfig({
     operatorAlertEnvironment: environment,
     // The usage meter's draft figures (server/utils/meter-settings.ts): NUXT_METERING_LEASE_UNITS and
     // NUXT_METERING_PAYG_PENCE_PER100K.
+    // Billing in Stripe (server/utils/billing.ts, stripe-webhook.ts). Worker secrets: NUXT_STRIPE_SECRET_KEY
+    // (a test key everywhere but production, which keyAllowed enforces) and NUXT_STRIPE_WEBHOOK_SECRET, the
+    // endpoint's signing secret. NUXT_STRIPE_PORTAL_CONFIGURATION names a portal configuration; empty uses
+    // the account's default. With no key, sign-up keeps its stand-in payment step and Billing says payment
+    // isn't open.
+    stripe: {
+      secretKey: '',
+      webhookSecret: '',
+      portalConfiguration: '',
+      environment,
+    },
     metering: {
       leaseUnits: 10_000,
       paygPencePer100k: 300,
