@@ -25,7 +25,15 @@ test('AI may only delete a message or time out for up to an hour, and never quar
   await page.goto('/ai-moderation')
   const may = page.getByRole('heading', { level: 3, name: 'What AI may do', exact: true }).locator('..')
   await expect(may.getByRole('listitem')).toHaveText(['Delete a message', /^Time the member out for up to one hour/])
-  await expect(page.locator('main')).not.toContainText(/quarantine|Gemini|EEA/i)
+  await expect(page.locator('main')).not.toContainText(/quarantine|EEA|own hardware|local model/i)
+})
+
+test('the screen names who reads members\' messages and how much of chat Google sees', async ({ page }) => {
+  await page.goto('/ai-moderation')
+  const screen = page.getByRole('heading', { level: 3, name: 'Screen', exact: true }).locator('..')
+  await expect(screen).toContainText('Cloudflare')
+  await expect(screen).toContainText('Google')
+  await expect(screen).toContainText('44 in every 100 messages')
 })
 
 test('the example shows the names the hosted model sees, then hides them again', async ({ page }) => {

@@ -143,8 +143,8 @@
           "Time out, up to 1 hour"
         ],
         "points": [
-          "Members' messages are screened first by a model on our own hardware",
-          "Flagged messages with a little context, and reports, go to a hosted model with names and IDs replaced",
+          "A small model trained for your server reads members' messages and passes on the few it is unsure about",
+          "Flagged messages with a little context, and reports, go to hosted models with names and IDs replaced",
           "On its own it can delete a message or time out for up to an hour, and a person can undo both",
           "Kicks, bans and role changes are always a person's call"
         ]
@@ -544,10 +544,10 @@
   },
   "ai": {
     "title": "AI moderation",
-    "description": "How Reeve uses AI: a local model screens chat, a hosted model reviews only what it flags and reports, with names replaced first, and AI can only delete a message or time a member out for up to an hour.",
+    "description": "How Reeve uses AI: a small model trained for your server screens chat, larger hosted models check only what it passes on and reports, with names replaced first, and AI can only delete a message or time a member out for up to an hour.",
     "kicker": "ai moderation",
     "heading": "How Reeve uses AI",
-    "lead": "A model on our own hardware screens members' messages, and only what it flags, along with reports, goes to a larger hosted model, with names replaced first. AI can take two small actions on its own, and only under rules your admins choose. Everything else is a person's decision, and a person can overrule every AI action.",
+    "lead": "A small model, trained for your server, screens members' messages. Only the few it is unsure about, along with reports, go to larger hosted models, with names replaced first. AI can take two small actions on its own, and only under rules your admins choose. Everything else is a person's decision, and a person can overrule every AI action.",
     "contents": {
       "label": "on this page",
       "nav": "On this page",
@@ -559,16 +559,17 @@
     },
     "stages": {
       "heading": "The three stages",
-      "intro": "AI is off until an admin switches it on. When it is on, it works in three stages.",
+      "intro": "AI is off until it is switched on, and only your server's owner can switch screening on. When it is on, it works in three stages.",
       "screen": {
         "tag": "stage 1",
-        "title": "Local screen",
+        "title": "Screen",
         "text": [
-          "An open-weight safety model on our own hardware reads members' messages in small batches: by default, every 10 messages or 30 seconds, in each channel.",
-          "If a batch looks fine, the result is discarded, and we keep only daily counts, with nothing about who said what. No message is sent anywhere else at this stage."
+          "Cloudflare's embedding model turns each member's message, with names replaced, into a list of numbers. A small model trained for your server, kept in your server's own database, scores them for a possible rule breach or a member at risk. Most messages stop there.",
+          "About 8 in every 100 go on to Google's Gemini model for a closer check: the ones the small model is unsure about, plus about 1 in 200 picked at random to measure what it misses. Each goes with up to 10 earlier messages as context, so Google sees a large share of chat: 44 in every 100 messages on a test set.",
+          "Each night the small model learns from those checks and from your moderators' corrections. It aims to catch what an average moderator would, not everything, so members' reports still matter."
         ],
         "chips": [
-          "Our own hardware",
+          "Trained for your server",
           "Members' messages only"
         ]
       },
@@ -576,7 +577,7 @@
         "tag": "stage 2",
         "title": "Hosted review",
         "text": [
-          "When the screen flags messages, or a member reports something, a larger model from Anthropic (Claude), outside the UK, reviews them, with up to 10 earlier messages for context. It can ask once for more: by default, up to 50 earlier messages.",
+          "When the check flags a message, or a member reports something, a larger model from Anthropic (Claude), outside the UK, reviews it. For a flagged message it sees only the earlier messages the check has already read, so often the message alone.",
           "Names, user IDs, mentions, emails, phone numbers and Discord links are replaced first, and other links are cut down to their domain. A name typed in plain text for someone Reeve hasn't seen before can get through, and the words themselves are still sent. Attachments are never sent; the model only sees that there was an image or a file."
         ],
         "chips": [
@@ -727,8 +728,8 @@
       "points": [
         "Ordinary chat never goes to Anthropic. Only flagged messages, with the messages just before them, and reports go, along with any report or appeal a moderator asks to have summarised.",
         "Staff messages, ticket threads and channels left out of logging are never screened. A staff message can appear, labelled as staff, as context beside a flagged message. Reports about staff are never sent to a hosted model.",
-        "Safeguarding concerns, and messages under rules your admins keep from AI, are never sent on or acted on by AI. They go only to admins trusted with safeguarding, and the card shows no content. A member's report is different: the hosted model reviews it, with names replaced, even if it touches on safeguarding or falls under a rule kept from AI, unless it is about staff.",
-        "If the local model is down, screening pauses and Discord's AutoMod carries on. Reeve never falls back to sending all chat to a hosted model.",
+        "Safeguarding concerns, and messages under rules your admins keep from AI, are never sent on to another model or acted on by AI. The screen's check may read them, but it can only send them to admins trusted with safeguarding, and the card shows no content. A member's report is different: the hosted model reviews it, with names replaced, even if it touches on safeguarding or falls under a rule kept from AI, unless it is about staff.",
+        "If the screen's models can't be reached, or your plan's screened messages run out, messages go unscreened and Discord's AutoMod carries on. Reeve never falls back to sending all chat to a larger model.",
         "Attachments never go to a hosted model. It sees only that a message had an image or a file.",
         "For each hosted review, Reeve keeps a fingerprint of the prompt, by default for 12 months, never the prompt itself."
       ]
@@ -1206,7 +1207,7 @@
           "grantsHelp": "On top of the preset. Grants the preset already gives are ticked and can't be changed here.",
           "fromPreset": "from the preset",
           "isStaff": "Counts as staff",
-          "isStaffHelp": "Staff aren't screened by the local AI model, are exempt from AutoMod rules that exempt staff, and are protected as staff when reported or bulk banned. On by default when a preset is set.",
+          "isStaffHelp": "Staff aren't screened by AI, are exempt from AutoMod rules that exempt staff, and are protected as staff when reported or bulk banned. On by default when a preset is set.",
           "on": "On",
           "off": "Off",
           "removeNote": "To remove an entry, delete its section in TOML and sharing.",
@@ -1886,7 +1887,7 @@
         },
         "screening": {
           "name": "Message screening",
-          "desc": "The local model on our own hardware."
+          "desc": "The small model that reads every message, and the check it passes messages on to."
         },
         "review": {
           "name": "Hosted AI review",
