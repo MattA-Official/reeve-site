@@ -10,7 +10,7 @@ import { accounts, messagePacks, plans, servers, subscriptions } from '../db/sch
 import type { BatchDatabase } from './config-store'
 import type { PlanRow } from './plans'
 import type { StripeCall, StripeCheckoutSession, StripeInvoice, StripeList, StripePaymentMethod, StripePrice, StripeSubscription } from './stripe'
-import { invoiceSubscription } from './stripe'
+import { invoiceSubscription, StripeError } from './stripe'
 
 export const TRIAL_DAYS = 30
 // How long a top-up lasts.
@@ -114,9 +114,30 @@ interface CheckoutUrls {
 
 // Starts a sign-up: Stripe's own page takes the card, and the first payment comes after the trial. The
 // guild and account ride on the subscription, so the webhook knows which server it pays for.
-export async function startPlanCheckout(call: StripeCall, db: BatchDatabase, input: { guild: string, accountId: string, plan: PlanRow, urls: CheckoutUrls }): Promise<{ url: string, id: string }> {
+// How long a sign-up checkout stays open: Stripe's shortest. With earlier ones closed first, this keeps
+// two finished checkouts (two tabs, or leaving and starting again) for one server unlikely. The webhook
+// cancels a second subscription if it happens anyway (stripe-webhook.ts).
+export const CHECKOUT_MINUTES = 30
+
+// Closes this customer's open sign-up checkouts for the server, so only the newest can be finished.
+async function expireOpenPlanCheckouts(call: StripeCall, customer: string, guild: string): Promise<void> {
+  const open = await call<StripeList<StripeCheckoutSession>>({ method: 'GET', path: '/v1/checkout/sessions', params: { customer, status: 'open', limit: 100 } })
+  for (const session of open.data) {
+    if (session.mode !== 'subscription' || session.metadata?.guild !== guild) continue
+    try {
+      await call({ method: 'POST', path: `/v1/checkout/sessions/${session.id}/expire` })
+    }
+    catch (error) {
+      // Finished or expired since the list was read: nothing left to close.
+      if (!(error instanceof StripeError && error.status === 400)) throw error
+    }
+  }
+}
+
+export async function startPlanCheckout(call: StripeCall, db: BatchDatabase, input: { guild: string, accountId: string, plan: PlanRow, urls: CheckoutUrls, now: Date }): Promise<{ url: string, id: string }> {
   const price = await checkedPrice(call, planLookupKey(input.plan.key), input.plan.monthlyPricePence, 'monthly')
   const customer = await ensureCustomer(call, db, input.accountId)
+  await expireOpenPlanCheckouts(call, customer, input.guild)
   const trial = await trialAllowed(db, input.guild)
   // The account rides on the session only, so the way back can check the checkout is theirs. The
   // subscription needs only the server.
@@ -137,6 +158,7 @@ export async function startPlanCheckout(call: StripeCall, db: BatchDatabase, inp
         metadata: subscriptionMetadata,
       },
       metadata,
+      expires_at: Math.floor(input.now.getTime() / 1000) + CHECKOUT_MINUTES * 60,
       success_url: input.urls.success,
       cancel_url: input.urls.cancel,
     },
@@ -171,12 +193,12 @@ export async function startPackCheckout(call: StripeCall, db: BatchDatabase, inp
 }
 
 // A sign-up checkout the person came back from: theirs, for this server, and finished (card taken).
-export async function finishedPlanCheckout(call: StripeCall, sessionId: string, expect: { guild: string, accountId: string }): Promise<StripeCheckoutSession> {
+export async function finishedPlanCheckout(call: StripeCall, sessionId: string, expect: { guild: string, accountId: string }): Promise<StripeCheckoutSession & { subscription: string }> {
   if (!/^cs_[A-Za-z0-9_]+$/.test(sessionId)) throw new BillingError('session_mismatch')
   const session = await call<StripeCheckoutSession>({ method: 'GET', path: `/v1/checkout/sessions/${sessionId}` })
   if (session.mode !== 'subscription' || session.metadata?.guild !== expect.guild || session.metadata?.account !== expect.accountId) throw new BillingError('session_mismatch')
   if (session.status !== 'complete' || !session.subscription) throw new BillingError('session_open')
-  return session
+  return { ...session, subscription: session.subscription }
 }
 
 // Moves the subscription to another plan. Stripe prorates the difference on the next invoice; during a

@@ -52,6 +52,7 @@ export default defineEventHandler(async (event) => {
       plan,
       // Stripe fills in {CHECKOUT_SESSION_ID} itself.
       urls: { success: `${back}&checkout={CHECKOUT_SESSION_ID}`, cancel: `${back}&plan=${plan.key}&cancelled=1` },
+      now: new Date(),
     })
     return { checkoutUrl: checkout.url }
   }

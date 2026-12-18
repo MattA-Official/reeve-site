@@ -4,7 +4,7 @@ import { createClient } from '@libsql/client'
 import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/libsql'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { accounts, lifecycleEvents, messagePacks, plans, servers, subscriptions, webhookEvents } from '../../server/db/schema/control'
+import { accounts, adminAudit, lifecycleEvents, messagePacks, plans, servers, subscriptions, webhookEvents } from '../../server/db/schema/control'
 import type { BatchDatabase } from '../../server/utils/config-store'
 import {
   billingDetails,
@@ -20,7 +20,7 @@ import {
   startPlanCheckout,
 } from '../../server/utils/billing'
 import { DRAFT_PLANS, syncPlans } from '../../server/utils/plans'
-import { handleStripeEvent, HANDLED_EVENTS, pruneWebhookEvents, UnknownSubscription } from '../../server/utils/stripe-webhook'
+import { handleStripeEvent, HANDLED_EVENTS, pruneWebhookEvents, syncSubscription, UnknownSubscription } from '../../server/utils/stripe-webhook'
 import { FakeStripe } from '../fixtures/stripe/fake'
 
 const migrationsDir = resolve(__dirname, '../../server/db/migrations/sqlite')
@@ -53,7 +53,7 @@ const deliver = (type: string, object: object, at = now) => handleStripeEvent(db
 
 // Signs the server up the way the page does, and has Stripe finish the checkout and send its event.
 async function signUp(key = 'small') {
-  const checkout = await startPlanCheckout(stripe.call, db, { guild, accountId: owner, plan: await plan(key), urls })
+  const checkout = await startPlanCheckout(stripe.call, db, { guild, accountId: owner, plan: await plan(key), urls, now })
   const session = stripe.complete(checkout.id)
   await deliver('checkout.session.completed', session)
   return stripe.subscriptions.get(session.subscription!)!
@@ -84,8 +84,8 @@ describe('starting a checkout', () => {
   })
 
   it('asks for a card up front, a 30-day trial, and puts the server on the subscription', async () => {
-    const checkout = await startPlanCheckout(stripe.call, db, { guild, accountId: owner, plan: await plan('medium'), urls })
-    const sent = stripe.calls.find(call => call.path === '/v1/checkout/sessions')!.params as Record<string, unknown>
+    const checkout = await startPlanCheckout(stripe.call, db, { guild, accountId: owner, plan: await plan('medium'), urls, now })
+    const sent = stripe.calls.find(call => call.method === 'POST' && call.path === '/v1/checkout/sessions')!.params as Record<string, unknown>
     expect(sent).toMatchObject({
       mode: 'subscription',
       payment_method_collection: 'always',
@@ -96,27 +96,38 @@ describe('starting a checkout', () => {
       success_url: urls.success,
     })
     expect(sent.payment_method_types).toBeUndefined()
+    expect(sent.expires_at).toBe(Math.floor(now.getTime() / 1000) + 30 * 60)
     expect(checkout.url).toMatch(/^https:\/\/checkout\.stripe\.com\//)
+  })
+
+  it('closes the server\'s earlier open checkouts, so only the newest can be finished', async () => {
+    const first = await startPlanCheckout(stripe.call, db, { guild, accountId: owner, plan: await plan('small'), urls, now })
+    const pack = await startPackCheckout(stripe.call, db, { guild, accountId: owner, pack: DRAFT_PACKS[0]!, urls })
+    const second = await startPlanCheckout(stripe.call, db, { guild, accountId: owner, plan: await plan('medium'), urls, now })
+    expect(stripe.sessions.get(first.id)!.status).toBe('expired')
+    expect(stripe.sessions.get(second.id)!.status).toBe('open')
+    // A top-up isn't a sign-up, so it stays open.
+    expect(stripe.sessions.get(pack.id)!.status).toBe('open')
   })
 
   it('gives no second trial to a server that had a plan before', async () => {
     await signUp()
-    await startPlanCheckout(stripe.call, db, { guild, accountId: owner, plan: await plan('small'), urls })
-    const sent = stripe.calls.filter(call => call.path === '/v1/checkout/sessions').at(-1)!.params as Record<string, unknown>
+    await startPlanCheckout(stripe.call, db, { guild, accountId: owner, plan: await plan('small'), urls, now })
+    const sent = stripe.calls.filter(call => call.method === 'POST' && call.path === '/v1/checkout/sessions').at(-1)!.params as Record<string, unknown>
     expect((sent.subscription_data as { trial_period_days?: number }).trial_period_days).toBeUndefined()
   })
 
   it('refuses when the price in Stripe is not the one Reeve shows', async () => {
     stripe.priceFor('reeve_plan_small_monthly').unit_amount = 999
-    await expect(startPlanCheckout(stripe.call, db, { guild, accountId: owner, plan: await plan('small'), urls })).rejects.toMatchObject({ reason: 'price_mismatch' })
+    await expect(startPlanCheckout(stripe.call, db, { guild, accountId: owner, plan: await plan('small'), urls, now })).rejects.toMatchObject({ reason: 'price_mismatch' })
     stripe.priceFor('reeve_plan_small_monthly').active = false
-    await expect(startPlanCheckout(stripe.call, db, { guild, accountId: owner, plan: await plan('small'), urls })).rejects.toMatchObject({ reason: 'price_missing' })
-    expect(stripe.calls.some(call => call.path === '/v1/checkout/sessions')).toBe(false)
+    await expect(startPlanCheckout(stripe.call, db, { guild, accountId: owner, plan: await plan('small'), urls, now })).rejects.toMatchObject({ reason: 'price_missing' })
+    expect(stripe.calls.some(call => call.method === 'POST' && call.path === '/v1/checkout/sessions')).toBe(false)
   })
 
   it('sells a pack as a one-off payment with an invoice for the receipts', async () => {
     await startPackCheckout(stripe.call, db, { guild, accountId: owner, pack: DRAFT_PACKS[1]!, urls })
-    const sent = stripe.calls.find(call => call.path === '/v1/checkout/sessions')!.params as Record<string, unknown>
+    const sent = stripe.calls.find(call => call.method === 'POST' && call.path === '/v1/checkout/sessions')!.params as Record<string, unknown>
     expect(sent).toMatchObject({
       mode: 'payment',
       metadata: { kind: 'pack', guild, pack: 'medium', units: '500000', account: owner },
@@ -126,7 +137,7 @@ describe('starting a checkout', () => {
   })
 
   it('accepts only a finished checkout for this person and server on the way back', async () => {
-    const checkout = await startPlanCheckout(stripe.call, db, { guild, accountId: owner, plan: await plan('small'), urls })
+    const checkout = await startPlanCheckout(stripe.call, db, { guild, accountId: owner, plan: await plan('small'), urls, now })
     await expect(finishedPlanCheckout(stripe.call, checkout.id, { guild, accountId: owner })).rejects.toMatchObject({ reason: 'session_open' })
     stripe.complete(checkout.id)
     await expect(finishedPlanCheckout(stripe.call, checkout.id, { guild, accountId: '111111111111111111' })).rejects.toMatchObject({ reason: 'session_mismatch' })
@@ -252,6 +263,53 @@ describe('the webhook', () => {
     const session = stripe.sessions.get(checkout.id)!
     session.status = 'complete'
     expect(await deliver('checkout.session.completed', session)).toBe('ignored')
+    expect(await db.select().from(messagePacks)).toHaveLength(0)
+  })
+
+  it('puts the server on its trial on the way back from Stripe, before the webhook, and the webhook agrees', async () => {
+    const checkout = await startPlanCheckout(stripe.call, db, { guild, accountId: owner, plan: await plan('small'), urls, now })
+    const session = stripe.complete(checkout.id)
+    // What /api/sign-up/complete does.
+    const finished = await finishedPlanCheckout(stripe.call, checkout.id, { guild, accountId: owner })
+    expect(await syncSubscription(db, stripe.call, finished.subscription, meter, now)).toBe('handled')
+    expect(await state()).toBe('trial')
+    await deliver('checkout.session.completed', session, new Date(now.getTime() + 1000))
+    expect(await subscriptionRows()).toHaveLength(1)
+    expect(await state()).toBe('trial')
+  })
+
+  it('cancels a second subscription for a server at once, and tells the operators', async () => {
+    const first = await signUp()
+    // Finished from another tab before the first one closed it.
+    const second = stripe.subscription({ customer: first.customer, lookupKey: 'reeve_plan_medium_monthly', metadata: { guild, plan: 'medium' }, trialDays: 30 })
+    expect(await deliver('customer.subscription.created', second)).toBe('ignored')
+    expect(second.status).toBe('canceled')
+    expect(first.status).toBe('trialing')
+    expect((await subscriptionRows()).map(row => row.stripeSubscriptionId)).toEqual([first.id])
+    const [alert] = await db.select().from(adminAudit)
+    expect(alert).toMatchObject({ operatorId: 'stripe', action: 'second subscription cancelled', serverId: guild })
+    expect(alert!.reason).toMatch(/nothing was charged/)
+
+    // Stripe's own news of the cancel changes nothing about the plan the server is on.
+    await deliver('customer.subscription.deleted', second, new Date(now.getTime() + 1000))
+    expect(await state()).toBe('trial')
+    const [running] = await db.select().from(subscriptions).where(eq(subscriptions.status, 'trialing'))
+    expect(running!.stripeSubscriptionId).toBe(first.id)
+  })
+
+  it('asks for a refund in the audit log when the second subscription was charged', async () => {
+    const first = await signUp()
+    const second = stripe.subscription({ customer: first.customer, lookupKey: 'reeve_plan_small_monthly', metadata: { guild }, status: 'active' })
+    await deliver('customer.subscription.created', second)
+    expect((await db.select().from(adminAudit))[0]!.reason).toMatch(/refund it in Stripe/)
+  })
+
+  it('ignores subscriptions and payments that are not Reeve\'s, so Stripe stops sending them', async () => {
+    const other = stripe.subscription({ customer: 'cus_x', lookupKey: 'reeve_plan_small_monthly', metadata: {} })
+    expect(await deliver('customer.subscription.created', other)).toBe('ignored')
+    expect(await deliver('checkout.session.completed', { id: 'cs_x', mode: 'payment', payment_status: 'paid', metadata: { kind: 'pack' } })).toBe('ignored')
+    expect(await deliver('checkout.session.completed', { id: 'cs_y', mode: 'payment', payment_status: 'paid', metadata: { kind: 'gift', guild } })).toBe('ignored')
+    expect(await subscriptionRows()).toHaveLength(0)
     expect(await db.select().from(messagePacks)).toHaveLength(0)
   })
 

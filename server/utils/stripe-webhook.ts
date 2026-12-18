@@ -8,7 +8,7 @@
 //   reads the subscription from Stripe as it is now and writes that, so a late, older event can't undo a
 //   newer one.
 import { and, desc, eq, isNull, lt } from 'drizzle-orm'
-import { messagePacks, plans, servers, subscriptions, webhookEvents } from '../db/schema/control'
+import { adminAudit, messagePacks, plans, servers, subscriptions, webhookEvents } from '../db/schema/control'
 import type { BatchDatabase } from './config-store'
 import { applySubscription } from './lifecycle'
 import type { MeterSettings } from './meter'
@@ -51,12 +51,10 @@ async function dispatch(db: BatchDatabase, call: StripeCall, event: StripeEvent,
     case 'checkout.session.async_payment_succeeded': {
       const session = object as unknown as StripeCheckoutSession
       if (session.mode === 'subscription' && session.subscription) {
-        await syncSubscription(db, call, session.subscription, meter, now)
-        return 'handled'
+        return await syncSubscription(db, call, session.subscription, meter, now)
       }
       if (session.mode === 'payment' && session.payment_status === 'paid' && session.metadata?.kind === 'pack') {
-        await grantPack(db, session, now)
-        return 'handled'
+        return await grantPack(db, session, now)
       }
       return 'ignored'
     }
@@ -65,14 +63,12 @@ async function dispatch(db: BatchDatabase, call: StripeCall, event: StripeEvent,
     case 'customer.subscription.deleted':
     case 'customer.subscription.paused':
     case 'customer.subscription.resumed':
-      await syncSubscription(db, call, String(object.id), meter, now)
-      return 'handled'
+      return await syncSubscription(db, call, String(object.id), meter, now)
     case 'invoice.paid':
     case 'invoice.payment_failed': {
       const subscription = invoiceSubscription(object as unknown as StripeInvoice)
       if (!subscription) return 'ignored'
-      await syncSubscription(db, call, subscription, meter, now)
-      return 'handled'
+      return await syncSubscription(db, call, subscription, meter, now)
     }
     default:
       return 'ignored'
@@ -91,18 +87,26 @@ async function planForPrice(db: BatchDatabase, lookupKey: string | null): Promis
 }
 
 export class UnknownSubscription extends Error {
-  constructor(readonly reason: 'no_guild' | 'no_server' | 'no_plan') {
+  constructor(readonly reason: 'no_server' | 'no_plan') {
     super(`Stripe subscription not for a known server: ${reason}`)
   }
 }
 
+// Who the webhook's own audit rows are by: no person, so not a Discord ID.
+export const STRIPE_ACTOR = 'stripe'
+
 // Reads the subscription from Stripe and writes it, then moves the server's lifecycle to match.
-// Throws for a subscription Reeve can't place, so the event stays unprocessed and the operator sees it in
-// Stripe's list of failed deliveries.
-export async function syncSubscription(db: BatchDatabase, call: StripeCall, subscriptionId: string, meter: MeterSettings, now: Date): Promise<void> {
+//
+// - No server in its metadata: not Reeve's (made by hand in Stripe's dashboard, or another product on the
+//   account). Ignored, so Stripe doesn't retry it for days and switch the endpoint off.
+// - A server or plan Reeve doesn't know: throws, so the event stays unprocessed and the operator sees it in
+//   Stripe's list of failed deliveries.
+// - A second running subscription for a server that has one (two checkouts finished from two tabs):
+//   cancelled in Stripe straight away, not adopted, and written to the operators' audit log.
+export async function syncSubscription(db: BatchDatabase, call: StripeCall, subscriptionId: string, meter: MeterSettings, now: Date): Promise<EventOutcome> {
   const subscription = await call<StripeSubscription>({ method: 'GET', path: `/v1/subscriptions/${subscriptionId}` })
   const guild = subscription.metadata?.guild
-  if (!guild) throw new UnknownSubscription('no_guild')
+  if (!guild) return 'ignored'
   const [server] = await db.select({ id: servers.id }).from(servers).where(eq(servers.id, guild))
   if (!server) throw new UnknownSubscription('no_server')
   const item = subscription.items.data[0]
@@ -124,23 +128,38 @@ export async function syncSubscription(db: BatchDatabase, call: StripeCall, subs
   }
   // The server's newest subscription is the one it is on (lifecycle.ts latestSubscription). A late event
   // about an old, ended subscription must not make it the newest again while another is running.
-  if (ENDED_STATUSES.has(subscription.status)) {
-    const others = await db.select({ id: subscriptions.stripeSubscriptionId, status: subscriptions.status, updatedAt: subscriptions.updatedAt })
-      .from(subscriptions).where(eq(subscriptions.serverId, guild))
-    const running = others.some(other => other.id !== subscription.id && !ENDED_STATUSES.has(other.status))
-    if (running) row.updatedAt = others.find(other => other.id === subscription.id)?.updatedAt ?? new Date(0)
+  const others = await db.select({ id: subscriptions.stripeSubscriptionId, status: subscriptions.status, updatedAt: subscriptions.updatedAt })
+    .from(subscriptions).where(eq(subscriptions.serverId, guild))
+  const known = others.find(other => other.id === subscription.id)
+  const running = others.some(other => other.id !== subscription.id && !ENDED_STATUSES.has(other.status))
+  if (running && !known && !ENDED_STATUSES.has(subscription.status)) {
+    await refuseSecond(db, call, subscription, guild, now)
+    return 'ignored'
   }
+  if (ENDED_STATUSES.has(subscription.status) && running) row.updatedAt = known?.updatedAt ?? new Date(0)
   await db.insert(subscriptions).values({ ...row, stripeSubscriptionId: subscription.id })
     .onConflictDoUpdate({ target: subscriptions.stripeSubscriptionId, set: row })
   await applySubscription(db, guild, meter, now)
+  return 'handled'
+}
+
+// A server has one plan. A second subscription is cancelled at once: in a trial nothing has been charged;
+// without one the first payment was taken, so the audit row tells the operator to refund it.
+async function refuseSecond(db: BatchDatabase, call: StripeCall, subscription: StripeSubscription, guild: string, now: Date): Promise<void> {
+  const charged = subscription.status !== 'trialing'
+  await call({ method: 'DELETE', path: `/v1/subscriptions/${subscription.id}` })
+  const reason = `Second subscription ${subscription.id} for a server that already has one, cancelled.${charged ? ' Its first payment may have been taken: refund it in Stripe.' : ' It was in its trial, so nothing was charged.'}`
+  await db.insert(adminAudit).values({ operatorId: STRIPE_ACTOR, action: 'second subscription cancelled', serverId: guild, reason, at: now })
+  console.error('stripe webhook: second subscription cancelled', { guild, subscription: subscription.id, charged })
 }
 
 // A top-up that was paid for. The payment's ID is unique in message_packs, so a repeat adds nothing.
-async function grantPack(db: BatchDatabase, session: StripeCheckoutSession, now: Date): Promise<void> {
+// One without a server or a size isn't Reeve's, and is ignored.
+async function grantPack(db: BatchDatabase, session: StripeCheckoutSession, now: Date): Promise<EventOutcome> {
   const guild = session.metadata?.guild
   const units = Number(session.metadata?.units)
   const payment = session.payment_intent ?? session.id
-  if (!guild || !Number.isInteger(units) || units <= 0) throw new UnknownSubscription('no_guild')
+  if (!guild || !Number.isInteger(units) || units <= 0) return 'ignored'
   const [server] = await db.select({ id: servers.id }).from(servers).where(eq(servers.id, guild))
   if (!server) throw new UnknownSubscription('no_server')
   await db.insert(messagePacks).values({
@@ -151,6 +170,7 @@ async function grantPack(db: BatchDatabase, session: StripeCheckoutSession, now:
     expiresAt: addMonths(now, PACK_MONTHS),
     stripePaymentId: payment,
   }).onConflictDoNothing()
+  return 'handled'
 }
 
 // Stripe stops retrying an event after three days, so a record older than this can't stop a repeat.

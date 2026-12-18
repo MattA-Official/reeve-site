@@ -21,6 +21,8 @@ interface Params {
   subscription_data?: { trial_period_days?: number, metadata: Record<string, string> }
   cancel_at_period_end?: boolean
   trial_end?: number
+  status?: string
+  expires_at?: number
 }
 
 export class FakeStripe {
@@ -93,6 +95,17 @@ export class FakeStripe {
       this.sessions.set(session.id, session)
       return session
     }
+    if (method === 'GET' && path === '/v1/checkout/sessions') {
+      return { data: [...this.sessions.values()].filter(session => session.customer === p.customer && (!p.status || session.status === p.status)), has_more: false }
+    }
+    match = /^\/v1\/checkout\/sessions\/(\w+)\/expire$/.exec(path)
+    if (method === 'POST' && match) {
+      const session = this.sessions.get(match[1]!) ?? this.missing()
+      if (session.status !== 'open') throw new StripeError(400, 'invalid_request_error', null, 'Only open sessions can be expired')
+      session.status = 'expired'
+      session.url = null
+      return session
+    }
     match = /^\/v1\/checkout\/sessions\/(\w+)$/.exec(path)
     if (method === 'GET' && match) return this.sessions.get(match[1]!) ?? this.missing()
     match = /^\/v1\/subscriptions\/(\w+)$/.exec(path)
@@ -100,6 +113,11 @@ export class FakeStripe {
       const subscription = this.subscriptions.get(match[1]!)
       if (!subscription) return this.missing()
       if (method === 'GET') return subscription
+      if (method === 'DELETE') {
+        if (subscription.status === 'canceled') throw new StripeError(400, 'invalid_request_error', null, 'Already cancelled')
+        subscription.status = 'canceled'
+        return subscription
+      }
       if (p.cancel_at_period_end !== undefined) subscription.cancel_at_period_end = p.cancel_at_period_end
       if (p.items) {
         const item = subscription.items.data.find(each => each.id === p.items![0]!.id)!
@@ -126,6 +144,7 @@ export class FakeStripe {
   complete(sessionId: string, email = 'owner@example.test'): StripeCheckoutSession {
     const session = this.sessions.get(sessionId)!
     const params = this.sent.get(sessionId)!
+    if (session.status !== 'open') throw new Error(`FakeStripe: checkout ${sessionId} is ${session.status}`)
     session.status = 'complete'
     session.customer_details = { email }
     if (session.mode === 'subscription') {
