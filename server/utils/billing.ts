@@ -114,10 +114,11 @@ interface CheckoutUrls {
 
 // Starts a sign-up: Stripe's own page takes the card, and the first payment comes after the trial. The
 // guild and account ride on the subscription, so the webhook knows which server it pays for.
-// How long a sign-up checkout stays open: Stripe's shortest. With earlier ones closed first, this keeps
-// two finished checkouts (two tabs, or leaving and starting again) for one server unlikely. The webhook
-// cancels a second subscription if it happens anyway (stripe-webhook.ts).
-export const CHECKOUT_MINUTES = 30
+// How long a sign-up checkout stays open. With earlier ones closed first, a short life keeps two finished
+// checkouts (two tabs, or leaving and starting again) for one server unlikely; the webhook cancels a
+// second subscription if it happens anyway (stripe-webhook.ts). Stripe's shortest is 30 minutes from when
+// it creates the session, and `now` is read before the calls that come first, so five minutes' margin.
+export const CHECKOUT_MINUTES = 35
 
 // Closes this customer's open sign-up checkouts for the server, so only the newest can be finished.
 async function expireOpenPlanCheckouts(call: StripeCall, customer: string, guild: string): Promise<void> {

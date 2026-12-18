@@ -96,8 +96,14 @@ describe('starting a checkout', () => {
       success_url: urls.success,
     })
     expect(sent.payment_method_types).toBeUndefined()
-    expect(sent.expires_at).toBe(Math.floor(now.getTime() / 1000) + 30 * 60)
+    expect(sent.expires_at).toBe(Math.floor(now.getTime() / 1000) + 35 * 60)
     expect(checkout.url).toMatch(/^https:\/\/checkout\.stripe\.com\//)
+  })
+
+  it('leaves Stripe at least 30 minutes for the checkout, even when the calls before it take a while', async () => {
+    // The fake's clock moves on, as Stripe's would while the price, customer and old checkouts are read.
+    stripe.clock += 4 * 60
+    await expect(startPlanCheckout(stripe.call, db, { guild, accountId: owner, plan: await plan('small'), urls, now })).resolves.toMatchObject({ url: expect.any(String) })
   })
 
   it('closes the server\'s earlier open checkouts, so only the newest can be finished', async () => {
