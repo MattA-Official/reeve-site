@@ -139,6 +139,10 @@ export default defineNuxtConfig({
     // Legal documents are drafts for Matt and legal advice: prerendered for review, unlinked, and kept
     // out of search and the sitemap until they are final.
     '/legal/**': { robots: false, sitemap: false },
+    // The support page names no contact yet (app.config reeve.support), so it stays out of search and the
+    // sitemap. llms-full.txt and /support.md still carry it, saying no contact is published yet. Remove this
+    // when a support server or email is set.
+    '/support': { robots: false, sitemap: false },
     '/api/beta': {
       security: {
         rateLimiter: {

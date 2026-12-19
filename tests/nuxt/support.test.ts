@@ -53,7 +53,7 @@ describe('support page', () => {
       const links = page.findAll('#routes a').map(a => a.attributes('href'))
       expect(links).toContain('mailto:help@example.com')
       expect(links).toContain('mailto:privacy@example.com')
-      expect(page.get('#routes').text()).toContain('security@example.com')
+      expect(links).toContain('mailto:security@example.com')
     },
   ))
 

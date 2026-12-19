@@ -152,8 +152,19 @@ const toggle = (index: number) => {
             {{ t('support.routes.security.title') }}
           </h3>
           <p class="rv-support-text">
-            {{ t('support.routes.security.text', { contact: security }) }}
+            {{ t('support.routes.security.text') }}
           </p>
+          <a
+            v-if="security.includes('@')"
+            class="rv-support-link"
+            :href="`mailto:${security}`"
+          >{{ t('support.routes.security.link', { address: security }) }}</a>
+          <a
+            v-else
+            class="rv-support-link"
+            :href="security"
+            rel="noopener"
+          >{{ security }}</a>
         </li>
         <li class="rv-card rv-tone-special rv-span-2">
           <span class="rv-tag">{{ t('support.routes.covered.tag') }}</span>
