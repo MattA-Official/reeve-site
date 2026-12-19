@@ -8,7 +8,7 @@ points:
   - title: Off until you choose
     text: Only the server owner can turn it on or test it.
   - title: Most chat stops at your server
-    text: About 1 message in 12 goes on to a fuller check.
+    text: A small share goes on to a fuller check, about 1 in 12 on our test set.
   - title: It suggests, people decide
     text: Every flag is a card for your team.
   - title: It doesn't learn from your chat
@@ -23,9 +23,9 @@ Screening reads each new message in your server, except messages from staff and 
 
 **A quick score for every message.** Cloudflare's embedding model turns each message into numbers. Two small classifiers score those numbers: one for a possible safeguarding concern, one for any rule break. Most messages stop here.
 
-**A fuller check for the few it's unsure about.** About 8 or 9 messages in 100 go on to a check by Google's Gemini model, through Cloudflare, with zero data retention. So does a small random sample, 5 in every 1,000, to measure what the classifiers miss. The check sees the message with up to 10 earlier messages from the same channel, and your rules, including the internal guidance only staff read.
+**A fuller check for the few it's unsure about.** A small share of messages go on to a check by Google's Gemini model: about 8 or 9 in 100 on our test set, and more or fewer in your community depending on its chat. They go through Cloudflare, with zero data retention. So does a small random sample, 5 in every 1,000, to measure what the classifiers miss. The check sees the message with up to 10 earlier messages from the same channel, and your rules, including the internal guidance only staff read.
 
-Because of those earlier messages, the check sees far more than 1 message in 12: 44 in every 100 on our test set, and we estimate about 62 in every 100 in a long, busy channel. [Privacy and trust](/privacy) sets out who receives what.
+Because of those earlier messages, the check sees far more than that share: 44 in every 100 on our test set, and we estimate about 62 in every 100 in a long, busy channel. [Privacy and trust](/privacy) sets out who receives what.
 
 ## 3. What happens to a flag
 

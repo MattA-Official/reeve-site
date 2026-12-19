@@ -84,7 +84,7 @@ export const SETTINGS: Record<'logging' | 'tickets' | 'reports' | 'appeals' | 'r
     days('automod_events', 180, 7),
     days('llm_reviews', 180),
     days('concerns', 730),
-    days('triage_labels', 30, 1, 90),
+    // triage_labels is left off: with TRIAGE_LEARNING=fixed hosted Reeve keeps no screening examples.
   ],
   // The hosted model's settings. The local model's ([llm.stage1], [llm.local]) aren't used in hosted Reeve,
   // and the screen's mode is the owner's, on the Screening tab.

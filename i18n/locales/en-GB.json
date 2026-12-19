@@ -565,7 +565,7 @@
         "title": "Screen",
         "text": [
           "An embedding model on Cloudflare turns each member's message, with names replaced, into a list of numbers. A small model scores them for a possible rule breach or a member at risk. Most messages stop there.",
-          "About 8 in every 100 go on to Google's Gemini model for a closer check: the ones the small model scores highest, plus about 1 in 200 picked at random to measure what it misses. Each goes with up to 10 earlier messages as context, so Google sees a large share of chat: 44 in every 100 messages on a test set of invented conversations, and we estimate about 62 in every 100 in a long, busy channel.",
+          "A small share, about 8 in every 100 on a test set and more or fewer in each community, go on to Google's Gemini model for a closer check: the ones the small model scores highest, plus about 1 in 200 picked at random to measure what it misses. Each goes with up to 10 earlier messages as context, so Google sees a large share of chat: 44 in every 100 messages on a test set of invented conversations, and we estimate about 62 in every 100 in a long, busy channel.",
           "The small model was trained only on examples that models wrote from the rules, never on real chat, and it doesn't learn from your server's messages. It aims to catch what an average moderator would, not everything, so members' reports still matter. In test mode the screen sends messages to Google in the same way, but shows your moderators nothing except alerts about a member who may be at risk."
         ],
         "chips": [
@@ -1096,7 +1096,7 @@
             "Deleted"
           ],
           [
-                        "AutoMod events",
+            "AutoMod events",
             "6 months",
             "Yes",
             "Deleted, and review cards cleared"
@@ -2110,7 +2110,7 @@
           },
           "retention_triage_labels": {
             "label": "Days screening examples are kept",
-            "help": "Reeve doesn't keep screening examples at the moment, so this has no effect. 1 to 90."
+            "help": "How long screening examples would be kept. Reeve doesn't keep any, so this has no effect. 1 to 90."
           },
           "notNumber": "Enter a number, such as 30 or 0.5.",
           "notSet": "Not set.",
