@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  authorizeUrl, DEFAULT_RETURN, DiscordError, exchangeCode, isSignedIn, manageableGuilds, newState, parseAllowedUsers, revokeToken, safeReturnPath, statesMatch,
+  authorizeUrl, DEFAULT_RETURN, DiscordError, exchangeCode, isSignedIn, manageableGuilds, maySignIn, newState, parseAllowedUsers, revokeToken, safeReturnPath, statesMatch,
 } from '../../layers/dashboard/server/utils/discord-auth'
 
 describe('the Discord authorise link', () => {
@@ -112,5 +112,25 @@ describe('revoking a token', () => {
       throw new Error('offline')
     })
     expect(await revokeToken({ clientId: 'id', clientSecret: 'secret', token: 'token' }, fetcher)).toBe(false)
+  })
+})
+
+describe('maySignIn', () => {
+  const me = '123456789012345678'
+  const other = '223456789012345678'
+
+  it('lets in only listed people when the allowlist is set, even with sign-up open', () => {
+    expect(maySignIn(me, [me], false)).toBe(true)
+    expect(maySignIn(other, [me], false)).toBe(false)
+    expect(maySignIn(other, [me], true)).toBe(false)
+    expect(maySignIn(other, me, 'true')).toBe(false)
+  })
+
+  it('lets everyone in with an empty allowlist only where sign-up is open', () => {
+    expect(maySignIn(other, [], true)).toBe(true)
+    expect(maySignIn(other, '', 'true')).toBe(true)
+    expect(maySignIn(other, [], false)).toBe(false)
+    expect(maySignIn(other, '', 'false')).toBe(false)
+    expect(maySignIn(other, undefined, undefined)).toBe(false)
   })
 })

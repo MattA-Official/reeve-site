@@ -1,7 +1,10 @@
+import { launched } from '../launch'
+
 export default defineAppConfig({
   reeve: {
     // Soon (before launch) or Live (after). Switches the header action, the badge and the footer links.
-    launched: false,
+    // Set in launch.ts, which also turns the production dashboard on.
+    launched,
     // Pages that exist. The header and footer link only to these, so the prerender never meets a missing
     // page. Add a page's path here in the PR that builds it.
     builtPages: ['/how-it-works', '/ai-moderation', '/status', '/pricing', '/privacy', '/docs', '/about'] as string[],

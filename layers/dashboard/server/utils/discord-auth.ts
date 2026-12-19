@@ -125,14 +125,22 @@ function permissionBits(value: string | undefined): bigint {
   }
 }
 
-// Who may sign in. Until the dashboard has its privacy notice and retention, staging lets in only the
-// Discord user IDs listed in NUXT_DASHBOARD_ALLOWED_USERS (comma-separated), and refuses everyone else
-// before anything about them is stored. An empty list lets no one in.
+// A list of Discord user IDs, such as NUXT_DASHBOARD_ALLOWED_USERS or NUXT_DASHBOARD_OPERATORS.
 // The value is a JSON array of strings on Workers, or a comma-separated string. A number is refused: an
 // ID that has been through a JavaScript number may no longer be the same ID.
 export function parseAllowedUsers(value: unknown): Set<string> {
   const items = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',') : []
   return new Set(items.filter((id): id is string => typeof id === 'string').map(id => id.trim()).filter(id => /^\d{17,20}$/.test(id)))
+}
+
+// Who may sign in. A non-empty allowlist (NUXT_DASHBOARD_ALLOWED_USERS) lets in only the people on it,
+// wherever the site runs. An empty one lets everyone in only where sign-up is open, which the build sets
+// on production alone; on staging, locally and in CI an empty list lets no one in, so a lost variable
+// never opens a test deploy. Anyone turned away is refused before anything about them is stored.
+export function maySignIn(userId: string, allowedUsers: unknown, openSignUp: unknown): boolean {
+  const allowed = parseAllowedUsers(allowedUsers)
+  if (allowed.size > 0) return allowed.has(userId)
+  return openSignUp === true || openSignUp === 'true'
 }
 
 export function displayName(user: DiscordUser): string {
