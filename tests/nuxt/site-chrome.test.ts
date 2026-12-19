@@ -44,6 +44,12 @@ describe('SiteHeader', () => {
     expect(actionLinks(header)).toEqual(['Sign in', 'Add to Discord'])
   })
 
+  it('after launch sends Add to Discord to the dashboard sign-up and Sign in to the dashboard', async () => {
+    setSite({ launched: true, builtPages: [] })
+    const header = await mountSuspended(SiteHeader)
+    expect(header.findAll('.rv-header-actions a').map(a => a.attributes('href'))).toEqual(['/dashboard', '/dashboard/add'])
+  })
+
   it('has no Menu button when there is nothing to list', async () => {
     const header = await mountSuspended(SiteHeader)
     expect(menuButton(header).exists()).toBe(false)

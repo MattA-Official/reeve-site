@@ -4,6 +4,13 @@ export interface SiteLink {
   to: string
 }
 
+// After launch, Add to Discord opens the dashboard's sign-up (layers/dashboard, pages/dashboard/add.vue):
+// sign in, choose a server and a plan, pay, then add the bot with the install link the dashboard builds. A raw
+// install link would skip the plan. The dashboard is always prerendered, so these never wait on builtPages.
+export const signUpPath = '/dashboard/add'
+export const signInPath = '/dashboard'
+const dashboardPaths = [signUpPath, signInPath]
+
 export interface FooterColumn {
   key: 'product' | 'resources' | 'company'
   links: SiteLink[]
@@ -43,7 +50,7 @@ function footerColumns(launched: boolean): FooterColumn[] {
         { label: 'nav.about', to: '/about' },
         { label: 'nav.support', to: '/support' },
         { label: 'nav.legal', to: '/legal' },
-        ...(launched ? [{ label: 'nav.signIn', to: '/dashboard' }] : []),
+        ...(launched ? [{ label: 'nav.signIn', to: signInPath }] : []),
       ],
     },
   ]
@@ -51,7 +58,7 @@ function footerColumns(launched: boolean): FooterColumn[] {
 
 export function useSiteLinks() {
   const { reeve } = useAppConfig()
-  const built = (link: SiteLink) => reeve.builtPages.includes(link.to)
+  const built = (link: SiteLink) => reeve.builtPages.includes(link.to) || dashboardPaths.includes(link.to)
 
   return {
     isBuilt: (path: string) => reeve.builtPages.includes(path),
@@ -63,12 +70,12 @@ export function useSiteLinks() {
     // The header's one primary action: Join the beta before launch, Add to Discord after.
     action: computed<SiteLink | null>(() => {
       const link = reeve.launched
-        ? { label: 'header.addToDiscord', to: '/sign-up' }
+        ? { label: 'header.addToDiscord', to: signUpPath }
         : { label: 'header.joinBeta', to: '/sign-up' }
       return built(link) ? link : null
     }),
     signIn: computed<SiteLink | null>(() => {
-      const link = { label: 'nav.signIn', to: '/dashboard' }
+      const link = { label: 'nav.signIn', to: signInPath }
       return reeve.launched && built(link) ? link : null
     }),
   }
