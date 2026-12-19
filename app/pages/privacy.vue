@@ -41,6 +41,12 @@ const processors = [
 ] as const
 
 const rights = ['see', 'erase', 'complain'] as const
+// Members' own guide to their data (Discord Developer Terms 5(b): an easy way to ask for deletion).
+const memberGuide = '/docs/privacy/your-data-as-a-member'
+// Reeve's privacy contact (app.config reeve.privacy.contact), an email address. Until it is set, members
+// reach Reeve through their community's staff.
+const { reeve } = useAppConfig()
+const contact = computed(() => reeve.privacy.contact.trim())
 
 const legalDocs = [
   { key: 'member', path: '/legal/member-privacy-notice' },
@@ -273,6 +279,20 @@ const legalDocs = [
           >
             <template #command>
               <code class="rv-code-inline">{{ t(`privacy.rights.cards.${item}.command`) }}</code>
+            </template>
+            <template #guide>
+              <NuxtLink :to="localePath(memberGuide)">{{ t('privacy.rights.cards.see.guide') }}</NuxtLink>
+            </template>
+          </i18n-t>
+          <i18n-t
+            v-else-if="contact"
+            keypath="privacy.rights.cards.complain.textContact"
+            tag="p"
+            class="rv-text"
+            scope="global"
+          >
+            <template #contact>
+              <a :href="`mailto:${contact}`">{{ contact }}</a>
             </template>
           </i18n-t>
           <p

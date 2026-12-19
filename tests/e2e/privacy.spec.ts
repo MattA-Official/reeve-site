@@ -51,6 +51,14 @@ test('the rights name the commands staff use', async ({ page }) => {
   await expect(rights).toContainText('Information Commissioner\'s Office')
 })
 
+test('the rights link to the members\' guide to their data', async ({ page }) => {
+  await page.goto('/privacy')
+  await page.locator('#rights').getByRole('link', { name: 'How members ask, and what can be kept' }).click()
+  await expect(page).toHaveURL(/\/docs\/privacy\/your-data-as-a-member$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('See, correct or delete your data')
+  await expect(page.getByRole('heading', { level: 2, name: /Have your data deleted/ })).toBeVisible()
+})
+
 test('nothing on the page scrolls sideways', async ({ page }) => {
   await page.goto('/privacy')
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
