@@ -23,7 +23,8 @@ Depending on how your community has set Reeve up, it may hold:
 
 - **A short message log:** your messages in the channels your community logs, so staff can see what was said after an edit or a deletion. 14 days by default.
 - **Voice presence:** which voice channels you were in, and when. Never audio.
-- **Moderation records:** warnings, timeouts, kicks and bans about you, with the rule and the reason.
+- **Moderation records:** warnings, timeouts, restrictions, kicks and bans about you, including those AutoMod or AI took, with the rule and the reason.
+- **AutoMod hits:** what AutoMod did, the message it blocked, and any explanation you gave when you asked for a review.
 - **Reports:** reports you sent, and reports about you, with the messages around what was reported.
 - **Tickets, appeals and concerns** you opened or raised.
 - **AI records,** if your community uses AI: what a model concluded about a report or a flagged conversation, with names replaced.
@@ -34,7 +35,7 @@ The [privacy page](/privacy) lists how long each is kept.
 
 ## 2. Get a copy of your data
 
-Ask one of your community's admins for a copy of what Reeve holds about you. Only admins can do this, because the copy holds personal data.
+Ask one of your community's admins for a copy of what Reeve holds about you. Only admins, and staff they trust with data requests, can do this, because the copy holds personal data.
 
 They run `/gdpr export` in Discord, which gives them a file to check and send you. The file:
 
@@ -59,7 +60,7 @@ Erasure removes your words and your identity from most of Reeve's records. Some 
 - **Records kept for a legal or safety reason,** and records of what staff did, so their decisions can be checked.
 - **Your words in other members' records,** such as a message of yours in a report about someone else. Those follow their own retention.
 - **The audit trail,** which keeps your Discord ID and times, never message text, for 6 years.
-- **Your Discord ID and the time of the erasure,** so the erasure is finished when something kept above is no longer needed, and applied again if anything is restored. It is needed for as long as any of the above is kept, or a backup made before the erasure could be restored.
+- **Your Discord ID and the time of the erasure,** so the erasure is finished when something kept above is no longer needed, and applied again if anything is restored. It is needed for as long as any of the above is kept, or a backup made before the erasure could be restored. Reeve doesn't delete it on a timer: it is removed by hand once it is no longer needed.
 
 Reeve's backups are not changed by an erasure, so your data can stay in a backup made before it until that backup expires, after at most 35 days. If a backup is ever restored, every erasure is applied again before Reeve starts.
 
