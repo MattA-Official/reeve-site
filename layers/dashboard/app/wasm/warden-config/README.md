@@ -2,7 +2,7 @@
 
 Warden's offline config checks and value edits, built as WebAssembly from the `warden-config-web` crate (Warden ADR 0041). The Configuration tab loads it lazily, so no other page pays for it.
 
-Built from warden commit `11ef4d4` with:
+Built from warden commit `7617b5e` (main) with:
 
 ```sh
 crates/warden-config-web/build.sh ../reeve-site/layers/dashboard/app/wasm/warden-config
