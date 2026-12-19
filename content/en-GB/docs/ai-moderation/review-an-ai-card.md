@@ -11,8 +11,8 @@ points:
     text: Reeve acted. Check it was right.
   - title: Admin cards
     text: No message text, for admins only.
-  - title: Your decision teaches it
-    text: Each one trains your server's screen.
+  - title: Your team decides
+    text: The screen doesn't learn from your decisions.
 ---
 
 ## 1. Four kinds of card
@@ -20,7 +20,7 @@ points:
 | Card | Where | What it means |
 | --- | --- | --- |
 | Review card, tagged **Review** | AI review forum | AI found a likely rule break. Nothing has been done to the member |
-| Screen check card, tagged **Review** | AI review forum | The screen flagged a message while hosted AI was off or paused. Reeve doesn't act on the check alone, so a moderator decides. Dismissing it teaches the screen the message was fine |
+| Screen check card, tagged **Review** | AI review forum | The screen flagged a message while hosted AI was off or paused. Reeve doesn't act on the check alone, so a moderator decides. |
 | Override card, tagged **Waiting** | AI review forum | Reeve acted on its own: it deleted a message, timed the member out, or both |
 | Admin card, tagged **Admins only** | AI admin forum | A possible safeguarding concern, or a rule kept from AI. The message is left in place |
 

@@ -1,8 +1,9 @@
 <!-- Boards: Site-Citation-AI-Soon, Site-Citation-AI-Live, and their -Phone versions -->
 <script setup lang="ts">
 // Every claim here was checked against Warden's code and DPIAs; keep it that way when the bot changes. Stage 1
-// is learned triage (Warden ADR 0040). The board's quarantine, EEA, plan-quota, no-training and bias-testing
-// claims are left out because Warden doesn't back them yet.
+// is learned triage (Warden ADR 0040), run with TRIAGE_LEARNING=fixed: the screen never trains on a server's
+// chat, so the page says so. The board's quarantine, EEA, plan-quota and bias-testing claims are left out
+// because Warden doesn't back them yet.
 const { t, tm, rt } = useI18n()
 const localePath = useLocalePath()
 const { isBuilt } = useSiteLinks()

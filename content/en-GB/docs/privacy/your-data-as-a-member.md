@@ -28,7 +28,6 @@ Depending on how your community has set Reeve up, it may hold:
 - **Reports:** reports you sent, and reports about you, with the messages around what was reported.
 - **Tickets, appeals and concerns** you opened or raised.
 - **AI records,** if your community uses AI: what a model concluded about a report or a flagged conversation, with names replaced.
-- **Screening examples,** if your community uses AI screening: for some of your messages, the message and author IDs, what the check concluded, and the numbers made from the message. Never the message text.
 - Your Discord user ID and the roles Reeve needs to see. Reeve doesn't ask Discord for your email address.
 
 The [privacy page](/privacy) lists how long each is kept.
