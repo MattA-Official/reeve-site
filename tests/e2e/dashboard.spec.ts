@@ -106,7 +106,7 @@ test('Status lists the connection, screening and review in words', async ({ page
 })
 
 // The section list is a nav on a wide screen and a select on a phone (the -Config-Phone board).
-const SECTION_KEYS: Record<string, string> = { 'Setup': 'setup', 'Staff': 'staff', 'Channels': 'channels', 'Logging': 'logging', 'Tickets': 'tickets', 'Reports': 'reports', 'Appeals': 'appeals', 'Retention': 'retention', 'AI': 'ai', 'Rules': 'rules', 'AutoMod': 'automod', 'TOML and sharing': 'toml' }
+const SECTION_KEYS: Record<string, string> = { 'Setup': 'setup', 'Staff': 'staff', 'Channels': 'channels', 'Logging': 'logging', 'Tickets': 'tickets', 'Reports': 'reports', 'Appeals': 'appeals', 'Retention': 'retention', 'AI': 'ai', 'Rules': 'rules', 'AutoMod': 'automod', 'TOML and sharing': 'toml', 'History': 'history' }
 async function openSection(page: Page, name: string) {
   // On a phone the option's text may end with its badge, so it's picked by value.
   if ((page.viewportSize()?.width ?? 1440) < 860) await page.getByLabel('Section', { exact: true }).selectOption(SECTION_KEYS[name]!)
@@ -206,7 +206,8 @@ test('Configuration picks channels by name and writes their IDs into warden.toml
   // The edit keeps the file's comments: the form writes one key in place.
   await openSection(page, 'TOML and sharing')
   const editor = page.getByRole('textbox', { name: 'warden.toml' })
-  await expect(editor).toHaveValue(/# Each ticket is a thread here\.\ntickets = 400000000000000001\n/)
+  // The channel's name goes beside its ID, so the file makes sense when copied to another server.
+  await expect(editor).toHaveValue(/# Each ticket is a thread here\.\ntickets = 400000000000000001 {2}# #tickets\n/)
 
   await page.getByRole('button', { name: 'Review and save' }).click()
   await expect(page.getByText('Tickets channel changed from not set to #tickets')).toBeVisible()
@@ -379,6 +380,94 @@ test('Configuration sets AI modes per rule and edits the rules files', async ({ 
   await expect(page.getByRole('textbox', { name: 'rules/public.toml' })).toHaveValue(/title = "Be kind"/)
   await page.getByRole('tab', { name: 'rules/internal.toml' }).click()
   await expect(page.getByRole('textbox', { name: 'rules/internal.toml' })).toHaveValue(/\[rule\."3\.3"\]\ntitle = "New internal rule"\nguidance = "Say what staff should look for and do\."\nllm_enabled = false\nexamples = \["One", "Two"\]/)
+})
+
+test('Configuration lists saved versions and restores one for review', async ({ page }) => {
+  await signedIn(page)
+  const files = (days: number) => ({ 'warden.toml': `[logging]\nmessage_store_days = ${days}\n`, 'rules/public.toml': '# p\n', 'rules/internal.toml': '# i\n', 'rules/ethics.md': '# e\n' })
+  await page.route(/\/api\/servers\/\d+\/config$/, route => route.fulfill({ json: { live: { version: 3, files: files(21) }, history: [] } }))
+  await page.route(/\/api\/servers\/\d+\/config\/directory$/, route => route.fulfill({ json: channelsAndRoles }))
+  await page.route(/\/api\/servers\/\d+\/config\/history$/, route => route.fulfill({ json: { versions: [
+    { version: 3, savedFrom: 'website', savedBy: '1', changedKey: null, savedAt: '2026-12-14T21:27:00.000Z', live: true, changes: [{ file: 'warden.toml', path: 'logging.message_store_days', before: '14', after: '21' }, { file: 'warden.toml', path: 'logging.enabled', before: null, after: 'true' }], more: 0 },
+    { version: 2, savedFrom: 'expiry', savedBy: null, changedKey: 'llm.enabled', savedAt: '2026-12-14T19:02:00.000Z', live: false, changes: [], more: 0 },
+    { version: 1, savedFrom: 'discord', savedBy: '366652352125599744', changedKey: null, savedAt: '2026-12-12T10:41:00.000Z', live: false, changes: [], more: 0 },
+  ] } }))
+  await page.route(/\/api\/servers\/\d+\/config\/versions\/1$/, route => route.fulfill({ json: { version: 1, files: files(14) } }))
+  await page.route(/\/api\/servers\/\d+\/config\/versions\/2$/, route => route.fulfill({ status: 503, json: {} }))
+  await page.goto(`/dashboard/configuration?server=${guild}`)
+  await openSection(page, 'History')
+  const table = page.getByRole('region', { name: 'Saved versions' })
+  await expect(table.getByRole('row')).toHaveCount(4)
+  const latest = table.getByRole('row', { name: /3, in use/ })
+  await expect(latest).toContainText('Website')
+  await expect(latest).toContainText('Matt')
+  await expect(latest).toContainText('logging.message_store_days changed from 14 to 21, and 1 more change')
+  // The version in use has nothing to restore.
+  await expect(latest.getByRole('button', { name: /Restore/ })).toHaveCount(0)
+  await expect(table.getByRole('row', { name: /^2 / })).toContainText('llm.enabled put back when its timed change ended')
+  await expect(table.getByRole('row', { name: /^1 / })).toContainText('Discord user 366652352125599744')
+
+  const show = page.getByRole('button', { name: 'Changes in version 3' })
+  await expect(show).toHaveAttribute('aria-expanded', 'false')
+  await show.click()
+  await expect(show).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByText('logging.enabled set to true')).toBeVisible()
+
+  // A version that can't be loaded says so, and focus stays on its button.
+  await page.getByRole('button', { name: 'Restore version 2' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'version 2' })).toHaveText('Reeve couldn\'t load version 2. Try again in a moment.')
+  await expect(page.getByRole('button', { name: 'Restore version 2' })).toBeFocused()
+
+  // An unsaved edit is asked about before it's replaced.
+  await openSection(page, 'TOML and sharing')
+  await page.getByRole('textbox', { name: 'warden.toml' }).fill('[logging]\nmessage_store_days = 30\n')
+  await openSection(page, 'History')
+  await page.getByRole('button', { name: 'Restore version 1' }).click()
+  await expect(page.getByRole('group', { name: 'Restore version 1' })).toBeFocused()
+  await expect(page.getByRole('group', { name: 'Restore version 1' })).toHaveAccessibleDescription('Restoring version 1 replaces your 1 unsaved change.')
+  await page.getByRole('button', { name: 'Keep my changes' }).click()
+  await expect(page.getByRole('button', { name: 'Restore version 1' })).toBeFocused()
+  await page.getByRole('button', { name: 'Restore version 1' }).click()
+  await page.getByRole('button', { name: 'Replace my changes' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'Review 1 change' })).toBeFocused()
+  await expect(page.getByText('logging.message_store_days changed from 21 to 14')).toBeVisible()
+})
+
+test('Configuration downloads the saved files and offers to match pasted IDs to this server', async ({ page }) => {
+  await signedIn(page)
+  const live = { version: 7, files: { 'warden.toml': '[channels]\ntickets = 400000000000000001  # #tickets\n', 'rules/public.toml': '# p\n', 'rules/internal.toml': '# i\n', 'rules/ethics.md': '# e\n' } }
+  await page.route(/\/api\/servers\/\d+\/config$/, route => route.fulfill({ json: { live, history: [] } }))
+  await page.route(/\/api\/servers\/\d+\/config\/directory$/, route => route.fulfill({ json: channelsAndRoles }))
+  await page.goto(`/dashboard/configuration?server=${guild}`)
+  await openSection(page, 'TOML and sharing')
+
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download the files' }).click()
+  expect((await download).suggestedFilename()).toBe('reeve-config-v7.zip')
+
+  // Text from another server: its IDs aren't here, so Reeve offers this server's by name.
+  const pasted = '[channels]\ntickets = 400000000000000001  # #tickets\nlog_moderation = 2290017734450011207  # #modlog\nreports_forum = 2290017734450011202  # #ban-appeals\n\n[staff.roles.mods]\nroles = [2290017734450011290]  # @Mods\n'
+  const editor = page.getByRole('textbox', { name: 'warden.toml' })
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.evaluate(text => navigator.clipboard.writeText(text), pasted)
+  await editor.fill('')
+  await editor.press('ControlOrMeta+V')
+  // The text lands and focus stays in the editor; the status line says where to look.
+  await expect(editor).toHaveValue(pasted)
+  await expect(editor).toBeFocused()
+  await expect(page.getByRole('status').filter({ hasText: 'IDs in the pasted text' })).toHaveText('3 IDs in the pasted text aren\'t on this server. Choose what to use below the files.')
+  await expect(page.getByRole('heading', { level: 2, name: '3 IDs in the pasted text aren\'t on this server' })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Use on The Reading Room for channels.log_moderation, #modlog' })).toHaveValue('400000000000000002')
+  await expect(page.getByRole('combobox', { name: 'Use on The Reading Room for staff.roles.mods.roles, @Mods' })).toHaveValue('500000000000000001')
+  // Nothing is close to #ban-appeals, so it's left as it is unless a channel is chosen.
+  const reports = page.getByRole('combobox', { name: 'Use on The Reading Room for channels.reports_forum, #ban-appeals' })
+  await expect(reports).toHaveValue('')
+  await reports.selectOption({ label: '#reports' })
+  await page.getByRole('button', { name: 'Use these matches' }).click()
+  await expect(page.getByText('3 IDs changed to this server\'s.')).toBeVisible()
+  await expect(editor).toBeFocused()
+  await expect(editor).toHaveValue(/log_moderation = 400000000000000002 {2}# #mod-log\nreports_forum = 400000000000000003 {2}# #reports\n/)
+  await expect(editor).toHaveValue(/roles = \[500000000000000001\] {2}# @Moderators/)
 })
 
 test('Configuration says so when someone saved a newer version first', async ({ page }) => {

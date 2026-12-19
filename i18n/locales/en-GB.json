@@ -1844,9 +1844,6 @@
           }
         },
         "later": {
-          "tag": "toml for now",
-          "title": "This section isn't in the form yet",
-          "text": "Change these settings in TOML and sharing. Reeve's checks and the check with Discord still cover them.",
           "open": "Open TOML and sharing"
         },
         "toml": {
@@ -1855,7 +1852,10 @@
           "text": "This is what the form reads and writes. Edit either one: changes show in both. To share your config, copy the files. To use someone else's, paste theirs here.",
           "issues": "Reeve's checks found these:",
           "issueAt": "{file}, {key}: {message}",
-          "issueIn": "{file}: {message}"
+          "issueIn": "{file}: {message}",
+          "download": "Download the files",
+          "downloadNote": "A .zip of the files as last saved.",
+          "downloadNothing": "There's nothing saved to download yet."
         },
         "editFailed": "Reeve couldn't make that change in warden.toml: {reason}",
         "settings": {
@@ -2461,6 +2461,80 @@
             }
           },
           "editColumn": "Edit"
+        },
+        "paste": {
+          "tag": "pasted",
+          "title": {
+            "one": "1 ID in the pasted text isn't on this server",
+            "other": "{count} IDs in the pasted text aren't on this server"
+          },
+          "text": "The text you pasted refers to channels or roles from another server. Pick what to use here. Reeve matched by name where it could.",
+          "noNames": "Reeve can't read this server's channels and roles right now, so it can't match them. Choose them in the form instead.",
+          "from": "In the pasted file",
+          "to": "Use on {server}",
+          "chooseLabel": "Use on {server} for {key}, {was}",
+          "unnamed": "no name given",
+          "leave": "Leave as it is",
+          "same": "{name} (same name)",
+          "closest": "{name} (closest name)",
+          "use": "Use these matches",
+          "keep": "Keep the IDs as pasted",
+          "done": {
+            "one": "1 ID changed to this server's.",
+            "other": "{count} IDs changed to this server's."
+          },
+          "found": {
+            "one": "1 ID in the pasted text isn't on this server. Choose what to use below the files.",
+            "other": "{count} IDs in the pasted text aren't on this server. Choose what to use below the files."
+          }
+        },
+        "history": {
+          "tag": "history",
+          "title": "Saved versions",
+          "text": "Every save is kept, from here and from /config set in Discord. The latest 20 are listed. Restoring loads an old version into the form, and saving it makes it a new version.",
+          "loading": "Loading saved versions",
+          "failed": "Reeve couldn't load the saved versions. Try again in a moment.",
+          "none": "Nothing has been saved yet.",
+          "label": "Saved versions",
+          "version": "Version",
+          "saved": "Saved",
+          "where": "Where",
+          "by": "By",
+          "what": "What changed",
+          "actions": "Actions",
+          "live": "{version}, in use",
+          "from": {
+            "website": "Website",
+            "discord": "Discord",
+            "expiry": "Timed change ended"
+          },
+          "byReeve": "Reeve",
+          "byOther": "Discord user {id}",
+          "expired": "{key} put back when its timed change ended",
+          "first": "First saved version",
+          "unknown": "Not compared: the version before it isn't listed",
+          "nothing": "No settings changed",
+          "andMore": {
+            "one": "{first}, and 1 more change",
+            "other": "{first}, and {count} more changes"
+          },
+          "show": "Changes in version {version}",
+          "more": {
+            "one": "And 1 more change, not listed here. Restore this version to see every change in the review.",
+            "other": "And {count} more changes, not listed here. Restore this version to see every change in the review."
+          },
+          "restore": "Restore version {version}",
+          "restoring": "Loading version {version}",
+          "restoreFailed": "Reeve couldn't load version {version}. Try again in a moment.",
+          "replace": {
+            "one": "Restoring version {version} replaces your 1 unsaved change.",
+            "other": "Restoring version {version} replaces your {count} unsaved changes."
+          },
+          "replaceYes": "Replace my changes",
+          "replaceNo": "Keep my changes",
+          "restored": "Version {version} is in the form. Review it and save to use it again.",
+          "showShort": "Changes",
+          "restoreShort": "Restore"
         }
       }
     },

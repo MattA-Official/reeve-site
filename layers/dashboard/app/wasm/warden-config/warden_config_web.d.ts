@@ -19,6 +19,12 @@ export function check(files_json: string): string;
 export function get(text: string, path_json: string): string;
 
 /**
+ * `note`: the comment to write after the value at the path, or
+ * undefined to take it away. Answers `{text, before: null}` or `{error}`.
+ */
+export function note(text: string, path_json: string, note?: string | null): string;
+
+/**
  * `path_json`: `["channels", "tickets"]`. `raw`: TOML text, or
  * undefined to remove the value. Answers `{text, before}` or `{error}`.
  */
@@ -31,6 +37,7 @@ export interface InitOutput {
     readonly append: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly check: (a: number, b: number) => [number, number];
     readonly get: (a: number, b: number, c: number, d: number) => [number, number];
+    readonly note: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly set: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_malloc: (a: number, b: number) => number;

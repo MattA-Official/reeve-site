@@ -378,7 +378,8 @@ export function newManagedKey(trigger: AutomodTrigger, taken: string[]): string 
 }
 
 // A new rule as one inline table: blocks and alerts (or, on profiles, blocks interaction) under the
-// rule given. A keyword or profile rule still needs its words, which Warden's check asks for.
+// rule given. Keyword, profile, preset and mention rules still need their words, presets or limit, which
+// Warden's check asks for.
 export function newAutomodRuleRaw(trigger: AutomodTrigger, key: string, ref: string, alertChannel: string | null): string {
   const actions: AutomodAction[] = trigger === 'member_profile'
     ? [{ type: 'block_member_interaction' }]

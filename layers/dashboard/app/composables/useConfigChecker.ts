@@ -19,6 +19,8 @@ interface Checker {
   get(text: string, path: string[]): string | null
   // Adds one inline table as a new [[…]] entry at the end of the list at the path (a new automod rule).
   append(text: string, path: string[], raw: string): Appended
+  // Writes the comment after the value at the path (a channel or role name beside its ID), or takes it away.
+  note(text: string, path: string[], note: string | null): Edited
 }
 
 let loading: Promise<Checker> | undefined
@@ -34,6 +36,7 @@ async function load(): Promise<Checker> {
     set: (text, path, raw) => JSON.parse(module.set(text, JSON.stringify(path), raw ?? undefined)) as Edited,
     get: (text, path) => JSON.parse(module.get(text, JSON.stringify(path))) as string | null,
     append: (text, path, raw) => JSON.parse(module.append(text, JSON.stringify(path), raw)) as Appended,
+    note: (text, path, note) => JSON.parse(module.note(text, JSON.stringify(path), note ?? undefined)) as Edited,
   }
 }
 

@@ -50,6 +50,8 @@ async function create() {
         { method: 'POST', body: { kind: field.kind, name, staffOnly, tags: field.tags ?? [] } },
       )
       if (answer.created) {
+        // Known from now on, so its picker and the name beside its ID show it before the list reloads.
+        draft.directory.value?.channels.push({ id: answer.channel.id, name: answer.channel.name, kind: field.kind, parent: null, position: 0 })
         await draft.setValue(['channels', field.key], idRaw(answer.channel.id))
         results.value.push(t('dashboard.config.form.create.made', { name: answer.channel.name }))
       }

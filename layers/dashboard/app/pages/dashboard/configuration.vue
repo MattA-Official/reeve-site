@@ -14,10 +14,9 @@ const { selectedId, selected, user, statusOf, announcement } = useDashboard()
 const draft = createConfigDraft()
 provide(CONFIG_DRAFT, draft)
 
-// The board's sections, in its order. The ones not in the form yet point to the TOML view.
+// The board's sections, in its order.
 const SECTIONS = ['setup', 'staff', 'channels', 'logging', 'tickets', 'reports', 'appeals', 'restrictions', 'retention', 'ai', 'rules', 'automod', 'toml', 'history'] as const
 type Section = typeof SECTIONS[number]
-const BUILT: Section[] = ['setup', 'staff', 'channels', 'logging', 'tickets', 'reports', 'appeals', 'restrictions', 'retention', 'ai', 'rules', 'automod', 'toml']
 // The plain sections, all settings and no lists of tables.
 const PLAIN = ['logging', 'reports', 'appeals', 'restrictions', 'retention'] as const
 const isPlain = (name: Section): name is typeof PLAIN[number] => (PLAIN as readonly string[]).includes(name)
@@ -411,10 +410,15 @@ function badge(name: Section): string {
             v-else-if="isPlain(section)"
             :section="section"
           />
-          <ConfigFiles v-else-if="section === 'toml'" />
-          <ConfigLater
-            v-else-if="!BUILT.includes(section)"
-            @go="go"
+          <ConfigFiles
+            v-else-if="section === 'toml'"
+            :version="basedOn"
+            :server="selected?.name ?? ''"
+          />
+          <ConfigHistory
+            v-else-if="section === 'history'"
+            :guild="selectedId ?? ''"
+            @restored="openReview"
           />
 
           <div

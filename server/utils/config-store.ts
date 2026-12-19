@@ -39,6 +39,20 @@ export function configHistory(db: BatchDatabase, guild: string, limit = 20) {
   }).from(configVersions).where(eq(configVersions.serverId, guild)).orderBy(desc(configVersions.version)).limit(limit)
 }
 
+// The newest versions first, with their files, for the History section's "what changed". One more than
+// asked for, so the oldest shown can be compared with the one before it.
+export function configVersionsWithFiles(db: BatchDatabase, guild: string, limit = 20) {
+  return db.select({
+    version: configVersions.version,
+    files: configVersions.files,
+    savedFrom: configVersions.savedFrom,
+    savedBy: configVersions.savedBy,
+    changedKey: configVersions.changedKey,
+    savedAt: configVersions.savedAt,
+    live: configVersions.live,
+  }).from(configVersions).where(eq(configVersions.serverId, guild)).orderBy(desc(configVersions.version)).limit(limit + 1)
+}
+
 export async function configVersion(db: BatchDatabase, guild: string, version: number) {
   const [row] = await db.select().from(configVersions)
     .where(and(eq(configVersions.serverId, guild), eq(configVersions.version, version)))
