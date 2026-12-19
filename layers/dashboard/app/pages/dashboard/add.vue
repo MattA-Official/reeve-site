@@ -44,12 +44,25 @@ const firstPayment = computed(() => trial.value ? dateFormat.format(new Date(Dat
 
 useSeoMeta({ title: () => t('dashboard.add.title'), robots: 'noindex, nofollow' })
 
+// Back from Stripe with the browser's back button: the page may come back as it was left, mid-way.
+function pageShown(event: PageTransitionEvent) {
+  if (!event.persisted) return
+  busy.value = false
+  notice.value = ''
+}
+onBeforeUnmount(() => window.removeEventListener('pageshow', pageShown))
+
 onMounted(async () => {
+  window.addEventListener('pageshow', pageShown)
+  // Read the way back from Stripe, then clear it at once: the checkout's ID has no place in the address or
+  // the history, whatever happens next.
+  const back = readBack()
+  if (Object.keys(route.query).length) await router.replace({ query: {} })
   try {
     offer.value = await $fetch<Offer>('/api/sign-up')
     state.value = 'ready'
     planKey.value = offer.value.plans[0]?.key ?? null
-    await cameBack()
+    await cameBack(back)
   }
   catch (error) {
     const status = (error as { statusCode?: number } | null)?.statusCode
@@ -58,17 +71,20 @@ onMounted(async () => {
 })
 
 // Back from Stripe Checkout, with the server (and the checkout, or that it was left) in the address.
-async function cameBack() {
+interface Back { guild: string | null, plan: string | null, checkout: string | null, cancelled: boolean }
+function readBack(): Back {
+  const text = (value: unknown) => (typeof value === 'string' ? value : null)
   const query = route.query
-  const guild = typeof query.server === 'string' ? query.server : null
+  return { guild: text(query.server), plan: text(query.plan), checkout: text(query.checkout), cancelled: Boolean(query.cancelled) }
+}
+
+async function cameBack(back: Back) {
+  const guild = back.guild
   if (!guild || !offer.value?.servers.some(candidate => candidate.id === guild)) return
   serverId.value = guild
-  if (typeof query.plan === 'string' && offer.value.plans.some(candidate => candidate.key === query.plan)) planKey.value = query.plan
-  const checkout = typeof query.checkout === 'string' ? query.checkout : null
-  // The checkout's ID has done its job once read: keep it out of the address and the history.
-  await router.replace({ query: {} })
-  if (checkout) await finish(guild, checkout)
-  else if (query.cancelled) {
+  if (back.plan && offer.value.plans.some(candidate => candidate.key === back.plan)) planKey.value = back.plan
+  if (back.checkout) await finish(guild, back.checkout)
+  else if (back.cancelled) {
     await go(3)
     notice.value = t('dashboard.add.payment.cancelled')
   }

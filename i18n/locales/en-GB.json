@@ -2078,7 +2078,7 @@
       },
       "notPayer": {
         "title": "Billing is handled by the person who added Reeve",
-        "text": "Only they can change the plan, top up or see the card and receipts for {server}. Ask them, or ask Reeve's support to move billing to you."
+        "text": "Only they can change the plan, top up, or see the card and receipts for {server}. Ask them if something needs changing."
       },
       "noPlan": {
         "title": "{server} has no plan yet",
@@ -2096,18 +2096,21 @@
         "same": "This is {server}'s plan now.",
         "trialNote": "Nothing is charged during the free trial. After it ends, {plan} is {price} a month, plus VAT where it applies.",
         "note": "Stripe works out the difference for the rest of this billing month and adds it to your next invoice. After that, {plan} is {price} a month, plus VAT where it applies.",
-        "overLimit": "{server} has about {members} members, over {plan}'s limit of {limit}. It would start a 30-day grace period straight away.",
+        "overLimit": "{server} has about {members} members, over {plan}'s limit of {limit}, so a 30-day grace period would start within a day.",
         "confirm": "Confirm change",
         "working": "Changing the plan.",
-        "done": "{server} is moving to {plan}. It can take a minute to show here."
+        "done": "{server} is moving to {plan}. It can take a minute to show here.",
+        "overLimitTrial": "{server} has about {members} members, over {plan}'s limit of {limit}, so a 30-day grace period would start when the trial ends.",
+        "doneLabel": "done"
       },
       "packs": {
         "label": "message packs",
         "title": "Top up {server}",
-        "text": "Screened messages used once your monthly allowance runs out. Each pack lasts 12 months.",
+        "text": "Screened messages used once your monthly allowance runs out. Each pack lasts 12 months and isn't refunded.",
         "left": "Packs left: {count} screened messages.",
         "units": "{count} screened messages",
         "price": "{size} · {price}",
+        "vat": "Prices exclude VAT, which is added at checkout where it applies.",
         "sizes": {
           "small": "Small",
           "medium": "Medium",
@@ -2116,7 +2119,8 @@
         "action": "Continue to payment",
         "working": "Opening Stripe.",
         "paid": "Thanks. The screened messages are added once Stripe confirms the payment, usually within a minute.",
-        "cancelled": "You left Stripe before paying, so nothing was charged."
+        "cancelled": "You left Stripe before paying, so nothing was charged.",
+        "paidLabel": "paid"
       },
       "card": {
         "label": "payment method",
@@ -2128,7 +2132,7 @@
         "change": "Change card",
         "stripeLabel": "stripe",
         "stripe": "You change your card on Stripe's own secure page, then come back here. Stripe processes our payments; Reeve never sees or stores your card number.",
-        "cancel": "Cancel",
+        "cancel": "Keep current card",
         "continue": "Continue to Stripe",
         "working": "Opening Stripe."
       },
@@ -2143,7 +2147,7 @@
         "working": "Cancelling.",
         "done": "Cancelled. Reeve keeps working until {date}. It can take a minute to show here.",
         "endsTitle": "Your plan ends on {date}",
-        "endsText": "You cancelled it. Reeve stops then unless you keep the plan.",
+        "endsText": "You cancelled the plan. Reeve stops then unless you keep it.",
         "kept": "Your plan carries on. It can take a minute to show here.",
         "resumeWorking": "Keeping your plan."
       },
@@ -2170,7 +2174,7 @@
         "receipt": "Receipt",
         "receiptFor": "Receipt for {date}",
         "none": "No receipts yet.",
-        "vat": "Prices exclude VAT, which is shown on each receipt where it applies."
+        "vat": "Prices exclude VAT, which is added where it applies and shown on each receipt."
       },
       "refused": {
         "price_missing": "This isn't on sale yet, so nothing was charged.",

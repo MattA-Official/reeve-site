@@ -28,12 +28,17 @@ const chosenPlan = ref<string | null>(null)
 const chosenPack = ref<string | null>(null)
 const planNotice = ref('')
 const packNotice = ref('')
+// The board's [done] and [paid] notes: set only when the change or payment went through.
+const planDone = ref(false)
+const packPaid = ref(false)
 const cardNotice = ref('')
 const cancelNotice = ref('')
 const cardOpen = ref(false)
 const cancelOpen = ref(false)
 const cardButton = ref<HTMLButtonElement | null>(null)
+const cardFirst = ref<HTMLButtonElement | null>(null)
 const howButton = ref<HTMLButtonElement | null>(null)
+const cancelHeading = ref<HTMLElement | null>(null)
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 const day = (value: string | null | undefined) => (value ? dateFormat.format(new Date(value)) : '')
@@ -47,10 +52,14 @@ async function load(id: string) {
 }
 
 // Back from Stripe: say what happened, then drop the marker from the address so a reload doesn't repeat it.
-function cameBack() {
+async function cameBack(loaded: boolean) {
   const paid = route.query.paid
-  if (paid === 'pack') packNotice.value = t('dashboard.billing.packs.paid')
   if ('paid' in route.query) router.replace({ query: { ...route.query, paid: undefined } })
+  if (!loaded || paid !== 'pack') return
+  // The status region renders with the page; a message written after it is announced.
+  await nextTick()
+  packPaid.value = true
+  packNotice.value = t('dashboard.billing.packs.paid')
 }
 
 watch(selectedId, async (id) => {
@@ -58,6 +67,8 @@ watch(selectedId, async (id) => {
   failed.value = null
   planNotice.value = ''
   packNotice.value = ''
+  planDone.value = false
+  packPaid.value = false
   cardNotice.value = ''
   cancelNotice.value = ''
   cardOpen.value = false
@@ -68,11 +79,12 @@ watch(selectedId, async (id) => {
   try {
     await load(id)
     announcement.value = t('dashboard.state.loaded', { server })
-    cameBack()
+    await cameBack(true)
   }
   catch (error) {
     failed.value = statusOf(error) ?? 500
     announcement.value = ''
+    await cameBack(false)
   }
 }, { immediate: true })
 
@@ -89,7 +101,7 @@ const planNote = computed(() => {
   if (target.key === plan.value.key) return t('dashboard.billing.plan.same', { server: server.value })
   const members = selected.value?.approximateMemberCount
   if (members !== null && members !== undefined && target.memberLimit !== null && members > target.memberLimit) {
-    return t('dashboard.billing.plan.overLimit', { server: server.value, members: n(members), plan: planName(target.key), limit: n(target.memberLimit) })
+    return t(trialling.value ? 'dashboard.billing.plan.overLimitTrial' : 'dashboard.billing.plan.overLimit', { server: server.value, members: n(members), plan: planName(target.key), limit: n(target.memberLimit) })
   }
   const values = { plan: planName(target.key), price: pounds(target.monthlyPricePence) }
   return trialling.value ? t('dashboard.billing.plan.trialNote', values) : t('dashboard.billing.plan.note', values)
@@ -112,9 +124,11 @@ async function changePlan() {
   const target = chosenPlan.value
   if (!id || !target || busy.value || target === plan.value?.key) return
   busy.value = true
+  planDone.value = false
   planNotice.value = t('dashboard.billing.plan.working')
   try {
     await $fetch(`/api/servers/${id}/billing/plan`, { method: 'POST', body: { plan: target } })
+    planDone.value = true
     planNotice.value = t('dashboard.billing.plan.done', { server: server.value, plan: planName(target) })
     reloadSoon(id)
   }
@@ -142,8 +156,28 @@ async function goTo(path: string, body: object, notice: Ref<string>, working: st
   }
 }
 
-const buyPack = () => chosenPack.value && goTo('packs', { pack: chosenPack.value }, packNotice, t('dashboard.billing.packs.working'))
+function buyPack() {
+  if (!chosenPack.value) return
+  packPaid.value = false
+  return goTo('packs', { pack: chosenPack.value }, packNotice, t('dashboard.billing.packs.working'))
+}
 const openPortal = () => goTo('portal', {}, cardNotice, t('dashboard.billing.card.working'))
+
+async function openCard() {
+  cardOpen.value = true
+  await nextTick()
+  cardFirst.value?.focus()
+}
+
+// Back from Stripe with the browser's back button: the page may come back as it was left, mid-way.
+function pageShown(event: PageTransitionEvent) {
+  if (!event.persisted) return
+  busy.value = false
+  packNotice.value = ''
+  cardNotice.value = ''
+}
+onMounted(() => window.addEventListener('pageshow', pageShown))
+onBeforeUnmount(() => window.removeEventListener('pageshow', pageShown))
 
 async function closeCard() {
   if (busy.value) return
@@ -162,6 +196,9 @@ async function setCancel(cancel: boolean) {
     const answer = await $fetch<{ endsAt: string | null }>(`/api/servers/${id}/billing/cancel`, { method: 'POST', body: { cancel } })
     cancelNotice.value = cancel ? t('dashboard.billing.cancel.done', { date: day(answer.endsAt) }) : t('dashboard.billing.cancel.kept')
     cancelOpen.value = false
+    // The button pressed has gone; the section's heading stays through the reload that follows.
+    await nextTick()
+    cancelHeading.value?.focus()
     reloadSoon(id)
   }
   catch (error) {
@@ -273,7 +310,7 @@ const addLink = computed(() => localePath({ path: '/dashboard/add', query: selec
         <div
           class="rv-add-choices"
           role="group"
-          :aria-label="t('dashboard.billing.plan.title', { server })"
+          aria-labelledby="billing-plan"
         >
           <button
             v-for="candidate in billing.plans"
@@ -291,17 +328,20 @@ const addLink = computed(() => localePath({ path: '/dashboard/add', query: selec
             >{{ t('dashboard.billing.plan.current') }}</span>
           </button>
         </div>
-        <p class="rv-text rv-text-s">
+        <p
+          class="rv-text rv-text-s"
+          aria-live="polite"
+        >
           {{ planNote }}
         </p>
         <div
-          v-if="canChange && chosenPlan !== plan?.key"
+          v-if="canChange"
           class="rv-dash-actions"
         >
           <button
             type="button"
             class="rv-btn rv-btn-primary"
-            :aria-disabled="busy ? 'true' : undefined"
+            :aria-disabled="busy || chosenPlan === plan?.key ? 'true' : undefined"
             @click="changePlan"
           >
             {{ t('dashboard.billing.plan.confirm') }}
@@ -311,7 +351,13 @@ const addLink = computed(() => localePath({ path: '/dashboard/add', query: selec
           class="rv-dash-notice"
           role="status"
         >
-          {{ planNotice }}
+          <span
+            v-if="planNotice"
+            :class="{ 'rv-dash-done': planDone }"
+          ><span
+            v-if="planDone"
+            class="rv-tag"
+          >{{ t('dashboard.billing.plan.doneLabel') }}</span><span>{{ planNotice }}</span></span>
         </p>
       </section>
 
@@ -335,7 +381,7 @@ const addLink = computed(() => localePath({ path: '/dashboard/add', query: selec
         <div
           class="rv-add-choices"
           role="group"
-          :aria-label="t('dashboard.billing.packs.title', { server })"
+          aria-labelledby="billing-packs"
         >
           <button
             v-for="pack in billing.packs"
@@ -349,6 +395,9 @@ const addLink = computed(() => localePath({ path: '/dashboard/add', query: selec
             <span>{{ t('dashboard.billing.packs.price', { size: t(`dashboard.billing.packs.sizes.${pack.key}`), price: pounds(pack.pricePence) }) }}</span>
           </button>
         </div>
+        <p class="rv-text rv-text-s">
+          {{ t('dashboard.billing.packs.vat') }}
+        </p>
         <div class="rv-dash-actions">
           <button
             type="button"
@@ -363,7 +412,13 @@ const addLink = computed(() => localePath({ path: '/dashboard/add', query: selec
           class="rv-dash-notice"
           role="status"
         >
-          {{ packNotice }}
+          <span
+            v-if="packNotice"
+            :class="{ 'rv-dash-done': packPaid }"
+          ><span
+            v-if="packPaid"
+            class="rv-tag"
+          >{{ t('dashboard.billing.packs.paidLabel') }}</span><span>{{ packNotice }}</span></span>
         </p>
       </section>
 
@@ -388,7 +443,7 @@ const addLink = computed(() => localePath({ path: '/dashboard/add', query: selec
           class="rv-btn rv-btn-ghost rv-dash-start"
           aria-controls="card-panel"
           :aria-expanded="cardOpen ? 'true' : 'false'"
-          @click="cardOpen = true"
+          @click="openCard"
         >
           {{ t('dashboard.billing.card.change') }}
         </button>
@@ -403,6 +458,7 @@ const addLink = computed(() => localePath({ path: '/dashboard/add', query: selec
           </p>
           <div class="rv-dash-actions">
             <button
+              ref="cardFirst"
               type="button"
               class="rv-btn rv-btn-ghost"
               :aria-disabled="busy ? 'true' : undefined"
@@ -433,13 +489,15 @@ const addLink = computed(() => localePath({ path: '/dashboard/add', query: selec
         aria-labelledby="billing-cancel"
       >
         <span class="rv-tag">{{ t('dashboard.billing.cancel.label') }}</span>
+        <h2
+          id="billing-cancel"
+          ref="cancelHeading"
+          class="rv-title"
+          tabindex="-1"
+        >
+          {{ plan?.cancelAtPeriodEnd ? t('dashboard.billing.cancel.endsTitle', { date: day(trialling ? plan.trialEndsAt : plan.currentPeriodEnd) }) : t('dashboard.billing.cancel.title') }}
+        </h2>
         <template v-if="plan?.cancelAtPeriodEnd">
-          <h2
-            id="billing-cancel"
-            class="rv-title"
-          >
-            {{ t('dashboard.billing.cancel.endsTitle', { date: day(trialling ? plan.trialEndsAt : plan.currentPeriodEnd) }) }}
-          </h2>
           <p class="rv-text rv-text-s">
             {{ t('dashboard.billing.cancel.endsText') }}
           </p>
@@ -455,12 +513,6 @@ const addLink = computed(() => localePath({ path: '/dashboard/add', query: selec
           </div>
         </template>
         <template v-else>
-          <h2
-            id="billing-cancel"
-            class="rv-title"
-          >
-            {{ t('dashboard.billing.cancel.title') }}
-          </h2>
           <button
             ref="howButton"
             type="button"
@@ -508,7 +560,7 @@ const addLink = computed(() => localePath({ path: '/dashboard/add', query: selec
       </section>
 
       <div
-        class="rv-table-wrap rv-span-6"
+        class="rv-table-wrap rv-span-6 rv-billing-receipts"
         role="region"
         tabindex="0"
         :aria-label="t('dashboard.billing.invoices.region')"
@@ -556,6 +608,7 @@ const addLink = computed(() => localePath({ path: '/dashboard/add', query: selec
                 <a
                   v-if="invoice.receiptUrl"
                   :href="invoice.receiptUrl"
+                  rel="noopener noreferrer"
                   :aria-label="t('dashboard.billing.invoices.receiptFor', { date: day(invoice.at) })"
                 >{{ t('dashboard.billing.invoices.receipt') }}</a>
               </td>

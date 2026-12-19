@@ -59,9 +59,10 @@ test('Billing shows the plan, top-ups, card, cancelling and receipts', async ({ 
   await expect(main.getByRole('button', { name: /^Community(?! Plus)/ })).toHaveAttribute('aria-pressed', 'true')
   await expect(main.getByRole('button', { name: /^Community(?! Plus)/ })).toContainText('Current plan')
   await expect(main.getByText('This is The Reading Room\'s plan now.')).toBeVisible()
-  await expect(main.getByRole('button', { name: 'Confirm change' })).toHaveCount(0)
+  await expect(main.getByRole('button', { name: 'Confirm change' })).toHaveAttribute('aria-disabled', 'true')
 
   await expect(main.getByRole('heading', { level: 2, name: 'Top up The Reading Room' })).toBeVisible()
+  await expect(main.getByText('Prices exclude VAT, which is added at checkout where it applies.')).toBeVisible()
   await expect(main.getByText(/Packs left: 5,000 screened messages\./)).toBeVisible()
   await expect(main.getByRole('button', { name: /100,000 screened messages/ })).toHaveAttribute('aria-pressed', 'true')
   await expect(main.getByRole('button', { name: /500,000 screened messages/ })).toContainText('Medium · £13')
@@ -79,7 +80,7 @@ test('Billing shows the plan, top-ups, card, cancelling and receipts', async ({ 
   await expect(receipts.getByRole('row').nth(1)).toContainText('Paid')
   await expect(receipts.getByRole('row').nth(2)).toContainText('Message pack')
   await expect(receipts.getByRole('link', { name: 'Receipt for 4 January 2027' })).toHaveAttribute('href', 'https://invoice.stripe.com/i/test_2')
-  await expect(main.getByText('Prices exclude VAT, which is shown on each receipt where it applies.')).toBeVisible()
+  await expect(main.getByText('Prices exclude VAT, which is added where it applies and shown on each receipt.')).toBeVisible()
 })
 
 test('Billing changes the plan and says what it costs first', async ({ page }) => {
@@ -95,7 +96,7 @@ test('Billing changes the plan and says what it costs first', async ({ page }) =
   await expect(main.getByRole('button', { name: /Organisation/ })).toHaveAttribute('aria-pressed', 'true')
   await expect(main.getByText(/Stripe works out the difference for the rest of this billing month.*Organisation is £59 a month, plus VAT where it applies\./)).toBeVisible()
   await main.getByRole('button', { name: 'Confirm change' }).click()
-  await expect(main.getByText('The Reading Room is moving to Organisation. It can take a minute to show here.')).toBeVisible()
+  await expect(main.getByRole('status').filter({ hasText: 'The Reading Room is moving to Organisation. It can take a minute to show here.' })).toContainText('done')
   expect(posted).toEqual({ plan: 'large' })
 })
 
@@ -104,7 +105,7 @@ test('Billing warns before a plan smaller than the server', async ({ page }) => 
   await page.goto('/dashboard/billing')
   const main = page.getByRole('main')
   await main.getByRole('button', { name: /^Community(?! Plus)/ }).click()
-  await expect(main.getByText('The Reading Room has about 5,240 members, over Community\'s limit of 5,000. It would start a 30-day grace period straight away.')).toBeVisible()
+  await expect(main.getByText('The Reading Room has about 5,240 members, over Community\'s limit of 5,000, so a 30-day grace period would start within a day.')).toBeVisible()
 })
 
 test('Billing sends people to Stripe to top up and to change the card', async ({ page }) => {
@@ -128,7 +129,8 @@ test('Billing sends people to Stripe to top up and to change the card', async ({
   await expect(change).toHaveAttribute('aria-expanded', 'false')
   await change.click()
   await expect(main.getByText(/You change your card on Stripe's own secure page/)).toBeVisible()
-  await main.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(main.getByRole('button', { name: 'Keep current card' })).toBeFocused()
+  await main.getByRole('button', { name: 'Keep current card' }).click()
   await expect(main.getByRole('button', { name: 'Change card' })).toBeFocused()
   await main.getByRole('button', { name: 'Change card' }).click()
   await main.getByRole('button', { name: 'Continue to Stripe' }).click()
@@ -166,7 +168,11 @@ test('Billing cancels at the end of the period, and takes it back', async ({ pag
   await how.click()
   await main.getByRole('button', { name: 'Cancel subscription' }).click()
   await expect(main.getByText('Cancelled. Reeve keeps working until 4 February 2027. It can take a minute to show here.')).toBeVisible()
-  await expect(main.getByRole('heading', { level: 2, name: 'Your plan ends on 4 February 2027' })).toBeVisible()
+  await expect(main.getByRole('heading', { level: 2, name: 'Cancel your subscription' })).toBeFocused()
+  // The page reloads once Stripe's webhook has had time to land; focus stays on the heading.
+  const ends = main.getByRole('heading', { level: 2, name: 'Your plan ends on 4 February 2027' })
+  await expect(ends).toBeVisible()
+  await expect(ends).toBeFocused()
   await main.getByRole('button', { name: 'Keep my plan' }).click()
   await expect(main.getByText('Your plan carries on. It can take a minute to show here.')).toBeVisible()
   expect(asked).toEqual([{ cancel: true }, { cancel: false }])
