@@ -109,6 +109,12 @@ async function askTriage(row: Row) {
   triageForm.value?.focus()
 }
 
+// The row as the table shows it now: a refresh while the form is open replaces the rows.
+function setShown(id: string, allowed: boolean) {
+  const shown = answer.value?.servers.find(server => server.id === id)
+  if (shown) shown.triageAllowed = allowed
+}
+
 async function backToRow(id: string) {
   changing.value = null
   await nextTick()
@@ -128,7 +134,7 @@ async function sendTriage() {
   triageProblem.value = ''
   try {
     await $fetch(`/api/operator/servers/${row.id}/triage`, { method: 'POST', body: { allowed, reason: reason.value.trim() } })
-    row.triageAllowed = allowed
+    setShown(row.id, allowed)
     triageMessage.value = t(`dashboard.operator.triage.done.${allowed ? 'allowed' : 'stopped'}`, { server: row.name })
     await backToRow(row.id)
   }
@@ -136,7 +142,7 @@ async function sendTriage() {
     const { statusCode: status, data } = error as { statusCode?: number, data?: { changed?: boolean } }
     if (status === 409 && data?.changed === false) {
       // It already was as asked: someone else changed it first.
-      row.triageAllowed = allowed
+      setShown(row.id, allowed)
       triageMessage.value = t(`dashboard.operator.triage.done.${allowed ? 'allowed' : 'stopped'}`, { server: row.name })
       await backToRow(row.id)
     }

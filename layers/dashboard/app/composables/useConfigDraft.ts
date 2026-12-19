@@ -32,7 +32,7 @@ export interface ConfigDraft {
   checked: Ref<Table | null>
   // Writes one setting of warden.toml, or of the file named (TOML text, or null to remove it). Answers why
   // not, or null.
-  setValue: (path: string[], raw: string | null, file?: ConfigFileName) => Promise<string | null>
+  setValue: (path: string[], raw: string | null | (() => string | null), file?: ConfigFileName) => Promise<string | null>
   // Adds one inline table as a new [[…]] entry in a file (a new automod rule). Answers its number, or why not.
   appendTable: (path: string[], raw: string, file: ConfigFileName) => Promise<{ index: number } | { error: string }>
   issuesFor: (key: string) => ConfigIssue[]
@@ -87,10 +87,12 @@ export function createConfigDraft(): ConfigDraft {
   }
 
   // Edits run one after another: each reads the text the last one wrote, so two quick edits (a radio,
-  // then a number) can't both start from the same text and lose one.
+  // then a number) can't both start from the same text and lose one. A value worked out from the file
+  // (such as a rule's list of actions with one changed) is passed as a function, so it is worked out
+  // when its turn comes, from what the edits before it wrote.
   let queue: Promise<unknown> = Promise.resolve()
-  function setValue(path: string[], raw: string | null, file: ConfigFileName = 'warden.toml'): Promise<string | null> {
-    const next = queue.then(() => writeValue(path, raw, file))
+  function setValue(path: string[], raw: string | null | (() => string | null), file: ConfigFileName = 'warden.toml'): Promise<string | null> {
+    const next = queue.then(() => writeValue(path, typeof raw === 'function' ? raw() : raw, file))
     queue = next.catch(() => null)
     return next
   }

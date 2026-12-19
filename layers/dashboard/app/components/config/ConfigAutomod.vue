@@ -74,24 +74,38 @@ function report(reason: string | null): boolean {
   return !reason
 }
 
-// The actions are one value in the file, so each change writes them all.
+// The actions are one value in the file, so each change writes them all. The new list is worked out
+// when the write's turn comes, from the actions the writes before it left, so two quick changes (an
+// alert ticked, then a message typed) both stay.
 const minutesError = ref('')
-function writeActions(actions: AutomodAction[]) {
+function writeActions(change: (now: AutomodAction[]) => AutomodAction[]) {
   failed.value = ''
   if (!rule.value) return Promise.resolve(false)
-  return draft.setValue(['rule', String(rule.value.index), 'actions'], actionsRaw(actions), FILE).then(report)
+  const index = rule.value.index
+  return draft.setValue(['rule', String(index), 'actions'], () => actionsRaw(change(rules.value.find(r => r.index === index)?.actions ?? [])), FILE).then(report)
 }
 const has = (type: AutomodActionType) => rule.value?.actions.find(a => a.type === type)
 function toggleAction(type: AutomodActionType, on: boolean) {
-  const now = rule.value?.actions ?? []
-  const next = on
-    ? [...now, type === 'send_alert' ? { type, channel: alertChannels.value.includes('log_automod') ? 'log_automod' : alertChannels.value[0] } : type === 'timeout' ? { type, minutes: 10 } : { type }]
-    : now.filter(a => a.type !== type)
-  return writeActions(next)
+  const added: AutomodAction = type === 'send_alert'
+    ? { type, channel: alertChannels.value.includes('log_automod') ? 'log_automod' : alertChannels.value[0] }
+    : type === 'timeout' ? { type, minutes: 10 } : { type }
+  return writeActions(now => on ? [...now.filter(a => a.type !== type), added] : now.filter(a => a.type !== type))
 }
 function changeAction(type: AutomodActionType, change: Partial<AutomodAction>) {
-  return writeActions((rule.value?.actions ?? []).map(a => a.type === type ? { ...a, ...change } : a))
+  return writeActions(now => now.map(a => a.type === type ? { ...a, ...change } : a))
 }
+
+// What is typed in the message and minutes fields stays as typed while the field has focus, even when
+// another change redraws the rule; otherwise it follows the file.
+const typing = ref<'message' | 'minutes' | null>(null)
+const typedMessage = ref('')
+const typedMinutes = ref('')
+watchEffect(() => {
+  if (typing.value !== 'message') typedMessage.value = has('block_message')?.customMessage ?? ''
+})
+watchEffect(() => {
+  if (typing.value !== 'minutes') typedMinutes.value = String(has('timeout')?.minutes ?? 10)
+})
 function onMinutes(event: Event) {
   const text = (event.target as HTMLInputElement).value.trim()
   const minutes = Number(text)
@@ -341,11 +355,13 @@ async function addRule() {
             >{{ t('dashboard.config.form.automod.messageLabel') }}</label>
             <input
               id="cfg-automod-message"
+              v-model="typedMessage"
               class="rv-input"
               type="text"
               maxlength="150"
-              :value="has(type)?.customMessage ?? ''"
               aria-describedby="cfg-automod-message-help"
+              @focus="typing = 'message'"
+              @blur="typing = null"
               @change="onMessage"
             >
             <span
@@ -386,13 +402,15 @@ async function addRule() {
             >{{ t('dashboard.config.form.automod.minutesLabel') }}</label>
             <input
               id="cfg-automod-minutes"
+              v-model="typedMinutes"
               class="rv-input rv-input-mono"
               type="text"
               inputmode="numeric"
-              :value="String(has(type)?.minutes ?? 10)"
               autocomplete="off"
               :aria-invalid="minutesError ? 'true' : undefined"
               aria-describedby="cfg-automod-minutes-error"
+              @focus="typing = 'minutes'"
+              @blur="typing = null"
               @input="minutesError = ''"
               @change="onMinutes"
             >
