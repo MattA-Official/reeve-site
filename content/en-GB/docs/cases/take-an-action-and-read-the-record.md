@@ -17,7 +17,7 @@ points:
 
 ## 1. What a case is
 
-Every action Reeve takes or records is a case: a warning, timeout, kick, ban, unban or restriction by staff, an AutoMod block, or a delete or timeout by the AI. Each case has a number, the rules it cites, a reason the member sees, notes only staff see, who acted, and its status in words.
+Every sanction Reeve takes or records is a case: a warning, timeout, kick, ban, unban or restriction by staff, an AutoMod block, or a delete or timeout by the AI. Each case has a number, the rules it cites, a reason the member sees, notes only staff see, who acted, and its status in words.
 
 Each new case posts a card to your moderation log, and Discord's audit log gets a reason such as `Case #12 · Rule 3 · by @mod`.
 
@@ -39,12 +39,13 @@ Reeve won't act on a member whose highest role is equal to or above yours or Ree
 
 The member gets a DM naming the public rule number only, the case number and your reason. Kicks and bans are sent before they happen, warnings and timeouts after. An unban sends no DM.
 
-To act on a single message, right-click it and choose **Moderate message**. You can delete it, delete and warn, or delete and time out. When you warn or time out, Reeve keeps an encrypted copy of the message with the case before deleting it.
+To act on a single message, right-click it and choose **Moderate message**. You can delete it, delete and warn, or delete and time out. Deleting alone, like `/purge`, makes no case. When you warn or time out, Reeve keeps an encrypted copy of the message with the case before deleting it.
 
 ## 3. Statuses
 
 | Status | What it means |
 | --- | --- |
+| Pending | Reeve is still carrying it out |
 | Active | In force, or still counting |
 | Ended | A timeout or ban that has run out or been lifted |
 | Revoked | Staff withdrew it. It no longer counts |

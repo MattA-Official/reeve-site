@@ -47,7 +47,7 @@ If your server grows past its plan's limit, Reeve tells the server owner and sho
 
 ## 4. Your screening allowance
 
-Each plan includes a number of screened messages a month. When 80% is used, Reeve posts a note in your server log channel. If it runs out, screening pauses until the next billing month, safeguarding alerts included. Reports, cases, tickets, appeals and AutoMod keep working. See [how screening works](/docs/ai-moderation/how-screening-works).
+Each plan includes a number of screened messages a month. When 80% is used, Reeve posts a note in your server log channel. If it runs out, screening pauses, safeguarding alerts included, until the next billing month, a top-up or a change of plan. Reports, cases, tickets, appeals and AutoMod keep working. See [how screening works](/docs/ai-moderation/how-screening-works).
 
 ## 5. Top up
 

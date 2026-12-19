@@ -23,7 +23,7 @@ The export is one zip file with:
 
 | File | What it holds |
 | --- | --- |
-| `cases.json`, `cases.csv` | Every case: kind, member and staff IDs, rules, both reasons, status and times |
+| `cases.json`, `cases.csv` | Every case still on record: kind, member and staff IDs, rules, both reasons, status and times |
 | `reports.json`, `reports.csv` | Every report: who and what was reported, its status, outcome and times. Not who reported it |
 | `tickets.json`, `tickets.csv` | Every ticket: number, category, opener, status and times. Not the answers or transcript |
 | `settings/` | Your configuration files as the bot runs them |
