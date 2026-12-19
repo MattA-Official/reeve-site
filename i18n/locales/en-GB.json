@@ -1211,8 +1211,9 @@
         "see": {
           "tag": "see",
           "title": "See your data",
-          "text": "Members can ask their community's staff for a copy of what Reeve holds about them. Staff with access to data requests export it with {command}.",
-          "command": "/gdpr export"
+          "text": "Members can ask their community's staff for a copy of what Reeve holds about them. Staff with access to data requests export it with {command}. {guide}",
+          "command": "/gdpr export",
+          "guide": "How members ask, and what can be kept"
         },
         "erase": {
           "tag": "erase",
@@ -1223,7 +1224,8 @@
         "complain": {
           "tag": "complain",
           "title": "Raise a complaint",
-          "text": "Ask your community's staff first: they can reach us. If you're not satisfied, you can complain to the Information Commissioner's Office."
+          "text": "Ask your community's staff first: they can reach us. If you're not satisfied, you can complain to the Information Commissioner's Office.",
+          "textContact": "Ask your community's staff first. If they can't help, write to us at {contact}: we pass your request to your community and help them answer it. If you're not satisfied, you can complain to the Information Commissioner's Office."
         }
       },
       "docs": {
