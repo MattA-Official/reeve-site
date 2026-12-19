@@ -45,13 +45,17 @@ async function create() {
     }
     const staffOnly = field.audience === 'staff' ? staffRoles.value : field.audience === 'admins' ? adminRoles.value : []
     try {
-      const answer = await $fetch<{ created: true, channel: { id: string, name: string } } | { created: false, reason: string, missing?: string[] }>(
+      const answer = await $fetch<{ created: true, channel: { id: string, name: string } } | { created: false, reason: 'limit', limit: number } | { created: false, reason: string, missing?: string[] }>(
         `/api/servers/${props.guild}/config/channel`,
         { method: 'POST', body: { kind: field.kind, name, staffOnly, tags: field.tags ?? [] } },
       )
       if (answer.created) {
         await draft.setValue(['channels', field.key], idRaw(answer.channel.id))
         results.value.push(t('dashboard.config.form.create.made', { name: answer.channel.name }))
+      }
+      else if ('limit' in answer) {
+        results.value.push(t('dashboard.config.form.create.limit', { name, limit: answer.limit }))
+        break
       }
       else if (answer.reason === 'missing_permissions') {
         results.value.push(t('dashboard.config.form.create.missingPermissions', { name, permissions: (answer.missing ?? []).join(', ') }))

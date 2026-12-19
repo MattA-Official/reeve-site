@@ -106,7 +106,7 @@ test('Status lists the connection, screening and review in words', async ({ page
 })
 
 // The section list is a nav on a wide screen and a select on a phone (the -Config-Phone board).
-const SECTION_KEYS: Record<string, string> = { 'Setup': 'setup', 'Staff': 'staff', 'Channels': 'channels', 'Logging': 'logging', 'Tickets': 'tickets', 'Reports': 'reports', 'Appeals': 'appeals', 'Retention': 'retention', 'AI': 'ai', 'Rules': 'rules', 'TOML and sharing': 'toml' }
+const SECTION_KEYS: Record<string, string> = { 'Setup': 'setup', 'Staff': 'staff', 'Channels': 'channels', 'Logging': 'logging', 'Tickets': 'tickets', 'Reports': 'reports', 'Appeals': 'appeals', 'Retention': 'retention', 'AI': 'ai', 'Rules': 'rules', 'AutoMod': 'automod', 'TOML and sharing': 'toml' }
 async function openSection(page: Page, name: string) {
   // On a phone the option's text may end with its badge, so it's picked by value.
   if ((page.viewportSize()?.width ?? 1440) < 860) await page.getByLabel('Section', { exact: true }).selectOption(SECTION_KEYS[name]!)
@@ -232,6 +232,24 @@ test('Configuration reuses a channel an earlier Setup run made, rather than maki
   await expect(page.getByText('1 unsaved change')).toBeVisible()
 })
 
+test('Configuration stops creating channels at the day\'s limit and says so', async ({ page }) => {
+  await signedIn(page)
+  const keys = ['tickets', 'reports_forum', 'appeals_forum', 'concerns_forum', 'automod_review', 'llm_actions', 'log_messages', 'log_members', 'log_moderation', 'log_server', 'rules']
+  const toml = `[channels]\n${keys.map((key, i) => `${key} = ${400000000000000100 + i}`).join('\n')}\nlog_voice = 0\nlog_automod = 0\n\n[staff.roles.mods]\nroles = [500000000000000001]\npreset = "moderator"\n`
+  await page.route(/\/api\/servers\/\d+\/config$/, route => route.fulfill({ json: { live: { version: 2, files: { 'warden.toml': toml, 'rules/public.toml': '# p\n', 'rules/internal.toml': '# i\n', 'rules/ethics.md': '# e\n' } }, history: [] } }))
+  await page.route(/\/api\/servers\/\d+\/config\/directory$/, route => route.fulfill({ json: channelsAndRoles }))
+  let asked = 0
+  await page.route(/\/api\/servers\/\d+\/config\/channel$/, (route) => {
+    asked++
+    return route.fulfill({ json: { created: false, reason: 'limit', limit: 30 } })
+  })
+  await page.goto(`/dashboard/configuration?server=${guild}`)
+  await page.getByRole('button', { name: 'Create the 2 missing channels' }).click()
+  await page.getByRole('button', { name: 'Create 2 channels' }).click()
+  await expect(page.getByText(/It makes at most 30 setup channels for a server in 24 hours\. Try again later, or create the channel in Discord and choose it here\./)).toBeVisible()
+  expect(asked).toBe(1)
+})
+
 test('Configuration sets plain settings, shows defaults and edits ticket categories', async ({ page }) => {
   await signedIn(page)
   const toml = '[reports]\n# Where staff reports go.\nstaff_reports = "own_forum"\n\n[tickets.categories.general]\nlabel = "General help"\nhandled_by = ["mods"]\nclaimable_by = ["mods"]\nllm_enabled = true\nsend_transcript = true\nquestions = [{ id = "topic", label = "What do you need?", style = "paragraph", required = true }]\n\n[staff.roles.mods]\nroles = []\npreset = "moderator"\n'
@@ -277,6 +295,44 @@ test('Configuration sets plain settings, shows defaults and edits ticket categor
   await expect(editor).toHaveValue(/\[tickets\.categories\.appeals_help\](?:\n[^\n]+)*\ndescription = ""/)
   await expect(editor).toHaveValue(/\[tickets\.categories\.appeals_help\](?:\n[^\n]+)*\nretention_days = 365/)
   await expect(editor).toHaveValue(/questions = \[\{ id = "details", label = "What do you need help with\?", style = "paragraph", required = true \}\]/)
+})
+
+test('Configuration edits AutoMod rules and adds one', async ({ page }) => {
+  await signedIn(page)
+  const toml = '[channels]\nlog_automod = 400000000000000002\n'
+  const publicRules = '[rule."3"]\ntitle = "Be respectful"\ntext = "No harassment."\n'
+  const internalRules = '[rule."3.1"]\ntitle = "Slurs"\nguidance = "Slurs."\nllm_enabled = true\n'
+  const automod = '[automod]\nexempt_staff = true\n\n[[rule]]\nmanaged_key = "slurs"\ntrigger = "keyword_preset"\npresets = ["slurs"]\nrule_refs = ["3"]\nactions = [{ type = "block_message" }]\n'
+  await page.route(/\/api\/servers\/\d+\/config$/, route => route.fulfill({ json: { live: { version: 2, files: { 'warden.toml': toml, 'automod.toml': automod, 'rules/public.toml': publicRules, 'rules/internal.toml': internalRules, 'rules/ethics.md': '# Ethics\n' } }, history: [] } }))
+  await page.route(/\/api\/servers\/\d+\/config\/directory$/, route => route.fulfill({ json: channelsAndRoles }))
+  await page.goto(`/dashboard/configuration?server=${guild}`)
+
+  await openSection(page, 'AutoMod')
+  await expect(page.getByRole('row', { name: /^Slurs Discord's word lists Block the message On Editing below/ })).toBeVisible()
+  await page.getByRole('checkbox', { name: 'Swearing' }).check()
+  await page.getByRole('checkbox', { name: 'Send an alert' }).check()
+  const message = page.getByRole('textbox', { name: 'Message shown to the member (optional)' })
+  await message.fill('Blocked under Rule 3.')
+  await message.blur()
+  await page.getByRole('group', { name: 'Roles it skips' }).getByRole('combobox').selectOption({ label: '@Moderators' })
+  await page.getByRole('button', { name: 'Add the role' }).first().click()
+
+  await page.getByLabel('Choose what the new rule catches').selectOption({ label: 'Words and patterns' })
+  await page.getByRole('button', { name: 'Add the AutoMod rule' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'Keyword' })).toBeFocused()
+  const words = page.getByRole('textbox', { name: 'Words to catch' })
+  await words.fill('*scam*\n*free nitro*')
+  await words.blur()
+  // Discord allows one word-list rule, so it isn't offered again.
+  await expect(page.getByLabel('Choose what the new rule catches').locator('option', { hasText: 'Discord\'s word lists' })).toHaveCount(0)
+
+  await openSection(page, 'TOML and sharing')
+  await page.getByRole('tab', { name: 'automod.toml' }).click()
+  const file = page.getByRole('textbox', { name: 'automod.toml' })
+  await expect(file).toHaveValue(/presets = \["slurs", "profanity"\]/)
+  await expect(file).toHaveValue(/actions = \[\{ type = "block_message", custom_message = "Blocked under Rule 3\." \}, \{ type = "send_alert", channel = "log_automod" \}\]/)
+  await expect(file).toHaveValue(/exempt_roles = \[500000000000000001\]/)
+  await expect(file).toHaveValue(/\[\[rule\]\]\nmanaged_key = "keyword"\ntrigger = "keyword"\nactions = \[\{ type = "block_message" \}, \{ type = "send_alert", channel = "log_automod" \}\]\nrule_refs = \["3"\]\nkeyword_filter = \["\*scam\*", "\*free nitro\*"\]/)
 })
 
 test('Configuration sets AI modes per rule and edits the rules files', async ({ page }) => {

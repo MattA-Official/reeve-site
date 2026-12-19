@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readToml } from '../../layers/dashboard/app/utils/config-form'
-import { DURATION, SETTINGS, aiAllowed, automodCiting, compareRefs, effectiveMode, internalRules, nextRef, safeguarded, settingKey, settingValue, ticketCategories } from '../../layers/dashboard/app/utils/config-settings'
+import { DURATION, SETTINGS, actionsRaw, aiAllowed, automodRuleSettings, automodRules, newManagedKey, valueAt, automodCiting, compareRefs, effectiveMode, internalRules, nextRef, safeguarded, settingKey, settingValue, ticketCategories } from '../../layers/dashboard/app/utils/config-settings'
 
 const find = (section: keyof typeof SETTINGS, key: string) => SETTINGS[section].find(s => s.path.join('.') === key)!
 
@@ -76,5 +76,34 @@ describe('AI modes per rule', () => {
     const rules = internalRules(readToml('[rule."3.1"]\ntitle = "a"\nguidance = "g"\nllm_enabled = false\nsafeguarding = true\n\n[rule."3.1.a"]\ntitle = "b"\nguidance = "g"\nllm_enabled = true\n'))
     expect(safeguarded(rules, '3.1.a')).toBe(true)
     expect(safeguarded(rules, '3.2')).toBe(false)
+  })
+})
+
+describe('automod rules', () => {
+  const doc = readToml('[automod]\nexempt_staff = false\n\n[[rule]]\nmanaged_key = "scam_links"\ntrigger = "keyword"\nkeyword_filter = ["*scam*"]\nactions = [{ type = "timeout", minutes = 30 }, { type = "block_message" }]\nrule_refs = ["5"]\n\n[[rule]]\nmanaged_key = "spam"\nname = "Spam"\ntrigger = "spam"\nenabled = false\nactions = []\nrule_refs = ["5"]\n')
+
+  it('reads each rule with its number, name and actions', () => {
+    const rules = automodRules(doc)
+    expect(rules.map(r => [r.index, r.managedKey, r.name, r.trigger, r.enabled])).toEqual([[0, 'scam_links', 'Scam links', 'keyword', true], [1, 'spam', 'Spam', 'spam', false]])
+    expect(rules[0]!.actions).toEqual([{ type: 'timeout', minutes: 30 }, { type: 'block_message' }])
+    expect(valueAt(doc, ['rule', '0', 'keyword_filter'])).toEqual(['*scam*'])
+    expect(valueAt(doc, ['rule', '2', 'name'])).toBeUndefined()
+  })
+
+  it('writes the actions in Discord\'s order as one value', () => {
+    expect(actionsRaw([{ type: 'timeout', minutes: 30 }, { type: 'send_alert', channel: 'log_automod' }, { type: 'block_message', customMessage: 'Blocked under Rule "5".' }]))
+      .toBe('[{ type = "block_message", custom_message = "Blocked under Rule \\"5\\"." }, { type = "send_alert", channel = "log_automod" }, { type = "timeout", minutes = 30 }]')
+  })
+
+  it('names a rule\'s settings as Warden names its problems, by its key', () => {
+    const settings = automodRuleSettings(automodRules(doc)[0]!, ['5'], true)
+    expect(settings.map(settingKey)).toContain('automod.toml rule.scam_links.keyword_filter')
+    expect(settings.find(s => s.path.at(-1) === 'presets')).toBeUndefined()
+    expect(settings[0]!.path).toEqual(['rule', '0', 'name'])
+  })
+
+  it('picks a key not yet taken', () => {
+    expect(newManagedKey('keyword', ['spam'])).toBe('keyword')
+    expect(newManagedKey('keyword', ['keyword', 'keyword_2'])).toBe('keyword_3')
   })
 })

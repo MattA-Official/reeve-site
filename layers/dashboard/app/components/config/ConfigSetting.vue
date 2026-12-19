@@ -2,7 +2,7 @@
 the default it falls back to, and Reeve's problems with it. -->
 <script setup lang="ts">
 import { idsRaw, stringRaw, stringsRaw } from '../../utils/config-form'
-import { DURATION, settingKey, settingValue, valueAt, type Setting } from '../../utils/config-settings'
+import { DURATION, ID_KINDS, settingKey, settingValue, valueAt, type Setting } from '../../utils/config-settings'
 import { useConfigDraft } from '../../composables/useConfigDraft'
 
 // `words` names the setting's copy when its path holds a name, as a ticket category's does.
@@ -137,23 +137,33 @@ const waits = computed(() => {
   return all.includes(value) ? all : [...all, value]
 })
 
-// Channels: chosen in the list, added by the button (WCAG 3.2.2).
+// Channels, categories and roles: chosen in the list, added by the button (WCAG 3.2.2).
+const isIds = computed(() => ID_KINDS.includes(props.setting.kind))
+// The words for what's picked: Channel, Category or Role.
+const noun = computed(() => props.setting.kind === 'roles' ? 'Role' : props.setting.kind === 'categories' ? 'Category' : 'Channel')
 const channelIds = computed(() => current.value.value as string[])
 const channelLabel = (channelId: string) => {
-  const name = draft.channelName(channelId)
-  return name ? `#${name}` : t('dashboard.config.form.channels.notOnServer', { id: channelId })
+  const name = props.setting.kind === 'roles' ? draft.roleName(channelId) : draft.channelName(channelId)
+  if (!name) return t('dashboard.config.form.channels.notOnServer', { id: channelId })
+  return props.setting.kind === 'roles' ? `@${name}` : props.setting.kind === 'categories' ? name : `#${name}`
 }
-const addable = computed(() => (draft.directory.value?.channels ?? []).filter(c => !channelIds.value.includes(c.id)))
+const addable = computed(() => {
+  const dir = draft.directory.value
+  const all = props.setting.kind === 'roles'
+    ? (dir?.roles ?? []).map(r => ({ id: r.id, name: r.name }))
+    : (dir?.channels ?? []).filter(c => props.setting.kind === 'categories' ? c.kind === 'category' : true)
+  return all.filter(c => !channelIds.value.includes(c.id))
+})
 async function addChannel() {
   if (!picked.value) {
-    failed.value = t('dashboard.config.form.settings.chooseChannelFirst')
+    failed.value = t(`dashboard.config.form.settings.choose${noun.value}First`)
     return
   }
   const added = picked.value
   await write(idsRaw([...channelIds.value, added]))
   picked.value = ''
   if (!failed.value) said.value = t('dashboard.config.form.settings.addedChannel', { channel: channelLabel(added) })
-  // Back to the list, so the next channel can be chosen.
+  // Back to the list, so the next one can be chosen.
   await nextTick()
   document.getElementById(id.value)?.focus()
 }
@@ -189,7 +199,7 @@ const describedBy = computed(() => [
   failed.value ? `${id.value}-failed` : '',
 ].filter(Boolean).join(' '))
 const invalid = computed(() => problems.value.length || failed.value ? 'true' : undefined)
-const grouped = computed(() => ['choice', 'flags', 'channels'].includes(props.setting.kind))
+const grouped = computed(() => ['choice', 'flags', ...ID_KINDS].includes(props.setting.kind))
 </script>
 
 <template>
@@ -349,7 +359,7 @@ const grouped = computed(() => ['choice', 'flags', 'channels'].includes(props.se
       </label>
     </div>
 
-    <template v-else-if="setting.kind === 'channels'">
+    <template v-else-if="isIds">
       <p
         v-if="!channelIds.length"
         class="rv-text rv-text-s"
@@ -383,7 +393,7 @@ const grouped = computed(() => ['choice', 'flags', 'channels'].includes(props.se
         <label
           class="rv-sr"
           :for="id"
-        >{{ t('dashboard.config.form.settings.pickChannel') }}</label>
+        >{{ t(`dashboard.config.form.settings.pick${noun}`) }}</label>
         <select
           :id="id"
           v-model="picked"
@@ -392,14 +402,14 @@ const grouped = computed(() => ['choice', 'flags', 'channels'].includes(props.se
           @change="failed = ''"
         >
           <option value="">
-            {{ t('dashboard.config.form.settings.pickChannel') }}
+            {{ t(`dashboard.config.form.settings.pick${noun}`) }}
           </option>
           <option
             v-for="channel in addable"
             :key="channel.id"
             :value="channel.id"
           >
-            #{{ channel.name }}
+            {{ channelLabel(channel.id) }}
           </option>
         </select>
         <button
@@ -408,7 +418,7 @@ const grouped = computed(() => ['choice', 'flags', 'channels'].includes(props.se
           :aria-disabled="picked ? undefined : 'true'"
           @click="addChannel"
         >
-          {{ t('dashboard.config.form.settings.addChannel') }}
+          {{ t(`dashboard.config.form.settings.add${noun}`) }}
         </button>
       </div>
     </template>
@@ -422,7 +432,7 @@ const grouped = computed(() => ['choice', 'flags', 'channels'].includes(props.se
       {{ t(setting.optional ? 'dashboard.config.form.settings.clear' : 'dashboard.config.form.settings.useDefault', { setting: t(`${words}.label`, params ?? {}) }) }}
     </button>
     <p
-      v-if="setting.kind === 'channels'"
+      v-if="isIds"
       class="rv-sr"
       role="status"
     >

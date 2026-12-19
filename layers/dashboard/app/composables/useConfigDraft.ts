@@ -29,6 +29,8 @@ export interface ConfigDraft {
   // Writes one setting of warden.toml, or of the file named (TOML text, or null to remove it). Answers why
   // not, or null.
   setValue: (path: string[], raw: string | null, file?: ConfigFileName) => Promise<string | null>
+  // Adds one inline table as a new [[…]] entry in a file (a new automod rule). Answers its number, or why not.
+  appendTable: (path: string[], raw: string, file: ConfigFileName) => Promise<{ index: number } | { error: string }>
   issuesFor: (key: string) => ConfigIssue[]
   channelName: (id: string | null) => string | null
   roleName: (id: string) => string | null
@@ -88,6 +90,24 @@ export function createConfigDraft(): ConfigDraft {
     return next
   }
 
+  function appendTable(path: string[], raw: string, file: ConfigFileName): Promise<{ index: number } | { error: string }> {
+    const next = queue.then(async () => {
+      try {
+        const checker = await useConfigChecker()
+        const added = checker.append(files[file], path, raw)
+        if ('error' in added) return { error: added.error }
+        files[file] = added.text
+        return { index: added.index }
+      }
+      catch {
+        checkerFailed.value = true
+        return { error: 'checker' }
+      }
+    })
+    queue = next.catch(() => null)
+    return next
+  }
+
   async function writeValue(path: string[], raw: string | null, file: ConfigFileName): Promise<string | null> {
     try {
       const checker = await useConfigChecker()
@@ -120,7 +140,7 @@ export function createConfigDraft(): ConfigDraft {
     }
   }
 
-  return { live, files, main, table, issues, checkerReady, checkerFailed, directory, directoryFailed, pending, setValue, issuesFor, channelName, roleName, loadDirectory }
+  return { live, files, main, table, issues, checkerReady, checkerFailed, directory, directoryFailed, pending, setValue, appendTable, issuesFor, channelName, roleName, loadDirectory }
 }
 
 export function useConfigDraft(): ConfigDraft {

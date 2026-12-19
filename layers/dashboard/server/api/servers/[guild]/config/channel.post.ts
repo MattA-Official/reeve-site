@@ -23,5 +23,6 @@ export default defineEventHandler(async (event) => {
     return { created: true, channel: answer.channel }
   }
   // Only what the form reads: the runtime's own words stay on the server.
+  if (answer.reason === 'limit') return { created: false, reason: 'limit', limit: answer.limit }
   return { created: false, reason: answer.reason, missing: answer.missing ?? [] }
 })
