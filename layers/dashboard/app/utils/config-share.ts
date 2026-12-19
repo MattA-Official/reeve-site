@@ -50,28 +50,88 @@ export function foreignIds(text: string, names: Names): ForeignId[] {
   const known = new Set([...names.channels.map(c => c.id), ...names.roles.map(r => r.id)])
   const out: ForeignId[] = []
   const seen = new Set<string>()
+  const add = (key: string, ids: string[], words: string[]) => ids.forEach((id, index) => {
+    if (known.has(id) || seen.has(id)) return
+    seen.add(id)
+    const wasNamed = words.length === ids.length ? words[index]! : null
+    const kind: IdKind = wasNamed ? (wasNamed.startsWith('@') ? 'role' : 'channel') : /role/i.test(key) ? 'role' : 'channel'
+    out.push({ id, key, wasNamed, kind })
+  })
   let table = ''
+  // A list written over several lines: its key and what it holds so far, until its closing bracket.
+  let open: { key: string, body: string } | null = null
   for (const line of text.split('\n')) {
-    const header = /^\s*\[\[?\s*([^\]]+?)\s*\]\]?\s*(?:#.*)?$/.exec(line)
+    const [code, comment] = splitComment(line)
+    if (open) {
+      open.body += ` ${code}`
+      if (code.includes(']')) {
+        const ids = idsInRaw(open.body)
+        // Each line may carry its own name; they are not matched up across lines.
+        if (ids?.length) add(open.key, ids, [])
+        open = null
+      }
+      continue
+    }
+    const header = /^\s*\[\[?\s*([^\]]+?)\s*\]\]?\s*$/.exec(code)
     if (header) {
       table = header[1]!.replace(/"/g, '')
       continue
     }
-    const pair = /^\s*([A-Za-z0-9_."-]+)\s*=\s*([^#]*?)\s*(?:#\s*(.*))?$/.exec(line)
+    const pair = /^\s*([A-Za-z0-9_."-]+)\s*=\s*(.*?)\s*$/.exec(code)
     if (!pair) continue
-    const ids = idsInRaw(pair[2]!)
-    if (!ids?.length) continue
     const key = [table, pair[1]!.replace(/"/g, '')].filter(Boolean).join('.')
-    const words = (pair[3] ?? '').split(',').map(word => word.trim()).filter(word => /^[#@]./.test(word))
-    ids.forEach((id, index) => {
-      if (known.has(id) || seen.has(id)) return
-      seen.add(id)
-      const wasNamed = words.length === ids.length ? words[index]! : null
-      const kind: IdKind = wasNamed ? (wasNamed.startsWith('@') ? 'role' : 'channel') : /role/i.test(key) ? 'role' : 'channel'
-      out.push({ id, key, wasNamed, kind })
-    })
+    if (pair[2]!.startsWith('[') && !pair[2]!.includes(']')) {
+      open = { key, body: pair[2]! }
+      continue
+    }
+    const ids = idsInRaw(pair[2]!)
+    if (ids?.length) add(key, ids, nameWords(comment))
   }
   return out
+}
+
+// A line split at its comment: the `#` that is outside any string. The comment is '' when there is none.
+function splitComment(line: string): [string, string] {
+  let quote: string | null = null
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i]!
+    if (quote) {
+      if (quote === '"' && c === '\\') i++
+      else if (c === quote) quote = null
+    }
+    else if (c === '"' || c === '\'') quote = c
+    else if (c === '#') return [line.slice(0, i), line.slice(i)]
+  }
+  return [line, '']
+}
+
+// Runs `edit` on the parts of a line's code that are outside strings, and keeps the strings as they are.
+function outsideStrings(code: string, edit: (part: string) => string): string {
+  let out = ''
+  let from = 0
+  let quote: string | null = null
+  for (let i = 0; i < code.length; i++) {
+    const c = code[i]!
+    if (quote) {
+      if (quote === '"' && c === '\\') i++
+      else if (c === quote) {
+        out += code.slice(from, i + 1)
+        from = i + 1
+        quote = null
+      }
+    }
+    else if (c === '"' || c === '\'') {
+      out += edit(code.slice(from, i))
+      from = i
+      quote = c
+    }
+  }
+  return out + (quote ? code.slice(from) : edit(code.slice(from)))
+}
+
+// The names in a comment such as `# #tickets` or `# @Mods, @Admins`, each with its # or @.
+function nameWords(comment: string): string[] {
+  return comment.replace(/^#\s*/, '').split(',').map(word => word.trim()).filter(word => /^[#@]./.test(word))
 }
 
 export interface Suggestion { id: string, name: string, match: 'same' | 'closest' | null }
@@ -117,21 +177,26 @@ function distance(a: string, b: string): number {
   return row[b.length]!
 }
 
-// Puts this server's IDs in place of the pasted ones, everywhere in the text, and the new names in place
-// of the old ones in the comment beside each.
+// Puts this server's IDs in place of the pasted ones, outside strings and comments, and the new names
+// in place of the old ones in the comment beside each. Only a whole name in that comment is replaced, so
+// `#mod` leaves `#mod-log` alone, and text in strings is never touched.
 export function remapIds(text: string, choices: { from: ForeignId, to: Suggestion }[]): string {
   return text.split('\n').map((line) => {
-    let out = line
+    let [code, comment] = splitComment(line)
     for (const { from, to } of choices) {
-      if (!new RegExp(`\\b${from.id}\\b`).test(out)) continue
-      out = out.replace(new RegExp(`\\b${from.id}\\b`, 'g'), to.id)
-      const hash = out.indexOf('#', out.indexOf('=') + 1)
-      if (from.wasNamed && hash >= 0) {
-        const mark = from.kind === 'role' ? '@' : '#'
-        out = out.slice(0, hash) + out.slice(hash).split(from.wasNamed).join(`${mark}${to.name}`)
-      }
+      const swapped = outsideStrings(code, part => part.replace(new RegExp(`\\b${from.id}\\b`, 'g'), to.id))
+      if (swapped === code) continue
+      code = swapped
+      if (!from.wasNamed || !comment) continue
+      const mark = from.kind === 'role' ? '@' : '#'
+      const body = comment.replace(/^#\s*/, '')
+      const lead = comment.slice(0, comment.length - body.length)
+      comment = lead + body.split(',').map((word) => {
+        const trimmed = word.trim()
+        return trimmed === from.wasNamed ? word.replace(trimmed, `${mark}${to.name}`) : word
+      }).join(',')
     }
-    return out
+    return code + comment
   }).join('\n')
 }
 

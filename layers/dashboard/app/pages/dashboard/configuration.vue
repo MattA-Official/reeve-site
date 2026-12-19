@@ -4,7 +4,7 @@ makes it live once the bot has applied it (the C4 routes). Needs owner or Admini
 enforce. -->
 <script setup lang="ts">
 import { CONFIG_DRAFT, CONFIG_FILES, createConfigDraft } from '../../composables/useConfigDraft'
-import { setupStatus } from '../../utils/config-form'
+import { readToml, setupStatus } from '../../utils/config-form'
 
 const { t } = useI18n()
 const localePath = useLocalePath()
@@ -50,6 +50,7 @@ watch(selectedId, async (id) => {
   phase.value = 'edit'
   notice.value = ''
   reviewing.value = false
+  draft.checked.value = null
   if (!id) return
   announcement.value = t('dashboard.state.loadingServer', { server: selected.value?.name ?? '' })
   try {
@@ -133,10 +134,12 @@ async function check() {
   notice.value = ''
   phase.value = 'checking'
   try {
-    const result = await $fetch<{ ok: boolean, errors?: string[] }>(`/api/servers/${selectedId.value}/config/check`, { method: 'POST', body: { files: bundle() } })
+    const files = bundle()
+    const result = await $fetch<{ ok: boolean, errors?: string[] }>(`/api/servers/${selectedId.value}/config/check`, { method: 'POST', body: { files } })
     problems.value = result.errors ?? []
     stale.value = false
     phase.value = result.ok ? 'checked' : 'problems'
+    if (result.ok) draft.checked.value = readToml(files['warden.toml'])
     showResult()
   }
   catch (error) {
@@ -153,6 +156,8 @@ async function save() {
     const result = await $fetch<{ version: number, replaced?: number | null }>(`/api/servers/${selectedId.value}/config`, { method: 'POST', body: { files, basedOn: basedOn.value } })
     basedOn.value = result.version
     draft.live.value = files
+    // Saving checks with Discord first, so what was saved has passed.
+    draft.checked.value = readToml(files['warden.toml'])
     replaced.value = result.replaced != null
     savedAt.value = stamp(new Date())
     phase.value = 'saved'
@@ -395,7 +400,11 @@ function badge(name: Section): string {
             @go="go"
           />
           <ConfigStaff v-else-if="section === 'staff'" />
-          <ConfigChannels v-else-if="section === 'channels'" />
+          <ConfigChannels
+            v-else-if="section === 'channels'"
+            :guild="selectedId ?? ''"
+            :server="selected?.name ?? ''"
+          />
           <ConfigTickets
             v-else-if="section === 'tickets'"
             @go="go"

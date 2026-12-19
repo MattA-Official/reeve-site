@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { foreignIds, idNote, idsInRaw, remapIds, suggestions, zipFiles } from '../../layers/dashboard/app/utils/config-share'
 import { historyRows } from '../../layers/dashboard/server/utils/config-history'
+import { featureStatus } from '../../layers/dashboard/app/utils/config-form'
 import * as warden from '../../layers/dashboard/app/wasm/warden-config/warden_config_web.js'
 
 const names = {
@@ -81,6 +82,44 @@ roles = [2290017734450011290]         # @Mods
     expect(out).toContain('log_moderation = 400000000000000002  # #mod-log')
     expect(out).toContain('roles = [500000000000000001]         # @Moderators')
     expect(out).toContain('appeals_forum = 2290017734450011201   # #ban-appeals')
+  })
+})
+
+describe('paste check edge cases', () => {
+  it('leaves strings alone and replaces only whole names in the comment', () => {
+    const text = 'roles = [2290017734450011290, 500000000000000001]  # @Mod, @Moderators\nnote = "see @Mod and 2290017734450011290"  # @Mod\n'
+    const [found] = foreignIds(text, names)
+    expect(found).toMatchObject({ id: '2290017734450011290', wasNamed: '@Mod', kind: 'role' })
+    const out = remapIds(text, [{ from: found!, to: { id: '500000000000000002', name: 'Admins', match: null } }])
+    // @Mod becomes @Admins; @Moderators, which starts the same, stays.
+    expect(out.split('\n')[0]).toBe('roles = [500000000000000002, 500000000000000001]  # @Admins, @Moderators')
+    // The string is untouched, ID and all, and its line has no ID outside the string.
+    expect(out.split('\n')[1]).toBe('note = "see @Mod and 2290017734450011290"  # @Mod')
+  })
+
+  it('reads IDs from a list written over several lines', () => {
+    const text = '[staff.roles.mods]\nroles = [\n  2290017734450011290,  # @Mods\n  2290017734450011291,\n]\npreset = "moderator"\n'
+    expect(foreignIds(text, names)).toEqual([
+      { id: '2290017734450011290', key: 'staff.roles.mods.roles', wasNamed: null, kind: 'role' },
+      { id: '2290017734450011291', key: 'staff.roles.mods.roles', wasNamed: null, kind: 'role' },
+    ])
+  })
+})
+
+describe('feature needs', () => {
+  it('names the channels each feature still needs', () => {
+    const main = `[llm]\nenabled = true\n[llm.triage]\nmode = "shadow"\n[tickets.categories.help]\nadmin_only = false\n[tickets.categories.staff]\nadmin_only = true\n[channels]\nticket_queue = 400000000000000001\n`
+    const status = featureStatus({ 'warden.toml': main })
+    expect(status.ai).toMatchObject({ on: true })
+    expect(status.ai.missing.map(f => f.key)).toEqual(['llm_admin_review'])
+    expect(status.tickets.categories).toBe(2)
+    expect(status.tickets.missing.map(f => f.key)).toEqual(['admin_ticket_queue'])
+    expect(status.staffReports).toMatchObject({ mode: 'own_forum' })
+    expect(status.staffReports.missing.map(f => f.key)).toEqual(['staff_reports_forum'])
+    const off = featureStatus({ 'warden.toml': '[llm]\nenabled = true\n[reports]\nstaff_reports = "concerns"\n' })
+    expect(off.ai).toEqual({ on: false, missing: [] })
+    expect(off.staffReports).toEqual({ mode: 'concerns', missing: [] })
+    expect(off.tickets).toEqual({ categories: 0, missing: [] })
   })
 })
 

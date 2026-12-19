@@ -251,6 +251,48 @@ test('Configuration stops creating channels at the day\'s limit and says so', as
   expect(asked).toBe(1)
 })
 
+test('Configuration says what each feature needs and creates a channel from its row', async ({ page }) => {
+  await signedIn(page)
+  const toml = '[llm]\nenabled = true\n[llm.triage]\nmode = "shadow"\n\n[tickets.categories.help]\nadmin_only = false\n\n[channels]\ntickets = 400000000000000001\n\n[staff.roles.mods]\nroles = [500000000000000001]\npreset = "admin"\n'
+  await page.route(/\/api\/servers\/\d+\/config$/, route => route.fulfill({ json: { live: { version: 2, files: { 'warden.toml': toml, 'rules/public.toml': '# p\n', 'rules/internal.toml': '# i\n', 'rules/ethics.md': '# e\n' } }, history: [] } }))
+  await page.route(/\/api\/servers\/\d+\/config\/directory$/, route => route.fulfill({ json: channelsAndRoles }))
+  await page.route(/\/api\/servers\/\d+\/config\/check$/, route => route.fulfill({ json: { ok: true } }))
+  await page.route(/\/api\/servers\/\d+\/config\/channel$/, (route) => {
+    const body = route.request().postDataJSON() as { kind: string, name: string }
+    expect(body).toMatchObject({ kind: 'forum', name: 'ai-admin-review' })
+    return route.fulfill({ json: { created: true, channel: { id: '400000000000000009', name: 'ai-admin-review' } } })
+  })
+  await page.goto(`/dashboard/configuration?server=${guild}`)
+
+  const features = page.getByRole('list', { name: 'What each feature needs' })
+  await expect(features.getByRole('listitem').nth(0)).toContainText('AI screening is on. It also needs an admin-only forum for its admin cards.')
+  await expect(features.getByRole('listitem').nth(1)).toContainText('1 ticket category. It also needs: Ticket queue.')
+  await expect(features.getByRole('listitem').nth(2)).toContainText('Reports about staff go to their own admin-only forum, which isn\'t set yet, so a save is refused.')
+
+  // Creating from a feature's item returns focus to that card when the panel closes.
+  await page.getByRole('button', { name: 'Create the staff reports forum' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: /^Create 1 channel in/ })).toBeFocused()
+  await page.getByRole('button', { name: 'Close the panel' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'Before you turn on a feature' })).toBeFocused()
+
+  // A channel's row says whether the bot has checked it, and offers to create one that isn't set.
+  await openSection(page, 'Channels')
+  const ticketsSelect = page.getByRole('combobox', { name: 'Tickets channel' })
+  await expect(ticketsSelect).toHaveAccessibleDescription(/Not checked yet/)
+  await page.getByRole('button', { name: 'Check with Discord' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'No problems found' })).toBeVisible()
+  await expect(ticketsSelect).toHaveAccessibleDescription(/Checked/)
+  await expect(page.getByRole('combobox', { name: 'Appeals forum' })).toHaveAccessibleDescription(/Missing/)
+
+  await page.getByRole('button', { name: 'Create the channel for AI admin forum' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: /^Create 1 channel in/ })).toBeFocused()
+  await page.getByRole('button', { name: 'Create 1 channel' }).click()
+  await expect(page.getByText('Created #ai-admin-review. Review and save to use it.')).toBeVisible()
+  await page.getByRole('button', { name: 'Close the panel' }).click()
+  await expect(page.getByRole('combobox', { name: /^AI admin/ })).toBeFocused()
+  await expect(page.getByRole('combobox', { name: /^AI admin/ })).toHaveValue('400000000000000009')
+})
+
 test('Configuration sets plain settings, shows defaults and edits ticket categories', async ({ page }) => {
   await signedIn(page)
   const toml = '[reports]\n# Where staff reports go.\nstaff_reports = "own_forum"\n\n[tickets.categories.general]\nlabel = "General help"\nhandled_by = ["mods"]\nclaimable_by = ["mods"]\nllm_enabled = true\nsend_transcript = true\nquestions = [{ id = "topic", label = "What do you need?", style = "paragraph", required = true }]\n\n[staff.roles.mods]\nroles = []\npreset = "moderator"\n'
