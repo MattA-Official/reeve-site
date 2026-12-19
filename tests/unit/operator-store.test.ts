@@ -112,7 +112,7 @@ describe('deletion', () => {
 
 async function paidTo(serverId: string, days: number): Promise<Date> {
   const [plan] = await db.insert(plans).values({
-    key: 'small', memberLimit: 1000, monthlyUnits: 250_000, triageLimit: 100, unitRates: { gate: 1, full: 6, edit: 1 },
+    key: 'small', memberLimit: 1000, monthlyUnits: 250_000, triageLimit: 100, unitRates: { screened: 1 },
     supportLevel: 'standard', monthlyPricePence: 900, activeFrom: now,
   }).returning({ id: plans.id })
   const end = new Date(now.getTime() + days * 24 * 60 * 60 * 1000)

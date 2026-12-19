@@ -27,6 +27,9 @@ export type ServerState = typeof SERVER_STATES[number]
 
 // The ways a screened message is counted, as in the allowance model.
 export const USAGE_METHODS = ['gate', 'full', 'edit'] as const
+// What a plan charges for (ADR 0040): one unit per message learned triage screens; the closer check on the
+// few it is unsure of costs nothing more. The bot meters this (warden S7).
+export interface PlanUnitRates { screened: number }
 // Where counted units were paid from, in the order they are spent.
 // `byok`: the server brings its own keys, so its units are counted but never limited.
 export const USAGE_SOURCES = ['allowance', 'pack', 'payg', 'byok'] as const
@@ -94,8 +97,9 @@ export const plans = sqliteTable('plans', {
   monthlyUnits: integer('monthly_units').notNull(),
   // Report triages a month under fair use.
   triageLimit: integer('triage_limit').notNull(),
-  // Units counted for each screened message, by method: { "gate": 1, "full": 6, "edit": 1 }.
-  unitRates: text('unit_rates', { mode: 'json' }).$type<Record<typeof USAGE_METHODS[number], number>>().notNull(),
+  // Units counted for each message learned triage screens, its closer check included: { "screened": 1 }.
+  // Plans from before learned triage hold { "gate": 1, "full": 6, "edit": 1 }; nothing meters by it.
+  unitRates: text('unit_rates', { mode: 'json' }).$type<PlanUnitRates | Record<typeof USAGE_METHODS[number], number>>().notNull(),
   supportLevel: text('support_level').notNull(),
   monthlyPricePence: integer('monthly_price_pence').notNull(),
   stripePriceId: text('stripe_price_id'),

@@ -169,7 +169,7 @@ describe('leases', () => {
 
 describe('a subscription\'s period', () => {
   async function subscribed(start: string, end: string) {
-    const [plan] = await db.insert(plans).values({ key: 'small', memberLimit: 5_000, monthlyUnits: 10_000, triageLimit: 0, unitRates: { gate: 1, full: 6, edit: 1 }, supportLevel: 'standard', monthlyPricePence: 900, activeFrom: now }).returning()
+    const [plan] = await db.insert(plans).values({ key: 'small', memberLimit: 5_000, monthlyUnits: 10_000, triageLimit: 0, unitRates: { screened: 1 }, supportLevel: 'standard', monthlyPricePence: 900, activeFrom: now }).returning()
     await db.insert(subscriptions).values({ serverId: guild, planId: plan!.id, stripeCustomerId: 'cus_test', stripeSubscriptionId: 'sub_test', status: 'active', currentPeriodStart: new Date(start), currentPeriodEnd: new Date(end), updatedAt: now })
   }
 
