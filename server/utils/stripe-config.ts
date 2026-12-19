@@ -24,3 +24,10 @@ export function billingStripe(): StripeCall | null {
   }
   return stripeClient(key)
 }
+
+// Whether sign-up may use the free stand-in from before payment was built (the bot added with no card)
+// while billing isn't set up here. Never on production: a production deploy without a working Stripe key
+// refuses sign-up rather than give Reeve away.
+export function freeStandInAllowed(): boolean {
+  return String(stripeConfig().environment ?? '') !== 'production'
+}

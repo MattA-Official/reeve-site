@@ -547,6 +547,24 @@ test('Add Reeve says so when someone else already has the server', async ({ page
   await expect(main.getByRole('alert')).toHaveText('Someone else has already added Reeve to this server. Ask them to give you access.')
 })
 
+test('Add Reeve adds nothing for free where payments are closed', async ({ page }) => {
+  await signedIn(page)
+  await page.route('**/api/sign-up', route => route.fulfill({ json: {
+    servers: [{ id: other, name: 'Night Owls', hasReeve: false }],
+    plans: [{ key: 'small', memberLimit: 5000, monthlyUnits: 250000, monthlyPricePence: 900 }],
+    paymentOpen: false,
+    standIn: false,
+  } }))
+  await page.goto('/dashboard/add')
+  const main = page.getByRole('main')
+  await main.getByRole('button', { name: /Night Owls/ }).click()
+  await main.getByRole('button', { name: 'Continue to plan' }).click()
+  await main.getByRole('button', { name: 'Continue to payment' }).click()
+  await expect(main.getByText('Payments aren\'t open yet, so no server can be added.', { exact: false })).toBeVisible()
+  await expect(main.getByRole('button', { name: 'Continue without paying' })).toHaveCount(0)
+  await expect(main.getByRole('button', { name: 'Back to plan' })).toBeVisible()
+})
+
 test('Server health asks non-operators to sign in as one', async ({ page }) => {
   await page.route('**/api/operator/health', route => route.fulfill({ status: 404, json: { message: 'Not found' } }))
   await page.goto('/dashboard/operator')
