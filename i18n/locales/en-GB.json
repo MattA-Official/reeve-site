@@ -1403,6 +1403,7 @@
         "price": "price when billing opens",
         "priceValue": "{price} a month, plus VAT where it applies",
         "notOpen": "Payments aren't open yet, so nothing is charged and there's no card to add while we test Reeve.",
+        "closed": "Payments aren't open yet, so no server can be added. Nothing has been charged. Come back once they open.",
         "action": "Continue without paying",
         "working": "Setting up your server.",
         "afterTrial": "after the trial",

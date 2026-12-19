@@ -2,14 +2,14 @@
 // - With payment open: answers with a Stripe Checkout address. The card is taken there, the trial starts,
 //   and the runtime is told about the server only once Stripe confirms (sign-up/complete).
 // - Without (no Stripe key in this deploy): the stand-in from before payment was built. The runtime is told
-//   at once and the answer is the link that adds the bot.
+//   at once and the answer is the link that adds the bot. Never on production, which refuses instead.
 import { createError, defineEventHandler, readBody, setResponseStatus } from 'nuxt/server'
 import { db } from 'hub:db'
 import { liveSubscription, startPlanCheckout } from '../../../../../server/utils/billing'
 import { planSettings } from '../../../../../server/utils/meter-settings'
 import { DRAFT_PLANS, plansOnSale } from '../../../../../server/utils/plans'
 import { registerServer } from '../../../../../server/utils/sign-up'
-import { billingStripe } from '../../../../../server/utils/stripe-config'
+import { billingStripe, freeStandInAllowed } from '../../../../../server/utils/stripe-config'
 import { billingFailure, siteOrigin } from '../../utils/billing-routes'
 import { guildParam } from '../../utils/config-routes'
 import { manageableNow, requireAccount } from '../../utils/dashboard-session'
@@ -20,6 +20,7 @@ export default defineEventHandler(async (event) => {
   const body = await readBody(event).catch(() => null) as { guild?: unknown, plan?: unknown } | null
   const guildId = guildParam(body?.guild)
   const call = billingStripe()
+  if (!call && !freeStandInAllowed()) throw createError({ status: 503, statusText: 'Payment is not open', data: { error: 'payment_closed' } })
   // With payment open, only a plan the database has on sale can be bought; the stand-in checks config.
   const onSale = call ? await plansOnSale(db) : []
   const keys = call ? onSale.map(plan => plan.key) : (planSettings() ?? DRAFT_PLANS).map(plan => plan.key)

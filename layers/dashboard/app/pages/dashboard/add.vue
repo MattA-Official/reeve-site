@@ -7,6 +7,8 @@ interface Offer {
   servers: { id: string, name: string, hasReeve: boolean, removed?: boolean, trial?: boolean }[]
   plans: { key: string, memberLimit: number | null, monthlyUnits: number, monthlyPricePence: number }[]
   paymentOpen: boolean
+  // While payment isn't open: whether the free stand-in may add the bot (never on production).
+  standIn?: boolean
 }
 
 const { t, te } = useI18n()
@@ -394,7 +396,7 @@ async function start() {
               v-else
               class="rv-text rv-text-s"
             >
-              {{ t('dashboard.add.payment.notOpen') }}
+              {{ t(offer.standIn === false ? 'dashboard.add.payment.closed' : 'dashboard.add.payment.notOpen') }}
             </p>
             <div class="rv-dash-actions">
               <button
@@ -406,6 +408,7 @@ async function start() {
                 {{ t('dashboard.add.backToPlan') }}
               </button>
               <button
+                v-if="offer.paymentOpen || offer.standIn !== false || returned"
                 type="button"
                 class="rv-btn rv-btn-primary"
                 :aria-disabled="busy ? 'true' : undefined"
