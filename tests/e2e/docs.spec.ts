@@ -11,7 +11,7 @@ test('the docs home names the page and opens a section to show its pages', async
   await expect(panel).toBeHidden()
   await tile.click()
   await expect(tile).toHaveAttribute('aria-expanded', 'true')
-  await expect(panel.getByRole('link')).toHaveText([/Add Reeve to your server/, /Set up your channels/, /Publish your rules/, /Your first case/, /Change your configuration/])
+  await expect(panel.getByRole('link')).toHaveText([/Add Reeve to your server/, /Set up your channels/, /Publish your rules/, /Your first case/, /Change your configuration/, /Plans and billing/])
   await panel.getByRole('button', { name: 'Close Getting started' }).click()
   await expect(panel).toBeHidden()
   await expect(tile).toBeFocused()
