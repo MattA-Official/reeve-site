@@ -30,11 +30,13 @@ Every plan starts with a 30-day free trial, once per server. You give card detai
 
 \[To confirm: what Reeve does while a payment is overdue, and for how long, before the server is treated as cancelled.\]
 
+If you change plan part way through a month, the difference is charged or credited on your next invoice.
+
 We may change our prices. We will tell the person who pays at least 30 days before a new price applies to them, and it applies from the next billing period after that. \[To confirm: the notice period.\]
 
 ### Screened messages and packs
 
-Your plan includes a number of screened messages each month. Each member's message the screen reads counts once, and an edit that changes the text counts again. Messages from staff and bots, ticket threads and channels left out of logging aren't screened and don't count. \[To confirm: whether unused messages carry over to the next month.\] When 80 in every 100 of the month's messages are used, Reeve tells your admins in your log channel. When they run out, screening pauses until the next month, or until you buy a pack or change plan. Reports, cases, tickets, appeals and AutoMod keep working.
+Your plan includes a number of screened messages each month. Each member's message the screen reads counts once, and an edit that changes the text counts again. Messages from staff and bots, ticket threads and channels left out of logging aren't screened and don't count. Each billing period starts with a fresh allowance: unused messages don't carry over. When 80 in every 100 of the month's messages are used, Reeve tells your admins in your log channel. When they run out, screening pauses until the next month, or until you buy a pack or change plan. Reports, cases, tickets, appeals and AutoMod keep working.
 
 Packs add screened messages to one server. They are used after the monthly allowance, last 12 months from purchase, and are not refunded.
 

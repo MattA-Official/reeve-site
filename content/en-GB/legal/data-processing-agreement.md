@@ -43,7 +43,7 @@ We protect your community's data with measures suited to the risk, including:
 - each server's data in its own store, held in the EU
 - message text, transcripts, evidence and similar content encrypted with a key that belongs to your server alone
 - nightly encrypted backups, deleted when your server's data is deleted and in any case within 35 days
-- names and user IDs replaced with labels before any message is sent to a model
+- names and user IDs that Reeve recognises replaced with labels before any message is sent to a model
 - audit events that form a hash chain, so a changed or missing entry shows
 - AI actions limited to deleting a message or a timeout of up to an hour, each recorded and open to your staff to undo
 
