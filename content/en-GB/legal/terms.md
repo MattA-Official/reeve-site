@@ -56,7 +56,7 @@ AI makes mistakes, in both directions. It will miss some messages that break you
 
 You decide how Reeve is used in your community, so you are the controller of your members' data and we process it for you. Our data processing agreement sets out how, and it forms part of these terms. Our sub-processor list names the companies that help us.
 
-You own your community's data. You give us permission to store and process it only to run Reeve for your server, as the data processing agreement describes. If screening is on, the small model that screens your server's messages learns each night from your own server's checks and your staff's decisions. Each server's model is separate, so your community's chat never trains another server's. We don't sell your community's data.
+You own your community's data. You give us permission to store and process it only to run Reeve for your server, as the data processing agreement describes. If screening is on, the small model that screens your server's messages doesn't learn from them: your community's chat never trains any model. We don't sell your community's data.
 
 ### What you agree not to do
 

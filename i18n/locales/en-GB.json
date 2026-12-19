@@ -143,7 +143,7 @@
           "Time out, up to 1 hour"
         ],
         "points": [
-          "A small model trained for your server reads members' messages and passes on the few that might break a rule or show someone at risk",
+          "A small model reads members' messages and passes on the few that might break a rule or show someone at risk",
           "Flagged messages with a little context, and reports, go to hosted models with names and IDs replaced",
           "On its own it can delete a message or time out for up to an hour, and a person can undo both",
           "Kicks, bans and role changes are always a person's call"
@@ -544,10 +544,10 @@
   },
   "ai": {
     "title": "AI moderation",
-    "description": "How Reeve uses AI: a small model trained for your server screens chat, larger hosted models check only what it passes on and reports, with names replaced first, and AI can only delete a message or time a member out for up to an hour.",
+    "description": "How Reeve uses AI: a small model screens chat, larger hosted models check only what it passes on and reports, with names replaced first, and AI can only delete a message or time a member out for up to an hour.",
     "kicker": "ai moderation",
     "heading": "How Reeve uses AI",
-    "lead": "A small model, trained for your server, screens members' messages. Only the few that might break a rule or show someone at risk, along with reports, go to larger hosted models, with names replaced first. AI can take two small actions on its own, and only under rules your admins choose. Everything else is a person's decision, and a person can overrule every AI action.",
+    "lead": "A small model screens members' messages. Only the few that might break a rule or show someone at risk, along with reports, go to larger hosted models, with names replaced first. AI can take two small actions on its own, and only under rules your admins choose. Everything else is a person's decision, and a person can overrule every AI action.",
     "contents": {
       "label": "on this page",
       "nav": "On this page",
@@ -564,12 +564,12 @@
         "tag": "stage 1",
         "title": "Screen",
         "text": [
-          "An embedding model on Cloudflare turns each member's message, with names replaced, into a list of numbers. A small model trained for your server, kept in your server's own database, scores them for a possible rule breach or a member at risk. Most messages stop there.",
+          "An embedding model on Cloudflare turns each member's message, with names replaced, into a list of numbers. A small model scores them for a possible rule breach or a member at risk. Most messages stop there.",
           "About 8 in every 100 go on to Google's Gemini model for a closer check: the ones the small model scores highest, plus about 1 in 200 picked at random to measure what it misses. Each goes with up to 10 earlier messages as context, so Google sees a large share of chat: 44 in every 100 messages on a test set of invented conversations, and we estimate about 62 in every 100 in a long, busy channel.",
-          "Each night the small model learns from those checks and from your moderators' corrections. It aims to catch what an average moderator would, not everything, so members' reports still matter. In test mode the screen sends messages to Google in the same way, but shows your moderators nothing except alerts about a member who may be at risk."
+          "The small model was trained only on examples that models wrote from the rules, never on real chat, and it doesn't learn from your server's messages. It aims to catch what an average moderator would, not everything, so members' reports still matter. In test mode the screen sends messages to Google in the same way, but shows your moderators nothing except alerts about a member who may be at risk."
         ],
         "chips": [
-          "Trained for your server",
+          "Never trained on your chat",
           "Members' messages only"
         ]
       },
@@ -1096,13 +1096,7 @@
             "Deleted"
           ],
           [
-            "Screening examples (IDs, labels and numbers from the embedding model; never text)",
-            "30 days",
-            "Yes, 1 to 90 days",
-            "Deleted"
-          ],
-          [
-            "AutoMod events",
+                        "AutoMod events",
             "6 months",
             "Yes",
             "Deleted, and review cards cleared"
@@ -2116,7 +2110,7 @@
           },
           "retention_triage_labels": {
             "label": "Days screening examples are kept",
-            "help": "The examples the screen learns your server from. 1 to 90."
+            "help": "Reeve doesn't keep screening examples at the moment, so this has no effect. 1 to 90."
           },
           "notNumber": "Enter a number, such as 30 or 0.5.",
           "notSet": "Not set.",

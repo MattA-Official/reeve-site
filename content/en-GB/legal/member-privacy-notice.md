@@ -28,7 +28,6 @@ These are the standard periods. Your community can change some of them within se
 - **Appeals:** what you wrote and what was decided, kept with the case they are about.
 - **Concerns:** what you raised and what was found. 2 years after the finding.
 - **AI records:** what a model concluded about a report or a flagged conversation, with names replaced. 1 year.
-- **Screening examples:** if AI screening is on, for messages the check reads, messages a moderator corrects, and a small random sample: the message and author IDs, what the check concluded, and the numbers the embedding model made from the message. Never the message text. 30 days, which your community can set between 1 and 90.
 - Your Discord user ID and the roles Reeve needs to see. Reeve does not ask Discord for your email address.
 
 ### When AI reads your messages
