@@ -285,10 +285,33 @@ test('Add Reeve says nothing was charged when someone leaves Stripe', async ({ p
   await expect(page).not.toHaveURL(/cancelled=/)
 })
 
-test('Add Reeve says so when Stripe hasn\'t confirmed the checkout', async ({ page }) => {
+test('Add Reeve checks the same payment again, rather than starting another, when Stripe hasn\'t confirmed it', async ({ page }) => {
   await signedIn(page)
-  await page.route('**/api/sign-up', route => route.fulfill({ json: offer() }))
-  await page.route('**/api/sign-up/complete', route => route.fulfill({ status: 409, json: { statusCode: 409, data: { error: 'session_open' } } }))
+  let posts = 0
+  const completes: unknown[] = []
+  await page.route('**/api/sign-up', (route) => {
+    if (route.request().method() === 'POST') posts++
+    return route.fulfill({ json: offer() })
+  })
+  await page.route('**/api/sign-up/complete', (route) => {
+    completes.push(route.request().postDataJSON())
+    return completes.length === 1
+      ? route.fulfill({ status: 409, json: { statusCode: 409, data: { error: 'session_open' } } })
+      : route.fulfill({ json: { installUrl: `https://discord.com/oauth2/authorize?client_id=1&guild_id=${other}` } })
+  })
   await page.goto(`/dashboard/add?server=${other}&checkout=cs_test_123`)
-  await expect(page.getByRole('main').getByRole('alert')).toContainText(/./)
+  const main = page.getByRole('main')
+  await expect(main.getByRole('alert')).toHaveText('Stripe hasn\'t confirmed this payment yet, so Reeve isn\'t set up. Check the payment again in a minute.')
+  await main.getByRole('button', { name: 'Check the payment again' }).click()
+  await expect(main.getByRole('heading', { level: 2, name: 'Last step: add Reeve to Night Owls' })).toBeFocused()
+  expect(completes).toEqual([{ guild: other, session: 'cs_test_123' }, { guild: other, session: 'cs_test_123' }])
+  expect(posts).toBe(0)
+})
+
+test('Billing fits the screen without scrolling sideways', async ({ page }) => {
+  await signedIn(page)
+  await page.goto('/dashboard/billing')
+  await expect(page.getByRole('main').getByRole('heading', { level: 2, name: 'Visa ending 4242' })).toBeVisible()
+  const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(sideways).toBeLessThanOrEqual(0)
 })

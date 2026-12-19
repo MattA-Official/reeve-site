@@ -45,10 +45,14 @@ const day = (value: string | null | undefined) => (value ? dateFormat.format(new
 const pounds = (pence: number) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', minimumFractionDigits: pence % 100 ? 2 : 0 }).format(pence / 100)
 const planName = (key: string) => t(`dashboard.plans.${key}`)
 
+function show(answer: Billing) {
+  billing.value = answer
+  chosenPlan.value = answer.plan?.key ?? null
+  chosenPack.value = answer.packs[0]?.key ?? null
+}
+
 async function load(id: string) {
-  billing.value = await $fetch<Billing>(`/api/servers/${id}/billing`)
-  chosenPlan.value = billing.value.plan?.key ?? null
-  chosenPack.value = billing.value.packs[0]?.key ?? null
+  show(await $fetch<Billing>(`/api/servers/${id}/billing`))
 }
 
 // Back from Stripe: say what happened, then drop the marker from the address so a reload doesn't repeat it.
@@ -60,6 +64,9 @@ async function cameBack(loaded: boolean) {
   await nextTick()
   packPaid.value = true
   packNotice.value = t('dashboard.billing.packs.paid')
+  const id = selectedId.value
+  const before = packsLeft.value
+  if (id) reloadSoon(id, answer => answer.packsLeft.reduce((sum, pack) => sum + pack.unitsLeft, 0) > before)
 }
 
 watch(selectedId, async (id) => {
@@ -114,9 +121,19 @@ function refusal(error: unknown): string {
 }
 
 // Reload after a change, so the page catches up with the webhook once it lands.
-async function reloadSoon(id: string) {
-  await new Promise(resolve => setTimeout(resolve, 3000))
-  if (selectedId.value === id) await load(id).catch(() => undefined)
+// Stripe's webhook usually lands within seconds but can take longer, so look a few times and show the
+// answer once it has caught up (or at the last look), rather than flicking back to the old state between.
+const RELOAD_TRIES = 6
+async function reloadSoon(id: string, settled: (answer: Billing) => boolean) {
+  for (let attempt = 1; attempt <= RELOAD_TRIES; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 3000))
+    if (selectedId.value !== id) return
+    const answer = await $fetch<Billing>(`/api/servers/${id}/billing`).catch(() => null)
+    if (answer && (settled(answer) || attempt === RELOAD_TRIES)) {
+      show(answer)
+      return
+    }
+  }
 }
 
 async function changePlan() {
@@ -130,7 +147,7 @@ async function changePlan() {
     await $fetch(`/api/servers/${id}/billing/plan`, { method: 'POST', body: { plan: target } })
     planDone.value = true
     planNotice.value = t('dashboard.billing.plan.done', { server: server.value, plan: planName(target) })
-    reloadSoon(id)
+    reloadSoon(id, answer => answer.plan?.key === target)
   }
   catch (error) {
     planNotice.value = refusal(error)
@@ -199,7 +216,7 @@ async function setCancel(cancel: boolean) {
     // The button pressed has gone; the section's heading stays through the reload that follows.
     await nextTick()
     cancelHeading.value?.focus()
-    reloadSoon(id)
+    reloadSoon(id, answer => answer.plan?.cancelAtPeriodEnd === cancel)
   }
   catch (error) {
     cancelNotice.value = refusal(error)

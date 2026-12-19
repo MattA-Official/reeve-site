@@ -25,6 +25,9 @@ const failure = ref('')
 const busy = ref(false)
 // Set once Stripe has confirmed the checkout, for step 4's label.
 const paid = ref(false)
+// A checkout Stripe sent the person back from, kept until it is finished: the address no longer has it,
+// and starting again would open a second checkout for a payment that may already have gone through.
+const returned = ref<{ guild: string, checkout: string } | null>(null)
 const stepHeading = ref<HTMLElement | null>(null)
 
 // Discord sign-in, coming back here. An API route, so not a page the link checker knows.
@@ -91,13 +94,16 @@ async function cameBack(back: Back) {
 }
 
 async function finish(guild: string, checkout: string) {
+  returned.value = { guild, checkout }
   await go(3)
   busy.value = true
+  failure.value = ''
   notice.value = t('dashboard.add.payment.finishing')
   try {
     const answer = await $fetch<{ installUrl: string }>('/api/sign-up/complete', { method: 'POST', body: { guild, session: checkout } })
     installUrl.value = answer.installUrl
     paid.value = true
+    returned.value = null
     await go(4)
   }
   catch (error) {
@@ -403,9 +409,9 @@ async function start() {
                 type="button"
                 class="rv-btn rv-btn-primary"
                 :aria-disabled="busy ? 'true' : undefined"
-                @click="start"
+                @click="returned ? finish(returned.guild, returned.checkout) : start()"
               >
-                {{ t(offer.paymentOpen ? 'dashboard.add.payment.continue' : 'dashboard.add.payment.action') }}
+                {{ t(returned ? 'dashboard.add.payment.retry' : offer.paymentOpen ? 'dashboard.add.payment.continue' : 'dashboard.add.payment.action') }}
               </button>
             </div>
             <p

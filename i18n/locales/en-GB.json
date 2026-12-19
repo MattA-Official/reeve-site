@@ -1142,7 +1142,8 @@
         "opening": "Opening Stripe.",
         "cancelled": "You left Stripe before finishing, so nothing was charged.",
         "finishing": "Checking your payment with Stripe.",
-        "notFinished": "Stripe hasn't confirmed this checkout, so Reeve isn't set up yet. Try again, or start the payment again."
+        "notFinished": "Stripe hasn't confirmed this payment yet, so Reeve isn't set up. Check the payment again in a minute.",
+        "retry": "Check the payment again"
       },
       "install": {
         "label": "set up",
