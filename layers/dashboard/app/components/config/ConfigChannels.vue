@@ -48,7 +48,7 @@ async function pick(field: ChannelField, event: Event) {
 }
 
 const fieldId = (field: ChannelField) => `cfg-ch-${field.key}`
-const describedBy = (field: ChannelField) => [`${fieldId(field)}-help`, problems(field).length ? `${fieldId(field)}-problem` : ''].filter(Boolean).join(' ')
+const describedBy = (field: ChannelField) => [`${fieldId(field)}-help`, `${fieldId(field)}-state`, problems(field).length ? `${fieldId(field)}-problem` : ''].filter(Boolean).join(' ')
 </script>
 
 <template>
@@ -130,7 +130,12 @@ const describedBy = (field: ChannelField) => [`${fieldId(field)}-help`, problems
               #{{ channel.name }}
             </option>
           </select>
-          <span class="rv-chip rv-chip-status">{{ t(`dashboard.config.form.channels.state.${state(field)}`) }}</span>
+        </div>
+        <div class="rv-cfg-row-actions">
+          <span
+            :id="`${fieldId(field)}-state`"
+            class="rv-chip rv-chip-status"
+          >{{ t(`dashboard.config.form.channels.state.${state(field)}`) }}</span>
           <button
             v-if="value(field) === null && !creating"
             type="button"

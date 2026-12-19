@@ -40,6 +40,7 @@ const staffLine = computed(() => {
   <div class="rv-cfg-stack">
     <ConfigCreate
       v-if="creating"
+      :key="`${creating.from}:${creating.fields.map(f => f.key).join()}`"
       :fields="creating.fields"
       :guild="guild"
       :server="server"
@@ -174,7 +175,7 @@ const staffLine = computed(() => {
           </div>
         </li>
         <li>
-          <span class="rv-chip rv-chip-status">{{ features.tickets.missing.length ? t('dashboard.config.form.setup.missing', { count: features.tickets.missing.length }) : t('dashboard.config.form.setup.done') }}</span>
+          <span class="rv-chip rv-chip-status">{{ features.tickets.missing.length ? t('dashboard.config.form.setup.missing', { count: features.tickets.missing.length }) : features.tickets.categories ? t('dashboard.config.form.setup.done') : t('dashboard.config.form.features.optional') }}</span>
           <div class="rv-cfg-checklist-body">
             <p class="rv-text rv-text-s">
               <strong>{{ t('dashboard.config.form.features.ticketsTitle') }}</strong><br>

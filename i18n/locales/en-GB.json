@@ -1844,10 +1844,10 @@
             "missing": "Missing",
             "unset": "Not set",
             "checked": "Checked",
-            "set": "Set, not checked yet"
+            "set": "Not checked yet"
           },
-          "create": "Create it",
-          "createFor": "Create it: {setting}"
+          "create": "Create the channel",
+          "createFor": "Create the channel for {setting}"
         },
         "later": {
           "open": "Open TOML and sharing"
@@ -2545,14 +2545,14 @@
         "features": {
           "tag": "features",
           "title": "Before you turn on a feature",
-          "text": "Each feature lists what it needs. Nothing here stops the bot starting, but a feature that's on without its channel is refused when you save.",
+          "text": "Each feature lists what it needs. If a feature is on without its channel, Reeve refuses the save and says which one is missing.",
           "listLabel": "What each feature needs",
           "off": "Off",
           "aiTitle": "AI screening",
           "aiOff": "AI screening is off. Turn it on in the AI section.",
-          "aiMissing": "AI screening is on. It also needs an admin-only forum for its alerts.",
-          "aiDone": "AI screening is on, and its admin alerts forum is set.",
-          "aiCreate": "Create the admin alerts forum",
+          "aiMissing": "AI screening is on. It also needs an admin-only forum for its admin cards.",
+          "aiDone": "AI screening is on, and its AI admin forum is set.",
+          "aiCreate": "Create the AI admin forum",
           "openAi": "Open the AI section",
           "ticketsTitle": "Tickets",
           "tickets": {
@@ -2566,14 +2566,15 @@
             "own_forum": "Reports about staff go to their own admin-only forum.",
             "same_forum": "Reports about staff go to the reports forum.",
             "concerns": "Reports about staff are raised as admin concerns.",
-            "missing": "Reports about staff go to their own admin-only forum, which isn't set yet."
+            "missing": "Reports about staff go to their own admin-only forum, which isn't set yet, so a save is refused."
           },
           "staffReportsCreate": "Create the staff reports forum",
           "openReports": "Open the reports section",
           "ticketsCreate": {
             "one": "Create the missing queue",
             "other": "Create the {count} missing queues"
-          }
+          },
+          "optional": "Optional"
         }
       }
     },

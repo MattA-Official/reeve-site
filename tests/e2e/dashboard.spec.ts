@@ -265,20 +265,26 @@ test('Configuration says what each feature needs and creates a channel from its 
   await page.goto(`/dashboard/configuration?server=${guild}`)
 
   const features = page.getByRole('list', { name: 'What each feature needs' })
-  await expect(features.getByRole('listitem').nth(0)).toContainText('AI screening is on. It also needs an admin-only forum for its alerts.')
+  await expect(features.getByRole('listitem').nth(0)).toContainText('AI screening is on. It also needs an admin-only forum for its admin cards.')
   await expect(features.getByRole('listitem').nth(1)).toContainText('1 ticket category. It also needs: Ticket queue.')
-  await expect(features.getByRole('listitem').nth(2)).toContainText('Reports about staff go to their own admin-only forum, which isn\'t set yet.')
+  await expect(features.getByRole('listitem').nth(2)).toContainText('Reports about staff go to their own admin-only forum, which isn\'t set yet, so a save is refused.')
+
+  // Creating from a feature's item returns focus to that card when the panel closes.
+  await page.getByRole('button', { name: 'Create the staff reports forum' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: /^Create 1 channel in/ })).toBeFocused()
+  await page.getByRole('button', { name: 'Close the panel' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'Before you turn on a feature' })).toBeFocused()
 
   // A channel's row says whether the bot has checked it, and offers to create one that isn't set.
   await openSection(page, 'Channels')
-  const ticketsRow = page.getByRole('combobox', { name: 'Tickets channel' }).locator('..')
-  await expect(ticketsRow).toContainText('Set, not checked yet')
+  const ticketsSelect = page.getByRole('combobox', { name: 'Tickets channel' })
+  await expect(ticketsSelect).toHaveAccessibleDescription(/Not checked yet/)
   await page.getByRole('button', { name: 'Check with Discord' }).click()
   await expect(page.getByRole('heading', { level: 2, name: 'No problems found' })).toBeVisible()
-  await expect(ticketsRow).toContainText('Checked')
-  await expect(page.getByRole('combobox', { name: 'Appeals forum' }).locator('..')).toContainText('Missing')
+  await expect(ticketsSelect).toHaveAccessibleDescription(/Checked/)
+  await expect(page.getByRole('combobox', { name: 'Appeals forum' })).toHaveAccessibleDescription(/Missing/)
 
-  await page.getByRole('button', { name: /^Create it: AI admin/ }).click()
+  await page.getByRole('button', { name: 'Create the channel for AI admin forum' }).click()
   await expect(page.getByRole('heading', { level: 2, name: /^Create 1 channel in/ })).toBeFocused()
   await page.getByRole('button', { name: 'Create 1 channel' }).click()
   await expect(page.getByText('Created #ai-admin-review. Review and save to use it.')).toBeVisible()
