@@ -60,11 +60,15 @@ export function foreignIds(text: string, names: Names): ForeignId[] {
   let table = ''
   // A list written over several lines: its key and what it holds so far, until its closing bracket.
   let open: { key: string, body: string } | null = null
+  let inString: string | null = null
   for (const line of text.split('\n')) {
-    const [code, comment] = splitComment(line)
+    const startsInString = inString !== null
+    const scanned = scan(line, inString)
+    inString = scanned.open
+    const { code, bare, comment } = joined(scanned.parts)
     if (open) {
-      open.body += ` ${code}`
-      if (code.includes(']')) {
+      open.body += ` ${bare}`
+      if (bare.includes(']')) {
         const ids = idsInRaw(open.body)
         // Each line may carry its own name; they are not matched up across lines.
         if (ids?.length) add(open.key, ids, [])
@@ -72,6 +76,8 @@ export function foreignIds(text: string, names: Names): ForeignId[] {
       }
       continue
     }
+    // A line that goes on from a multi-line string holds no key of its own.
+    if (startsInString) continue
     const header = /^\s*\[\[?\s*([^\]]+?)\s*\]\]?\s*$/.exec(code)
     if (header) {
       table = header[1]!.replace(/"/g, '')
@@ -80,7 +86,7 @@ export function foreignIds(text: string, names: Names): ForeignId[] {
     const pair = /^\s*([A-Za-z0-9_."-]+)\s*=\s*(.*?)\s*$/.exec(code)
     if (!pair) continue
     const key = [table, pair[1]!.replace(/"/g, '')].filter(Boolean).join('.')
-    if (pair[2]!.startsWith('[') && !pair[2]!.includes(']')) {
+    if (/=\s*\[[^\]]*$/.test(bare)) {
       open = { key, body: pair[2]! }
       continue
     }
@@ -90,43 +96,65 @@ export function foreignIds(text: string, names: Names): ForeignId[] {
   return out
 }
 
-// A line split at its comment: the `#` that is outside any string. The comment is '' when there is none.
-function splitComment(line: string): [string, string] {
-  let quote: string | null = null
-  for (let i = 0; i < line.length; i++) {
+interface Part { text: string, kind: 'code' | 'string' | 'comment' }
+
+// A line in its parts: code, strings and the comment. `open` is the delimiter of a multi-line string the
+// line starts inside (""" or '''), and the result's `open` is the one it ends inside, or null.
+function scan(line: string, open: string | null): { parts: Part[], open: string | null } {
+  const parts: Part[] = []
+  let from = 0
+  const push = (kind: Part['kind'], to: number) => {
+    if (to > from) parts.push({ text: line.slice(from, to), kind })
+    from = to
+  }
+  let quote = open
+  let i = 0
+  while (i < line.length) {
     const c = line[i]!
     if (quote) {
-      if (quote === '"' && c === '\\') i++
-      else if (c === quote) quote = null
-    }
-    else if (c === '"' || c === '\'') quote = c
-    else if (c === '#') return [line.slice(0, i), line.slice(i)]
-  }
-  return [line, '']
-}
-
-// Runs `edit` on the parts of a line's code that are outside strings, and keeps the strings as they are.
-function outsideStrings(code: string, edit: (part: string) => string): string {
-  let out = ''
-  let from = 0
-  let quote: string | null = null
-  for (let i = 0; i < code.length; i++) {
-    const c = code[i]!
-    if (quote) {
-      if (quote === '"' && c === '\\') i++
-      else if (c === quote) {
-        out += code.slice(from, i + 1)
-        from = i + 1
+      if (quote.startsWith('"') && c === '\\') i += 2
+      else if (line.startsWith(quote, i)) {
+        let end = i + quote.length
+        // A multi-line string may end with one or two of its own quotes just before the delimiter.
+        while (quote.length === 3 && end < line.length && line[end] === c && end - i < 5) end++
+        push('string', end)
+        i = end
         quote = null
       }
+      else i++
+      continue
     }
-    else if (c === '"' || c === '\'') {
-      out += edit(code.slice(from, i))
-      from = i
-      quote = c
+    if (c === '#') {
+      push('code', i)
+      push('comment', line.length)
+      return { parts, open: null }
+    }
+    if (c === '"' || c === '\'') {
+      push('code', i)
+      quote = line.startsWith(c.repeat(3), i) ? c.repeat(3) : c
+      i += quote.length
+      continue
+    }
+    i++
+  }
+  push(quote ? 'string' : 'code', line.length)
+  return { parts, open: quote?.length === 3 ? quote : null }
+}
+
+// The code with its strings, the code with each string emptied (so brackets in strings don't count), and the
+// comment.
+function joined(parts: Part[]): { code: string, bare: string, comment: string } {
+  let code = ''
+  let bare = ''
+  let comment = ''
+  for (const part of parts) {
+    if (part.kind === 'comment') comment += part.text
+    else {
+      code += part.text
+      bare += part.kind === 'string' ? '""' : part.text
     }
   }
-  return out + (quote ? code.slice(from) : edit(code.slice(from)))
+  return { code, bare, comment }
 }
 
 // The names in a comment such as `# #tickets` or `# @Mods, @Admins`, each with its # or @.
@@ -181,22 +209,33 @@ function distance(a: string, b: string): number {
 // in place of the old ones in the comment beside each. Only a whole name in that comment is replaced, so
 // `#mod` leaves `#mod-log` alone, and text in strings is never touched.
 export function remapIds(text: string, choices: { from: ForeignId, to: Suggestion }[]): string {
+  let inString: string | null = null
   return text.split('\n').map((line) => {
-    let [code, comment] = splitComment(line)
+    const scanned = scan(line, inString)
+    inString = scanned.open
+    const parts = scanned.parts
     for (const { from, to } of choices) {
-      const swapped = outsideStrings(code, part => part.replace(new RegExp(`\\b${from.id}\\b`, 'g'), to.id))
-      if (swapped === code) continue
-      code = swapped
-      if (!from.wasNamed || !comment) continue
+      const pattern = new RegExp(`\\b${from.id}\\b`, 'g')
+      let swapped = false
+      for (const part of parts) {
+        if (part.kind !== 'code') continue
+        const next = part.text.replace(pattern, to.id)
+        if (next === part.text) continue
+        part.text = next
+        swapped = true
+      }
+      const comment = parts.find(part => part.kind === 'comment')
+      if (!swapped || !from.wasNamed || !comment) continue
       const mark = from.kind === 'role' ? '@' : '#'
-      const body = comment.replace(/^#\s*/, '')
-      const lead = comment.slice(0, comment.length - body.length)
-      comment = lead + body.split(',').map((word) => {
+      const body = comment.text.replace(/^#\s*/, '')
+      const lead = comment.text.slice(0, comment.text.length - body.length)
+      comment.text = lead + body.split(',').map((word) => {
         const trimmed = word.trim()
-        return trimmed === from.wasNamed ? word.replace(trimmed, `${mark}${to.name}`) : word
+        // A function, so a $ in the name is written as it is.
+        return trimmed === from.wasNamed ? word.replace(trimmed, () => `${mark}${to.name}`) : word
       }).join(',')
     }
-    return code + comment
+    return parts.map(part => part.text).join('')
   }).join('\n')
 }
 
