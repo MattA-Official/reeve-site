@@ -96,3 +96,13 @@ for (const path of ['/docs', '/docs/reports/how-reports-work', '/docs/getting-st
     expect(overflow).toBeLessThanOrEqual(0)
   })
 }
+
+test('each table is a region named after its heading', async ({ page }) => {
+  await page.goto('/docs/reports/how-reports-work')
+  const names = await page.locator('.rv-docs-table').evaluateAll(els => els.map(el => el.getAttribute('aria-label')))
+  expect(names).toEqual([
+    'A member reports: table, scrolls sideways',
+    'The report card: table, scrolls sideways',
+    'Commands: table, scrolls sideways',
+  ])
+})

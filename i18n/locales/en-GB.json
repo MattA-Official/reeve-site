@@ -2649,7 +2649,9 @@
     "pageCountOne": "1 page",
     "resultsOne": "1 page matches “{query}”",
     "resultsNone": "No pages match “{query}”. Try another word, or browse the sections.",
-    "code": "Code, scrolls sideways"
+    "code": "Code, scrolls sideways",
+    "tableUnder": "{heading}: table, scrolls sideways",
+    "codeUnder": "{heading}: code, scrolls sideways"
   },
   "support": {
     "seoTitle": "Support",
