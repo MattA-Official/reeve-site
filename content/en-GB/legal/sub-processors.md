@@ -24,7 +24,9 @@ The screen reads only members' own messages in channels your community logs. It 
 | Google \[to confirm: legal entity\] | The check model (Gemini Decision 1), reached through Cloudflare, for messages the screen passes on and a small random sample | Only if AI screening is on. Your community's whole rule text, including staff guidance and rules kept from other AI, and each message checked with up to 10 earlier messages as context, with names replaced | May be outside the European Union and the UK |
 | Anthropic \[to confirm: legal entity\] | Claude reads flagged conversations for a second opinion, suggests a rule for new reports, and writes summaries a moderator asks for | Only for the features your community turns on. The flagged messages or the report, with names replaced, and the rules the model may read | May be outside the European Union and the UK |
 
-\[To confirm: the transfer mechanism for each company, and whether any other company, such as an email or payment provider, touches your community's data.\]
+Stripe takes subscription payments for us. It holds the card details, which Reeve never sees, and the billing name and address, invoices and payment history of the person who pays, and may process them in the United States under its data processing agreement. That is our customer's data, not your community's: Stripe never receives moderation data, so it isn't on the list above. Reeve keeps only the customer ID Stripe gives the person who pays, and the payment events Stripe sends us, for 30 days. Deleting a dashboard account doesn't yet delete the customer at Stripe.
+
+\[To confirm: the transfer mechanism for each company, and whether any other company, such as an email provider, touches your community's data.\]
 
 ### How much of your community's chat Google sees
 

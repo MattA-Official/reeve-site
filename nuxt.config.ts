@@ -65,6 +65,9 @@ export default defineNuxtConfig({
         { name: 'color-scheme', content: 'dark' },
         ...(pageGround ? [{ name: 'theme-color', content: pageGround }] : []),
       ],
+      // A static icon, so browsers don't ask the server for /favicon.ico on every page (each ask counts against
+      // the rate limit, which the browser tests reached).
+      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     },
   },
   css: ['~/assets/css/tokens.css', '~/assets/css/citation.css', '~/assets/css/site.css'],

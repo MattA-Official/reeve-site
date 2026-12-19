@@ -1,0 +1,2 @@
+<!-- The bracket mark from SiteLogo, in the Citation accent on the page ground (design/citation/tokens.json: accent, bg). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="#121418"/><path d="M18 9 H11 V39 H18 M30 9 H37 V39 H30" stroke="#A898CF" stroke-width="4" fill="none"/><circle cx="24" cy="24" r="3.5" fill="#A898CF"/></svg>

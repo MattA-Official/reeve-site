@@ -961,6 +961,279 @@
       ]
     }
   },
+  "privacy": {
+    "title": "Privacy and trust",
+    "description": "What Reeve keeps about your community, for how long, which companies process it for us, and the rights your members have.",
+    "kicker": "privacy and trust",
+    "heading": "Privacy and trust",
+    "lead": "Reeve keeps a record so your staff can moderate fairly and explain their decisions. This is what it keeps, for how long, and who else sees it.",
+    "contents": {
+      "label": "on this page",
+      "nav": "On this page",
+      "commitments": "Five commitments",
+      "retention": "What we keep",
+      "processors": "Who else sees it",
+      "rights": "Your rights"
+    },
+    "commitments": {
+      "heading": "Five commitments",
+      "cards": {
+        "names": {
+          "tag": "names replaced",
+          "title": "Names replaced before any model",
+          "text": "Reeve replaces the names and IDs it recognises before a message reaches any model. AI screening stays off until your server's owner turns it on."
+        },
+        "people": {
+          "tag": "people in charge",
+          "title": "People stay in charge",
+          "text": "AI may only delete a message or time a member out for up to an hour. Every AI action posts an override card, and a person can undo it."
+        },
+        "contest": {
+          "tag": "contestable",
+          "title": "Decisions can be questioned",
+          "text": "Appeals are decided by someone who wasn't involved, members can raise concerns about staff, and admins get a monthly digest of overturned decisions."
+        },
+        "record": {
+          "tag": "the record",
+          "title": "A record you can rely on",
+          "text": "Cases are the record. Evidence stays with the case, and audit events form a hash chain, so a changed or missing entry shows."
+        },
+        "retention": {
+          "tag": "retention",
+          "title": "Clear retention",
+          "text": "Every kind of record has a stated retention period, and members can ask for a copy of their data or for it to be erased."
+        }
+      }
+    },
+    "retention": {
+      "heading": "What we keep, and for how long",
+      "intro": "Reeve deletes data on its own when its time is up, in a job that runs each night. These are the standard periods.",
+      "label": "Choose a set of records",
+      "sets": {
+        "community": "Moderation data",
+        "leaving": "When a community leaves",
+        "ours": "Our own records"
+      },
+      "columns": {
+        "data": "Data",
+        "kept": "Kept for",
+        "change": "Can the community change it?",
+        "then": "What happens then"
+      },
+      "community": {
+        "caption": "Moderation data Reeve keeps for each community",
+        "rows": [
+          [
+            "Message log (messages, edits and deletions), encrypted",
+            "14 days",
+            "Yes, 7 to 30 days",
+            "Deleted"
+          ],
+          [
+            "Voice presence (who was in which voice channel, and when; never audio)",
+            "With the message log",
+            "Can be switched off",
+            "Deleted"
+          ],
+          [
+            "Report evidence (the messages, profile details or voice presence reported)",
+            "12 months after the report is resolved, or 3 years for a report about staff",
+            "Yes",
+            "Deleted, and reporters' notes cleared"
+          ],
+          [
+            "Who reported whom",
+            "2 years after the report is resolved, or longer with a linked case",
+            "No",
+            "People's IDs removed"
+          ],
+          [
+            "Ticket transcripts",
+            "Set for each kind of ticket, usually 12 months after closing",
+            "Yes, per kind of ticket",
+            "Deleted"
+          ],
+          [
+            "Safeguarding tickets and complaints about staff",
+            "At least 3 years after closing, admins only",
+            "Yes, never under 3 years",
+            "Deleted"
+          ],
+          [
+            "Warning, timeout and kick cases: reasons and evidence",
+            "2 years",
+            "Yes",
+            "Reasons and evidence removed"
+          ],
+          [
+            "Ban cases: reasons and evidence",
+            "While the ban lasts, plus 12 months",
+            "Yes",
+            "Reasons and evidence removed"
+          ],
+          [
+            "The moderation record (what happened, under which rule, and who decided)",
+            "6 years after the case, report or ticket ends",
+            "Yes, 1 to 10 years",
+            "Deleted"
+          ],
+          [
+            "Concerns about staff decisions",
+            "2 years after the finding",
+            "Yes",
+            "Deleted"
+          ],
+          [
+            "AI conclusions about reports and flagged messages, with names replaced",
+            "12 months",
+            "Yes",
+            "Deleted"
+          ],
+          [
+            "AI review cards (the flagged messages, who decided and any note)",
+            "6 months after the card is decided",
+            "Yes",
+            "Deleted"
+          ],
+          [
+            "Screening examples (IDs, labels and numbers from the embedding model; never text)",
+            "30 days",
+            "Yes, 1 to 90 days",
+            "Deleted"
+          ],
+          [
+            "AutoMod events",
+            "6 months",
+            "Yes",
+            "Deleted, and review cards cleared"
+          ],
+          [
+            "Audit events (who did what; IDs, no message text)",
+            "6 years",
+            "No",
+            "Deleted"
+          ]
+        ],
+        "note": "Open reports and tickets, and bans and restrictions still in force, are kept until they end, however old they are."
+      },
+      "leaving": {
+        "caption": "What happens to a community's data when it leaves Reeve",
+        "rows": [
+          [
+            "All of a community's data",
+            "30 days after the subscription ends or Reeve is removed, with an export available for the first 14 days",
+            "Deleted"
+          ],
+          [
+            "Encrypted nightly backups",
+            "Unreadable once the community's data is deleted, because its key is destroyed, and deleted then. At most 35 days after they were made in any case",
+            "Deleted"
+          ]
+        ]
+      },
+      "ours": {
+        "caption": "What we keep about the people who use this website and the dashboard",
+        "rows": [
+          [
+            "Dashboard account: your Discord user ID, when you first and last signed in, and, if you pay, the customer ID Stripe gives you",
+            "Until you ask us to delete it",
+            "Deleted"
+          ],
+          [
+            "Payment events Stripe sends us (which plan, pack or invoice changed, and when)",
+            "30 days",
+            "Deleted"
+          ],
+          [
+            "Sign-in cookie, sealed so your browser can't read it",
+            "10 minutes, while you sign in with Discord",
+            "Expires"
+          ],
+          [
+            "Session cookie, sealed, holding your Discord sign-in",
+            "7 days, or until you sign out",
+            "Expires, and the sign-in is revoked at Discord when you sign out"
+          ],
+          [
+            "Where you scrolled to on each page, in this tab's session storage",
+            "Until you close the tab",
+            "Cleared by your browser"
+          ]
+        ],
+        "note": "This website sets no other cookies, runs no analytics and loads nothing from other companies' servers: its fonts are served from the site itself."
+      }
+    },
+    "processors": {
+      "heading": "Who else sees it",
+      "intro": "These companies process your community's data for us. We tell server owners before we add or replace one.",
+      "cards": {
+        "cloudflare": {
+          "tag": "hosting and screening",
+          "title": "Cloudflare",
+          "text": "Runs Reeve: the bot, each community's database, nightly backups and this website. Runs the embedding model that turns each message into numbers for the screen.",
+          "data": "Everything Reeve stores, with message text and other content encrypted with your community's own key. If screening is on, every message the screen may read, with names replaced.",
+          "where": "Each community's database is held in the EU. The embedding model and backups may be processed outside the EU and the UK."
+        },
+        "google": {
+          "tag": "screening check",
+          "title": "Google",
+          "text": "Gemini, reached through Cloudflare, checks the messages the screen passes on, and a small random sample. Only if your server's owner turns screening on.",
+          "data": "Your community's rule text, and each message checked with up to 10 earlier messages, with names replaced. On a test set of invented conversations, 44 in every 100 messages reached Google in some check; we estimate about 62 in every 100 in a long, busy channel.",
+          "where": "May be outside the EU and the UK."
+        },
+        "anthropic": {
+          "tag": "hosted review",
+          "title": "Anthropic",
+          "text": "Claude reviews flagged messages, suggests a rule for new reports, and writes summaries a moderator asks for.",
+          "data": "The flagged message or the report, with names replaced, and the rules it may read. Never attachments.",
+          "where": "May be outside the EU and the UK."
+        }
+      },
+      "labels": {
+        "data": "data",
+        "where": "where"
+      },
+      "not": {
+        "tag": "not sub-processors",
+        "discord": {
+          "name": "Discord",
+          "text": "is the platform your community already uses. Reeve receives data from Discord, but Discord does not process data on our behalf."
+        },
+        "stripe": {
+          "name": "Stripe",
+          "text": "processes subscription payments for us. It holds your card details, which Reeve never sees, and your billing name and address, invoices and payment history, and may process them in the United States under its data processing agreement. It never receives moderation data."
+        }
+      }
+    },
+    "rights": {
+      "heading": "Your rights",
+      "cards": {
+        "see": {
+          "tag": "see",
+          "title": "See your data",
+          "text": "Members can ask their community's staff for a copy of what Reeve holds about them. Staff with access to data requests export it with {command}.",
+          "command": "/gdpr export"
+        },
+        "erase": {
+          "tag": "erase",
+          "title": "Ask for erasure",
+          "text": "Staff can use {command} to remove a member's data where there is no overriding reason to keep it. Records of a ban in force, and who took an action, are kept so the member can still appeal.",
+          "command": "/gdpr erase"
+        },
+        "complain": {
+          "tag": "complain",
+          "title": "Raise a complaint",
+          "text": "Ask your community's staff first: they can reach us. If you're not satisfied, you can complain to the Information Commissioner's Office."
+        }
+      },
+      "docs": {
+        "label": "legal documents",
+        "nav": "Legal documents",
+        "member": "Member privacy notice",
+        "processors": "Sub-processors"
+      }
+    }
+  },
   "dashboard": {
     "kicker": "dashboard",
     "title": "Dashboard",

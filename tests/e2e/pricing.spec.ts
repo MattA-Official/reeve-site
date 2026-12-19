@@ -22,7 +22,8 @@ test('before launch, prices read Planned, allowances are in screened messages, a
 })
 
 test('the header links to the page and marks it as current', async ({ page, isMobile }) => {
-  await page.goto('/pricing')
+  // The Menu button works only once the page has hydrated.
+  await gotoHydrated(page, '/pricing')
   const banner = page.getByRole('banner')
   if (isMobile) await banner.getByRole('button', { name: 'Menu' }).click()
   await expect(banner.getByRole('link', { name: 'Pricing' })).toHaveAttribute('aria-current', 'page')
