@@ -315,6 +315,7 @@
 .rv-dash-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-12) var(--space-18); }
 .rv-dash-h1 { font-size: var(--type-doc-h1-size); line-height: 1.05; letter-spacing: -0.02em; }
 .rv-dash-who { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6) var(--space-16); margin: 0; font-size: var(--type-body-s-size); color: var(--muted); }
+.rv-dash-who a { min-height: var(--target-min); display: inline-flex; align-items: center; font-weight: 700; }
 .rv-dash-layout { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: var(--space-24); padding-top: var(--space-24); align-items: start; }
 .rv-dash-tabs { display: flex; flex-direction: column; gap: var(--space-2); }
 .rv-dash-tabs a { min-height: var(--target-min); display: flex; align-items: center; padding: 0 var(--space-12); border-left: 2px solid transparent; color: var(--muted); font-size: var(--type-body-size); font-weight: 600; text-decoration: none; }
@@ -357,6 +358,8 @@
 .rv-dash-textbtn { align-self: flex-start; min-height: var(--target-min); padding: 0; border: 0; background: transparent; color: var(--link); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .rv-dash-removal { display: flex; flex-direction: column; gap: var(--space-12); }
 .rv-dash-removal[hidden] { display: none; }
+/* A tinted note inside a card: why something can't be done yet (Screening, Your account). */
+.rv-dash-note { margin: 0; padding: var(--space-12) var(--space-16); border: 1px solid var(--tint-border); border-radius: var(--radius-card); background: var(--tint-bg); color: var(--tint-fg); font-size: var(--type-body-s-size); line-height: 1.55; }
 .rv-dash-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
 .rv-dash-strong { border-color: var(--ink); }
 .rv-dash-files-note { margin: 0; font-size: var(--type-note-size); line-height: 1.5; color: var(--muted); }

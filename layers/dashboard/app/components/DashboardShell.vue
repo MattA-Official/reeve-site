@@ -2,8 +2,9 @@
 <script setup lang="ts">
 // Every dashboard tab sits in this: the heading, the server switcher, who is signed in, and the tabs that
 // exist so far. It shows the signed-out, empty and closed states itself, so a tab only renders once a
-// server is chosen.
-const props = defineProps<{ title: string }>()
+// server is chosen. The Your account page (`account`) is about the person, not a server: it has no switcher
+// or tabs, opens with or without servers, and stays open once its account is deleted (`ended`).
+const props = defineProps<{ title: string, account?: boolean, ended?: boolean }>()
 
 const { t, n } = useI18n()
 const route = useRoute()
@@ -91,7 +92,7 @@ useSeoMeta({ title: () => props.title, description: () => t('dashboard.descripti
           {{ title }}
         </h1>
         <div
-          v-if="state === 'ready'"
+          v-if="state === 'ready' && !account"
           ref="switcher"
           class="rv-switcher"
           @keydown.esc="closeMenu(true)"
@@ -142,6 +143,18 @@ useSeoMeta({ title: () => props.title, description: () => t('dashboard.descripti
         class="rv-dash-who"
       >
         <span>{{ t('dashboard.signedInAs', { name: user.name }) }}</span>
+        <NuxtLink
+          v-if="!account"
+          :to="localePath('/dashboard/account')"
+        >
+          {{ t('dashboard.account.link') }}
+        </NuxtLink>
+        <NuxtLink
+          v-else
+          :to="localePath('/dashboard')"
+        >
+          {{ t('dashboard.account.back') }}
+        </NuxtLink>
         <button
           type="button"
           class="rv-textbtn"
@@ -159,9 +172,9 @@ useSeoMeta({ title: () => props.title, description: () => t('dashboard.descripti
       {{ state === 'loading' ? t('dashboard.state.loading') : announcement }}
     </p>
 
-    <div :class="state === 'ready' ? 'rv-dash-layout' : undefined">
+    <div :class="state === 'ready' && !account ? 'rv-dash-layout' : undefined">
       <nav
-        v-if="state === 'ready'"
+        v-if="state === 'ready' && !account"
         class="rv-dash-tabs"
         :aria-label="t('dashboard.tabs.label')"
       >
@@ -176,8 +189,11 @@ useSeoMeta({ title: () => props.title, description: () => t('dashboard.descripti
       </nav>
 
       <div class="rv-dash-body">
+        <slot
+          v-if="account && (ended || state === 'ready' || state === 'noServers')"
+        />
         <p
-          v-if="state === 'loading'"
+          v-else-if="state === 'loading'"
           class="rv-intro"
         >
           {{ t('dashboard.state.loading') }}

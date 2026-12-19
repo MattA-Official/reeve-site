@@ -6,7 +6,7 @@ import { drizzle } from 'drizzle-orm/libsql'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { accounts, adminAudit, lifecycleEvents, plans, serverManagers, servers, subscriptions } from '../../server/db/schema/control'
 import type { BatchDatabase } from '../../server/utils/config-store'
-import { eraseAccount, eraseIdleAccounts } from '../../server/utils/account-erasure'
+import { eraseAccount, eraseIdleAccounts, runningPlans } from '../../server/utils/account-erasure'
 import { DRAFT_PLANS, syncPlans } from '../../server/utils/plans'
 import { StripeError } from '../../server/utils/stripe'
 import { FakeStripe } from '../fixtures/stripe/fake'
@@ -70,6 +70,18 @@ describe('erasing an account', () => {
     expect(await eraseAccount(db, stripe.call, owner)).toBe('live_plan')
     expect(await db.select().from(accounts).where(eq(accounts.id, owner))).toHaveLength(1)
     expect(stripe.customers.size).toBe(1)
+  })
+
+  it('lists the running plans that block it, with the day one set to end ends', async () => {
+    expect(await runningPlans(db, owner)).toEqual([])
+    await subscribe('active')
+    expect(await runningPlans(db, owner)).toEqual([{ id: guild, name: expect.any(String), endsOn: null }])
+    const end = new Date('2027-02-04T00:00:00Z')
+    await db.update(subscriptions).set({ cancelAtPeriodEnd: true, currentPeriodEnd: end })
+    expect((await runningPlans(db, owner))[0]?.endsOn).toEqual(end)
+    expect(await eraseAccount(db, stripe.call, owner)).toBe('live_plan')
+    // A manager who doesn't pay has nothing blocking them.
+    expect(await runningPlans(db, manager)).toEqual([])
   })
 
   it('refuses to erase half when Stripe is not set up here', async () => {
