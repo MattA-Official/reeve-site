@@ -2,7 +2,7 @@
 changed on the Screening tab), what AI does for each rule, and actions taken without a person. -->
 <script setup lang="ts">
 import { channelValue, stringRaw } from '../../utils/config-form'
-import { SETTINGS, aiAllowed, internalRules, settingKey, valueAt, type Setting } from '../../utils/config-settings'
+import { AI_MODES, SETTINGS, aiAllowed, compareRefs, effectiveMode, internalRules, parentRef, publicRules, safeguarded, settingKey, valueAt, type AiMode, type Setting } from '../../utils/config-settings'
 import { useConfigDraft } from '../../composables/useConfigDraft'
 
 const emit = defineEmits<{ go: [section: string] }>()
@@ -12,8 +12,8 @@ const { tabLink } = useDashboard()
 const draft = useConfigDraft()
 const failed = ref('')
 
-const MODES = ['advise', 'act', 'off'] as const
-type Mode = typeof MODES[number]
+const MODES = AI_MODES
+type Mode = AiMode
 
 const triage = computed(() => {
   const mode = valueAt(draft.main.value, ['llm', 'triage', 'mode'])
@@ -25,31 +25,47 @@ const adminForum = computed(() => {
 })
 const forumProblems = computed(() => draft.issuesFor('channels.llm_admin_review'))
 
-// Every internal rule, with its mode as written (advise when left out) and whether AI may see it at all.
+// Every rule, public numbers first under their own number, with what AI does under it (its own entry in
+// [llm.rules], or the closest one above it) and whether AI may see it at all. A public number takes only
+// Advise or Off: Warden refuses more there, as subsections may hold what AI must not see.
+const llmRules = computed(() => valueAt(draft.main.value, ['llm', 'rules']))
 const rules = computed(() => {
-  const all = internalRules(draft.table('rules/internal.toml'))
+  const internal = internalRules(draft.table('rules/internal.toml'))
+  const all = [
+    ...publicRules(draft.table('rules/public.toml')).map(r => ({ ref: r.ref, title: r.title, isPublic: true })),
+    ...internal.map(r => ({ ref: r.ref, title: r.title, isPublic: false })),
+  ].sort((a, b) => compareRefs(a.ref, b.ref))
   return all.map((rule) => {
-    const written = valueAt(draft.main.value, ['llm', 'rules', rule.ref, 'mode'])
-    const threshold = valueAt(draft.main.value, ['llm', 'rules', rule.ref, 'act_threshold'])
+    const own = valueAt(draft.main.value, ['llm', 'rules', rule.ref])
+    const effective = effectiveMode(llmRules.value, rule.ref)
     return {
       ...rule,
-      allowed: aiAllowed(all, rule.ref),
-      mode: (MODES as readonly unknown[]).includes(written) ? written as Mode : 'advise',
-      threshold: typeof threshold === 'number' ? threshold : null,
+      allowed: rule.isPublic || aiAllowed(internal, rule.ref),
+      safeguarding: safeguarded(internal, rule.ref),
+      // A public number written as Act keeps the choice, so the select shows it beside Warden's problem.
+      choices: rule.isPublic ? MODES.filter(m => m !== 'act' || effective.mode === 'act') : [...MODES],
+      hasEntry: own !== undefined,
+      ownMode: own && typeof own === 'object' ? (own as Record<string, unknown>).mode : undefined,
+      ...effective,
     }
   })
 })
-const thresholdSetting = (ref: string): Setting => ({ path: ['llm', 'rules', ref, 'act_threshold'], kind: 'decimal', def: null, min: 0, max: 1, optional: true })
+const thresholdSetting = (ref: string): Setting => ({ path: ['llm', 'rules', ref, 'act_threshold'], kind: 'decimal', def: null, above: 0, max: 1, optional: true })
 // The rule's own problems and its mode's: the threshold's are shown on its field.
 const modeProblems = (ref: string) => draft.issues.value.filter(i => i.key === `llm.rules."${ref}"` || i.key === `llm.rules."${ref}".mode`)
 
 const said = ref('')
 async function setMode(ref: string, mode: Mode) {
-  // Advise is the default, so it's written by leaving the key out.
-  const reason = await draft.setValue(['llm', 'rules', ref, 'mode'], mode === 'advise' ? null : stringRaw(mode))
+  // A rule with no entry of its own follows the rule above it, so nothing is written while that gives the
+  // mode picked. Otherwise the mode is written: an entry, once there, decides the mode for its rule.
+  const row = rules.value.find(r => r.ref === ref)
+  const parent = parentRef(ref)
+  const inherited = parent ? effectiveMode(llmRules.value, parent).mode : 'advise'
+  if (row && !row.hasEntry && mode === inherited) return
+  const reason = await draft.setValue(['llm', 'rules', ref, 'mode'], stringRaw(mode))
   failed.value = !reason ? '' : reason === 'checker' ? t('dashboard.config.form.checker.failed') : t('dashboard.config.form.editFailed', { reason })
   // The threshold field appears below the table, out of sight of the list: say where it is.
-  said.value = !reason && mode === 'act' ? t('dashboard.config.form.ai.thresholdBelow', { rule: ref }) : ''
+  said.value = !reason && mode === 'act' && !rules.value.find(r => r.ref === ref)?.isPublic ? t('dashboard.config.form.ai.thresholdBelow', { rule: ref }) : ''
 }
 </script>
 
@@ -179,7 +195,17 @@ async function setMode(ref: string, mode: Mode) {
               </th>
               <td>{{ rule.title }}</td>
               <td>
-                <span v-if="!rule.allowed">{{ t(rule.safeguarding ? 'dashboard.config.form.ai.safeguarding' : 'dashboard.config.form.ai.notAllowed') }}</span>
+                <template v-if="!rule.allowed">
+                  <span>{{ t(rule.safeguarding ? 'dashboard.config.form.ai.safeguarding' : 'dashboard.config.form.ai.notAllowed') }}</span>
+                  <button
+                    v-if="rule.hasEntry && rule.ownMode !== 'off'"
+                    type="button"
+                    class="rv-btn rv-btn-ghost rv-btn-s"
+                    @click="setMode(rule.ref, 'off')"
+                  >
+                    {{ t('dashboard.config.form.ai.setOff', { rule: rule.ref }) }}
+                  </button>
+                </template>
                 <template v-else>
                   <label
                     class="rv-sr"
@@ -190,11 +216,11 @@ async function setMode(ref: string, mode: Mode) {
                     class="rv-input"
                     :value="rule.mode"
                     :aria-invalid="modeProblems(rule.ref).length ? 'true' : undefined"
-                    :aria-describedby="[rule.mode === 'act' ? `cfg-ai-mode-${rule.ref}-next` : '', modeProblems(rule.ref).length ? `cfg-ai-mode-${rule.ref}-problem` : ''].filter(Boolean).join(' ') || undefined"
+                    :aria-describedby="[rule.from && rule.from !== rule.ref ? `cfg-ai-mode-${rule.ref}-from` : '', rule.mode === 'act' && rule.from === rule.ref ? `cfg-ai-mode-${rule.ref}-next` : '', modeProblems(rule.ref).length ? `cfg-ai-mode-${rule.ref}-problem` : ''].filter(Boolean).join(' ') || undefined"
                     @change="setMode(rule.ref, ($event.target as HTMLSelectElement).value as Mode)"
                   >
                     <option
-                      v-for="mode in MODES"
+                      v-for="mode in rule.choices"
                       :key="mode"
                       :value="mode"
                     >
@@ -202,7 +228,14 @@ async function setMode(ref: string, mode: Mode) {
                     </option>
                   </select>
                   <p
-                    v-if="rule.mode === 'act'"
+                    v-if="rule.from && rule.from !== rule.ref"
+                    :id="`cfg-ai-mode-${rule.ref}-from`"
+                    class="rv-cfg-help"
+                  >
+                    {{ t('dashboard.config.form.ai.fromRule', { rule: rule.from }) }}
+                  </p>
+                  <p
+                    v-if="rule.mode === 'act' && rule.from === rule.ref"
                     :id="`cfg-ai-mode-${rule.ref}-next`"
                     class="rv-cfg-help"
                   >
@@ -235,7 +268,7 @@ async function setMode(ref: string, mode: Mode) {
         {{ said }}
       </p>
       <ConfigSetting
-        v-for="rule in rules.filter(r => r.allowed && r.mode === 'act')"
+        v-for="rule in rules.filter(r => r.allowed && r.mode === 'act' && r.from === r.ref)"
         :key="rule.ref"
         :setting="thresholdSetting(rule.ref)"
         words="dashboard.config.form.ai.threshold"

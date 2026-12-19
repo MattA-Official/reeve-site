@@ -2136,7 +2136,9 @@
           },
           "between": "Enter a number from {min} to {max}.",
           "atLeast": "Enter {min} or more.",
-          "atMost": "Enter {max} or less."
+          "atMost": "Enter {max} or less.",
+          "above": "Enter a number above {min}.",
+          "aboveUpTo": "Enter a number above {min} and up to {max}."
         },
         "tickets": {
           "tableLabel": "Ticket categories",
@@ -2223,7 +2225,7 @@
           "goChannels": "Choose the forum in Channels",
           "rulesTag": "per rule",
           "rulesTitle": "What AI does for each rule",
-          "rulesText": "Advise sends moderators a card. Act lets Reeve delete the message or time the member out for up to an hour, and a person can undo it. Off leaves the rule to people.",
+          "rulesText": "Advise sends moderators a card. Act lets Reeve delete the message or time the member out for up to an hour, and a person can undo it. Off leaves the rule to people. A rule with no mode of its own follows the rule above it, and a whole rule can be set to Off.",
           "noRules": "There are no internal rules yet. Add them in Rules.",
           "rule": "Rule",
           "title": "Title",
@@ -2242,7 +2244,9 @@
           },
           "actionsTag": "acting alone",
           "actionsTitle": "Actions without a person",
-          "thresholdBelow": "Set how sure AI must be for rule {rule} below this table."
+          "thresholdBelow": "Set how sure AI must be for rule {rule} below this table.",
+          "fromRule": "Set on rule {rule}, and followed here.",
+          "setOff": "Set rule {rule} to Off"
         },
         "rules": {
           "intro": "Members only ever see the public rule and its number. The internal rules under it are for staff and, where allowed, for AI. You can't remove a rule here: remove it from the rules files in TOML and sharing.",
@@ -2303,11 +2307,11 @@
             },
             "llm_enabled": {
               "label": "AI allowed",
-              "help": "Required. Off means AI never acts on or reviews messages under this rule, or any rule beneath it. Screening can still flag them, but only to alert admins."
+              "help": "Required. Off means AI never acts on or reviews messages under this rule, or any rule beneath it, except that report triage still reads reports made under it. Screening can still flag them, but only to alert admins."
             },
             "safeguarding": {
               "label": "Safeguarding",
-              "help": "For risks to someone's safety, here and under any rule beneath it. AI never acts on it. Screening can flag it, but only to alert admins."
+              "help": "For risks to someone's safety, here and under any rule beneath it. AI never acts on it, though report triage still reads reports made under it. Screening can flag it, but only to alert admins."
             }
           },
           "newTitle": "New rule",

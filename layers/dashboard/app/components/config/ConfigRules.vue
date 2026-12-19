@@ -40,7 +40,7 @@ const status = (rule: { llmEnabled: boolean, safeguarding: boolean }) => t(rule.
 // Where a public rule is used: AutoMod rules that cite it or a rule under it, and AI modes set under it.
 function usedBy(ref: string): string {
   const automod = automodCiting(draft.table('automod.toml'), ref)
-  const modes = under(ref)
+  const modes = [{ ref }, ...under(ref)]
     .filter((r) => {
       const mode = valueAt(draft.main.value, ['llm', 'rules', r.ref, 'mode'])
       return mode === 'act' || mode === 'off'

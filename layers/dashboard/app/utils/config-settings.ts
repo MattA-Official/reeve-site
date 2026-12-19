@@ -17,6 +17,8 @@ export interface Setting {
   def: number | boolean | string | string[] | null
   min?: number
   max?: number
+  // A bound the value must be above, not equal to (an act threshold is above 0).
+  above?: number
   // For 'choice' and 'flags': the values offered. For 'duration': where the choices come from.
   choices?: string[]
   choicesFrom?: string[]
@@ -138,6 +140,7 @@ export interface TicketCategory {
   questions: number
 }
 
+const isTable = (value: unknown): value is Table => !!value && typeof value === 'object' && !Array.isArray(value)
 const strings = (value: unknown) => Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []
 const int = (value: unknown) => typeof value === 'bigint' ? Number(value) : typeof value === 'number' ? value : null
 
@@ -232,6 +235,36 @@ export function aiAllowed(rules: InternalRule[], ref: string): boolean {
     any = true
   }
   return any
+}
+
+export const AI_MODES = ['advise', 'act', 'off'] as const
+export type AiMode = typeof AI_MODES[number]
+
+// The rule a rule sits under (3.2 for 3.2.a), or null for a public number.
+export const parentRef = (ref: string) => ref.includes('.') ? ref.slice(0, ref.lastIndexOf('.')) : null
+
+// What AI does under a rule, as Warden decides it: the closest rule with an entry in [llm.rules] (the rule
+// itself, then each rule above it) gives the mode and threshold, and an entry with no mode is Advise.
+// Advise, from nothing, when no entry applies.
+export function effectiveMode(llmRules: unknown, ref: string): { mode: AiMode, from: string | null, threshold: number | null } {
+  const all = isTable(llmRules) ? llmRules : {}
+  for (let at: string | null = ref; at !== null; at = parentRef(at)) {
+    const entry = all[at]
+    if (!isTable(entry)) continue
+    const mode = (AI_MODES as readonly unknown[]).includes(entry.mode) ? entry.mode as AiMode : 'advise'
+    const t = entry.act_threshold
+    return { mode, from: at, threshold: typeof t === 'number' ? t : typeof t === 'bigint' ? Number(t) : null }
+  }
+  return { mode: 'advise', from: null, threshold: null }
+}
+
+// Whether a rule, or one above it up to its public number, is a safeguarding rule.
+export function safeguarded(rules: InternalRule[], ref: string): boolean {
+  const byRef = new Map(rules.map(r => [r.ref, r]))
+  for (let at: string | null = ref; at !== null && at.includes('.'); at = parentRef(at)) {
+    if (byRef.get(at)?.safeguarding) return true
+  }
+  return false
 }
 
 // AutoMod rules that cite a rule, or a rule under it.

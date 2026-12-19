@@ -63,7 +63,10 @@ function shown(value: unknown): string {
 
 // The setting's range, said before the box is written, since type="text" doesn't enforce min and max.
 function outOfRange(value: number): string {
-  const { min, max } = props.setting
+  const { min, max, above } = props.setting
+  if (above !== undefined && (value <= above || (max !== undefined && value > max))) {
+    return max !== undefined ? t('dashboard.config.form.settings.aboveUpTo', { min: above, max }) : t('dashboard.config.form.settings.above', { min: above })
+  }
   if (min !== undefined && max !== undefined && (value < min || value > max)) return t('dashboard.config.form.settings.between', { min, max })
   if (min !== undefined && value < min) return t('dashboard.config.form.settings.atLeast', { min })
   if (max !== undefined && value > max) return t('dashboard.config.form.settings.atMost', { max })
