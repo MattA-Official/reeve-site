@@ -5,13 +5,18 @@ import { idsOf, type Table } from './config-form'
 
 // 'decimal' is a number that may have a fraction; 'para' is text over several lines; 'lines' is a list of
 // strings, one a line.
-export type SettingKind = 'int' | 'decimal' | 'bool' | 'choice' | 'text' | 'para' | 'lines' | 'durations' | 'duration' | 'channels' | 'flags'
+// 'channels', 'categories' and 'roles' are lists of IDs picked from the server.
+export type SettingKind = 'int' | 'decimal' | 'bool' | 'choice' | 'text' | 'para' | 'lines' | 'durations' | 'duration' | 'channels' | 'categories' | 'roles' | 'flags'
+export const ID_KINDS: SettingKind[] = ['channels', 'categories', 'roles']
 
 export interface Setting {
   // The key's path in its file, such as ['reports', 'context_messages'].
   path: string[]
   // The file it's in, when not warden.toml.
-  file?: 'rules/public.toml' | 'rules/internal.toml'
+  file?: 'rules/public.toml' | 'rules/internal.toml' | 'automod.toml'
+  // How Warden names the key in its problems, when the path doesn't say it (an automod rule is named by
+  // its managed_key there, and by its number in the path).
+  key?: string
   kind: SettingKind
   // What Warden uses while the key is left out; null when nothing is used.
   def: number | boolean | string | string[] | null
@@ -98,7 +103,12 @@ export const SETTINGS: Record<'logging' | 'tickets' | 'reports' | 'appeals' | 'r
 export function valueAt(doc: Table | null, path: string[]): unknown {
   let here: unknown = doc
   for (const step of path) {
-    if (!here || typeof here !== 'object' || Array.isArray(here)) return undefined
+    // An entry of a list of tables (automod's [[rule]]) is reached by its number.
+    if (Array.isArray(here)) {
+      here = /^(0|[1-9]\d*)$/.test(step) ? here[Number(step)] : undefined
+      continue
+    }
+    if (!here || typeof here !== 'object') return undefined
     here = (here as Table)[step]
   }
   return here
@@ -108,14 +118,14 @@ export function valueAt(doc: Table | null, path: string[]): unknown {
 export function settingValue(doc: Table | null, setting: Setting): { value: unknown, written: boolean } {
   const raw = valueAt(doc, setting.path)
   if (raw === undefined) return { value: setting.def, written: false }
-  if (setting.kind === 'channels') return { value: idsOf(raw), written: true }
+  if (ID_KINDS.includes(setting.kind)) return { value: idsOf(raw), written: true }
   if ((setting.kind === 'int' || setting.kind === 'decimal') && typeof raw === 'bigint') return { value: Number(raw), written: true }
   return { value: raw, written: true }
 }
 
 // As Warden names the key in its problems: a part with a dot in it, or a rule number under llm.rules, is
 // quoted (llm.rules."3.1".mode).
-export const settingKey = (setting: Setting) => setting.path
+export const settingKey = (setting: Setting) => setting.key ?? setting.path
   .map((part, i) => part.includes('.') || (i === 2 && setting.path[0] === 'llm' && setting.path[1] === 'rules') ? `"${part}"` : part)
   .join('.')
 
@@ -276,3 +286,140 @@ export function automodCiting(automod: Table | null, ref: string): number {
     return Array.isArray(refs) && refs.some(r => r === ref || (typeof r === 'string' && r.startsWith(`${ref}.`)))
   }).length
 }
+
+// automod.toml (Warden's managed AutoMod rules). Each [[rule]] is edited by its number in the file, and
+// Warden names it by its managed_key in problems.
+export const AUTOMOD_TRIGGERS = ['keyword', 'spam', 'keyword_preset', 'mention_spam', 'member_profile'] as const
+export type AutomodTrigger = typeof AUTOMOD_TRIGGERS[number]
+// How many rules of each trigger Discord allows a server.
+export const AUTOMOD_MAX: Record<AutomodTrigger, number> = { keyword: 6, spam: 1, keyword_preset: 1, mention_spam: 1, member_profile: 1 }
+export const AUTOMOD_ACTION_TYPES = ['block_message', 'send_alert', 'timeout', 'block_member_interaction'] as const
+export type AutomodActionType = typeof AUTOMOD_ACTION_TYPES[number]
+// The actions Discord allows on each trigger.
+export const AUTOMOD_ACTIONS: Record<AutomodTrigger, AutomodActionType[]> = {
+  keyword: ['block_message', 'send_alert', 'timeout'],
+  spam: ['block_message', 'send_alert'],
+  keyword_preset: ['block_message', 'send_alert'],
+  mention_spam: ['block_message', 'send_alert', 'timeout'],
+  member_profile: ['send_alert', 'block_member_interaction'],
+}
+export const TIMEOUT_MAX_MINUTES = 40320
+
+export interface AutomodAction {
+  type: AutomodActionType
+  customMessage?: string
+  channel?: string
+  minutes?: number
+}
+
+export interface AutomodRule {
+  // Its number among the file's [[rule]] entries.
+  index: number
+  managedKey: string
+  name: string
+  trigger: AutomodTrigger | null
+  enabled: boolean
+  inheritExemptions: boolean
+  actions: AutomodAction[]
+}
+
+// "scam_links" is shown as "Scam links", as Warden names a rule without a name.
+export const nameFromKey = (key: string) => key ? key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ') : ''
+
+export function automodRules(doc: Table | null): AutomodRule[] {
+  const all = doc?.rule
+  if (!Array.isArray(all)) return []
+  return all.flatMap((value, index) => {
+    if (!isTable(value)) return []
+    const managedKey = text(value.managed_key)
+    const trigger = (AUTOMOD_TRIGGERS as readonly string[]).includes(text(value.trigger)) ? text(value.trigger) as AutomodTrigger : null
+    const actions = Array.isArray(value.actions)
+      ? value.actions.filter(isTable).flatMap((a): AutomodAction[] => {
+          const type = text(a.type)
+          if (!(AUTOMOD_ACTION_TYPES as readonly string[]).includes(type)) return []
+          const action: AutomodAction = { type: type as AutomodActionType }
+          if (typeof a.custom_message === 'string') action.customMessage = a.custom_message
+          if (typeof a.channel === 'string') action.channel = a.channel
+          const minutes = int(a.minutes)
+          if (minutes !== null) action.minutes = minutes
+          return [action]
+        })
+      : []
+    return [{
+      index,
+      managedKey,
+      name: text(value.name) || nameFromKey(managedKey),
+      trigger,
+      enabled: value.enabled !== false,
+      inheritExemptions: value.inherit_exemptions !== false,
+      actions,
+    }]
+  })
+}
+
+// The actions as one TOML value, in the order Discord lists them.
+export function actionsRaw(actions: AutomodAction[]): string {
+  const sorted = [...actions].sort((a, b) => AUTOMOD_ACTION_TYPES.indexOf(a.type) - AUTOMOD_ACTION_TYPES.indexOf(b.type))
+  return `[${sorted.map((a) => {
+    const fields = [`type = ${JSON.stringify(a.type)}`]
+    if (a.type === 'block_message' && a.customMessage) fields.push(`custom_message = ${JSON.stringify(a.customMessage)}`)
+    if (a.type === 'send_alert') fields.push(`channel = ${JSON.stringify(a.channel ?? 'log_automod')}`)
+    if (a.type === 'timeout') fields.push(`minutes = ${a.minutes ?? 10}`)
+    return `{ ${fields.join(', ')} }`
+  }).join(', ')}]`
+}
+
+// A managed_key not yet taken: the trigger's name, then with _2, _3 and so on.
+export function newManagedKey(trigger: AutomodTrigger, taken: string[]): string {
+  if (!taken.includes(trigger)) return trigger
+  let n = 2
+  while (taken.includes(`${trigger}_${n}`)) n++
+  return `${trigger}_${n}`
+}
+
+// A new rule as one inline table: blocks and alerts (or, on profiles, blocks interaction) under the
+// rule given. A keyword or profile rule still needs its words, which Warden's check asks for.
+export function newAutomodRuleRaw(trigger: AutomodTrigger, key: string, ref: string, alertChannel: string | null): string {
+  const actions: AutomodAction[] = trigger === 'member_profile'
+    ? [{ type: 'block_member_interaction' }]
+    : [{ type: 'block_message' }]
+  if (alertChannel) actions.push({ type: 'send_alert', channel: alertChannel })
+  return `{ managed_key = ${JSON.stringify(key)}, trigger = ${JSON.stringify(trigger)}, actions = ${actionsRaw(actions)}, rule_refs = [${JSON.stringify(ref)}] }`
+}
+
+// The plain settings of one rule, by its trigger. llm_review stays in TOML: Warden doesn't act on it yet.
+export function automodRuleSettings(rule: AutomodRule, refs: string[], staffDefault: boolean): Setting[] {
+  const at = (field: string, kind: SettingKind, def: Setting['def'], more: Partial<Setting> = {}): Setting => ({
+    path: ['rule', String(rule.index), field],
+    file: 'automod.toml',
+    key: rule.managedKey ? `automod.toml rule.${rule.managedKey}.${field}` : `automod.toml rule[${rule.index}].${field}`,
+    kind,
+    def,
+    ...more,
+  })
+  const words = ['keyword', 'member_profile'].includes(rule.trigger ?? '')
+  return [
+    at('name', 'text', nameFromKey(rule.managedKey)),
+    at('enabled', 'bool', true),
+    ...(words ? [at('keyword_filter', 'lines', []), at('regex_patterns', 'lines', [])] : []),
+    ...(rule.trigger === 'keyword_preset' ? [at('presets', 'flags', [], { choices: ['profanity', 'sexual_content', 'slurs'] })] : []),
+    ...(words || rule.trigger === 'keyword_preset' ? [at('allow_list', 'lines', [])] : []),
+    ...(rule.trigger === 'mention_spam'
+      ? [at('mention_total_limit', 'int', null, { min: 1, max: 50 }), at('mention_raid_protection', 'bool', false)]
+      : []),
+    at('rule_refs', 'flags', [], { choices: refs, rawChoices: true }),
+    at('inherit_exemptions', 'bool', true),
+    at('exempt_channels', 'channels', []),
+    at('exempt_categories', 'categories', []),
+    at('exempt_roles', 'roles', []),
+    at('exempt_staff', 'bool', staffDefault),
+  ]
+}
+
+// The exemptions every rule inherits ([automod]).
+export const AUTOMOD_SHARED: Setting[] = [
+  { path: ['automod', 'exempt_channels'], file: 'automod.toml', kind: 'channels', def: [] },
+  { path: ['automod', 'exempt_categories'], file: 'automod.toml', kind: 'categories', def: [] },
+  { path: ['automod', 'exempt_roles'], file: 'automod.toml', kind: 'roles', def: [] },
+  { path: ['automod', 'exempt_staff'], file: 'automod.toml', kind: 'bool', def: true },
+]

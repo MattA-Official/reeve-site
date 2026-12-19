@@ -11,11 +11,14 @@ export interface ConfigIssue {
 }
 
 export type Edited = { text: string, before: string | null } | { error: string }
+export type Appended = { text: string, index: number } | { error: string }
 
 interface Checker {
   check(files: Record<string, string>): ConfigIssue[]
   set(text: string, path: string[], raw: string | null): Edited
   get(text: string, path: string[]): string | null
+  // Adds one inline table as a new [[…]] entry at the end of the list at the path (a new automod rule).
+  append(text: string, path: string[], raw: string): Appended
 }
 
 let loading: Promise<Checker> | undefined
@@ -30,6 +33,7 @@ async function load(): Promise<Checker> {
     check: files => JSON.parse(module.check(JSON.stringify(files))) as ConfigIssue[],
     set: (text, path, raw) => JSON.parse(module.set(text, JSON.stringify(path), raw ?? undefined)) as Edited,
     get: (text, path) => JSON.parse(module.get(text, JSON.stringify(path))) as string | null,
+    append: (text, path, raw) => JSON.parse(module.append(text, JSON.stringify(path), raw)) as Appended,
   }
 }
 

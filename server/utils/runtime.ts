@@ -60,6 +60,8 @@ export interface NewChannel {
 export type CreatedChannel
   = | { created: true, channel: { id: string, name: string, kind: NewChannel['kind'] } }
     | { created: false, reason: 'invalid' | 'missing_permissions' | 'discord', message?: string, missing?: string[], error?: string }
+    // The server's runtime makes at most this many setup channels in any 24 hours.
+    | { created: false, reason: 'limit', limit: number }
 
 export interface ScreeningDay {
   day: string

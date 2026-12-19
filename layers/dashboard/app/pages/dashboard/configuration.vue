@@ -17,7 +17,7 @@ provide(CONFIG_DRAFT, draft)
 // The board's sections, in its order. The ones not in the form yet point to the TOML view.
 const SECTIONS = ['setup', 'staff', 'channels', 'logging', 'tickets', 'reports', 'appeals', 'restrictions', 'retention', 'ai', 'rules', 'automod', 'toml', 'history'] as const
 type Section = typeof SECTIONS[number]
-const BUILT: Section[] = ['setup', 'staff', 'channels', 'logging', 'tickets', 'reports', 'appeals', 'restrictions', 'retention', 'ai', 'rules', 'toml']
+const BUILT: Section[] = ['setup', 'staff', 'channels', 'logging', 'tickets', 'reports', 'appeals', 'restrictions', 'retention', 'ai', 'rules', 'automod', 'toml']
 // The plain sections, all settings and no lists of tables.
 const PLAIN = ['logging', 'reports', 'appeals', 'restrictions', 'retention'] as const
 const isPlain = (name: Section): name is typeof PLAIN[number] => (PLAIN as readonly string[]).includes(name)
@@ -206,7 +206,9 @@ function badge(name: Section): string {
   // The rules files' problems name no key, so they're counted by file.
   const count = name === 'rules'
     ? draft.issues.value.filter(issue => issue.file.startsWith('rules/')).length
-    : (TABLES[name] ?? []).reduce((sum, table) => sum + draft.issuesFor(table).length, 0)
+    : name === 'automod'
+      ? draft.issues.value.filter(issue => issue.file === 'automod.toml').length
+      : (TABLES[name] ?? []).reduce((sum, table) => sum + draft.issuesFor(table).length, 0)
   return count ? t('dashboard.config.form.badge.problems', { count }) : ''
 }
 </script>
@@ -404,6 +406,7 @@ function badge(name: Section): string {
             @go="go"
           />
           <ConfigRules v-else-if="section === 'rules'" />
+          <ConfigAutomod v-else-if="section === 'automod'" />
           <ConfigSettings
             v-else-if="isPlain(section)"
             :section="section"

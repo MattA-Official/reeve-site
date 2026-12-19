@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { changes, CHANNEL_FIELDS, channelValue, countsAsStaff, lineDiff, readToml, setupStatus, staffEntries } from '../../layers/dashboard/app/utils/config-form'
 import { parseNewChannel } from '../../layers/dashboard/server/utils/new-channel'
 import { createDirectoryCache } from '../../layers/dashboard/server/utils/directory-cache'
+import { newAutomodRuleRaw } from '../../layers/dashboard/app/utils/config-settings'
 import * as warden from '../../layers/dashboard/app/wasm/warden-config/warden_config_web.js'
 
 const main = `[guild]
@@ -140,5 +141,15 @@ describe('the vendored Warden checker', () => {
     const removed = JSON.parse(warden.set(off, JSON.stringify(['llm', 'rules', '3', 'mode']), undefined)).text as string
     expect(removed).not.toContain('rules.3')
     expect(check(removed)).toEqual([])
+  })
+
+  it('adds an automod rule, then checks it under its key', () => {
+    const raw = newAutomodRuleRaw('keyword', 'invites', '5', 'log_automod')
+    const added = JSON.parse(warden.append(example('automod.toml'), JSON.stringify(['rule']), raw)) as { text: string, index: number }
+    expect(added.index).toBe(6)
+    const issues = (automod: string) => JSON.parse(warden.check(JSON.stringify({ ...bundle(example('warden.toml')), 'automod.toml': automod }))) as { key: string }[]
+    expect(issues(added.text).map(i => i.key)).toContain('automod.toml rule.invites.keyword_filter')
+    const filled = JSON.parse(warden.set(added.text, JSON.stringify(['rule', '6', 'keyword_filter']), '["*discord.gg*"]')).text as string
+    expect(issues(filled)).toEqual([])
   })
 })

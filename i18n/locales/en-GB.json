@@ -1664,7 +1664,8 @@
           "failed": "Reeve couldn't create #{name} just now. Try again in a minute.",
           "textKind": "Text channel",
           "forumKind": "Forum with the tags {tags}",
-          "reused": "#{name} already exists, so Reeve used it as it is. Check with Discord to confirm who can see it, then review and save."
+          "reused": "#{name} already exists, so Reeve used it as it is. Check with Discord to confirm who can see it, then review and save.",
+          "limit": "Reeve didn't create #{name}. It makes at most {limit} setup channels for a server in 24 hours. Try again later, or create the channel in Discord and choose it here."
         },
         "staff": {
           "tag": "staff",
@@ -2139,7 +2140,13 @@
           "atLeast": "Enter {min} or more.",
           "atMost": "Enter {max} or less.",
           "above": "Enter a number above {min}.",
-          "aboveUpTo": "Enter a number above {min} and up to {max}."
+          "aboveUpTo": "Enter a number above {min} and up to {max}.",
+          "pickCategory": "Choose a category",
+          "addCategory": "Add the category",
+          "chooseCategoryFirst": "Choose a category first, then add it.",
+          "pickRole": "Choose a role",
+          "addRole": "Add the role",
+          "chooseRoleFirst": "Choose a role first, then add it."
         },
         "tickets": {
           "tableLabel": "Ticket categories",
@@ -2324,6 +2331,136 @@
           "ethicsLabel": "Ethics notes",
           "ethicsHelp": "How your team moderates: the values staff and AI should keep in mind. Written in Markdown, and it can't be left empty.",
           "editingBelow": "Editing {rule} below"
+        },
+        "automod": {
+          "tag": "automod.toml",
+          "intro": "The Discord AutoMod rules Reeve manages. Reeve creates, changes and switches off only these rules. Rules made in Discord and not listed here are left alone. If someone changes a managed rule in Discord, Reeve flags it and leaves it until an admin syncs.",
+          "unmanaged": "There's no automod.toml yet, so Reeve leaves AutoMod alone. Adding a rule or an exemption here starts managing the rules listed.",
+          "noRules": "No AutoMod rules yet.",
+          "tableLabel": "AutoMod rules",
+          "rule": "Rule",
+          "trigger": "Catches",
+          "does": "On a hit",
+          "state": "State",
+          "on": "On",
+          "off": "Off",
+          "editingBelow": "Editing below",
+          "edit": "Edit {rule}",
+          "newTrigger": "Choose what the new rule catches",
+          "add": "Add the AutoMod rule",
+          "addHelp": "Discord allows 6 keyword rules and 1 of each other kind. A new rule blocks the message (or, for member profiles, the member's interaction) and cites your first rule. It also sends an alert if warden.toml has a log_automod channel. Keyword and profile rules then need words or patterns.",
+          "chooseTriggerFirst": "Choose what the rule catches first, then add it.",
+          "added": "Added a rule that catches {rule}. Its settings are below.",
+          "ruleTag": "AutoMod rule · {trigger}",
+          "keyHelp": "Reeve matches this rule to Discord's by its key. Renaming the key in TOML makes a new rule and switches the old one off.",
+          "actionsLabel": "What happens on a hit",
+          "actionsHelp": "At least one. Discord allows only some actions for each kind of rule.",
+          "messageLabel": "Message shown to the member (optional)",
+          "messageHelp": "Up to 150 characters. Cite public rule numbers only, such as 3. Left empty, Reeve writes one from the first rule this breaks: its public number and title.",
+          "alertLabel": "Channel for the alert",
+          "minutesLabel": "Timeout in minutes, 1 to 40,320",
+          "exemptionsHead": "Exemptions",
+          "removeHelp": "To remove a rule, delete its [[rule]] in the TOML view and save. Reeve switches the rule off in Discord but doesn't delete it. To delete it, use /automod remove in Discord.",
+          "sharedTag": "[automod]",
+          "sharedTitle": "Exemptions for every rule",
+          "sharedText": "Every rule skips these, unless it is set not to inherit them.",
+          "triggerUnknown": "Unknown kind",
+          "noActions": "Nothing yet",
+          "triggers": {
+            "keyword": "Words and patterns",
+            "spam": "Spam",
+            "keyword_preset": "Discord's word lists",
+            "mention_spam": "Mention spam",
+            "member_profile": "Member profiles"
+          },
+          "actions": {
+            "block_message": "Block the message",
+            "send_alert": "Send an alert",
+            "timeout": "Time the member out",
+            "block_member_interaction": "Block the member from interacting"
+          },
+          "fields": {
+            "name": {
+              "label": "Name",
+              "help": "The name Discord shows. Up to 100 characters."
+            },
+            "enabled": {
+              "label": "On in Discord",
+              "help": "Off keeps the rule in Discord but switched off."
+            },
+            "keyword_filter": {
+              "label": "Words to catch",
+              "help": "One a line. Up to 1,000, each up to 60 characters. Discord treats * as a wildcard, as in *scam*."
+            },
+            "regex_patterns": {
+              "label": "Patterns to catch",
+              "help": "One a line, in Rust regex syntax, as Discord uses. Up to 10, each up to 260 characters."
+            },
+            "allow_list": {
+              "label": "Words to allow",
+              "help": "One a line. Hits on these are let through."
+            },
+            "presets": {
+              "label": "Word lists",
+              "help": "At least one.",
+              "choices": {
+                "profanity": "Swearing",
+                "sexual_content": "Sexual content",
+                "slurs": "Slurs"
+              }
+            },
+            "mention_total_limit": {
+              "label": "Mentions allowed in one message",
+              "help": "1 to 50. A message with more is caught."
+            },
+            "mention_raid_protection": {
+              "label": "Catch mention raids",
+              "help": "Asks Discord to also catch a burst of mentions over time."
+            },
+            "rule_refs": {
+              "label": "Rules a hit breaks",
+              "help": "At least one. The first one's public number and title make the message the member sees."
+            },
+            "inherit_exemptions": {
+              "label": "Use the exemptions for every rule",
+              "help": "Off, only this rule's own exemptions apply, plus staff unless you turn that off."
+            },
+            "exempt_channels": {
+              "label": "Channels it skips",
+              "help": "Up to 50 once the channels for every rule and any categories are added. Discord counts each channel in a category too."
+            },
+            "exempt_categories": {
+              "label": "Categories it skips",
+              "help": "Every channel in them, worked out at each sync."
+            },
+            "exempt_roles": {
+              "label": "Roles it skips",
+              "help": "Up to 20 once the roles for every rule and staff roles are added."
+            },
+            "exempt_staff": {
+              "label": "Skip staff",
+              "help": "Adds every role in the Staff section that counts as staff."
+            }
+          },
+          "shared": {
+            "exempt_channels": {
+              "label": "Channels no rule applies in",
+              "help": "Counts towards each rule's limit of 50 channels and categories. Discord counts each channel in an exempt category too."
+            },
+            "exempt_categories": {
+              "label": "Categories no rule applies in",
+              "help": "Every channel in them, worked out at each sync."
+            },
+            "exempt_roles": {
+              "label": "Roles no rule applies to",
+              "help": "Counts towards each rule's limit of 20 roles, with staff roles."
+            },
+            "exempt_staff": {
+              "label": "Skip staff",
+              "help": "Adds every role in the Staff section that counts as staff."
+            }
+          },
+          "editColumn": "Edit"
         }
       }
     },
