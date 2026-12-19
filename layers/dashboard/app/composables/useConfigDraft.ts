@@ -4,6 +4,7 @@
 import type { ComputedRef, InjectionKey, Ref } from 'vue'
 import type { ConfigIssue } from './useConfigChecker'
 import { changes, readToml, type Change, type Table } from '../utils/config-form'
+import { idNote, idsInRaw } from '../utils/config-share'
 
 export const CONFIG_FILES = ['warden.toml', 'automod.toml', 'rules/public.toml', 'rules/internal.toml', 'rules/ethics.md'] as const
 export type ConfigFileName = typeof CONFIG_FILES[number]
@@ -113,7 +114,15 @@ export function createConfigDraft(): ConfigDraft {
       const checker = await useConfigChecker()
       const edited = checker.set(files[file], path, raw)
       if ('error' in edited) return edited.error
-      files[file] = edited.text
+      let text = edited.text
+      // A channel or role ID gets its name beside it (`# #tickets`), so copied files say what it was. A
+      // name the old value had is taken away when the new one's isn't known. Inside an inline table TOML
+      // allows no comment, and the note is refused: the value stands without one.
+      if (raw !== null && idsInRaw(raw)) {
+        const noted = checker.note(text, path, idNote(raw, directory.value))
+        if (!('error' in noted)) text = noted.text
+      }
+      files[file] = text
       return null
     }
     catch {

@@ -113,7 +113,8 @@ async function edit(index: number) {
 }
 
 // A new rule: the triggers with room left, the first rule number as what a hit breaks, and the alert
-// channel when warden.toml has one. A keyword or profile rule then needs its words, as Warden's check says.
+// channel when warden.toml has one. Keyword, profile, preset and mention rules then need their words,
+// presets or limit, as Warden's check says.
 const counts = computed(() => Object.fromEntries(AUTOMOD_TRIGGERS.map(tr => [tr, rules.value.filter(r => r.trigger === tr).length])) as Record<AutomodTrigger, number>)
 const addable = computed(() => AUTOMOD_TRIGGERS.filter(tr => counts.value[tr] < AUTOMOD_MAX[tr]))
 const newTrigger = ref<AutomodTrigger | ''>('')
