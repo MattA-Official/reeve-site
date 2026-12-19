@@ -1291,7 +1291,8 @@
         "label": "plan limit",
         "title": "{server} has passed {limit} members",
         "text": "That's the limit for {plan}. Nothing changes before {date}. Until then, your screened-message allowance is {next}'s. After that it goes back to {plan}'s, unless you change plan.",
-        "link": "How plan limits work"
+        "link": "How plan limits work",
+        "action": "Change plan"
       },
       "plan": {
         "label": "plan",
@@ -1300,13 +1301,15 @@
         "ends": "ends {date}",
         "trial": "free trial until {date}",
         "none": "No plan yet",
-        "noneText": "You choose a plan when billing opens."
+        "noneText": "You choose a plan when billing opens.",
+        "action": "Manage billing"
       },
       "usage": {
         "label": "screened messages this month",
         "used": "{used} of {allowance} used",
         "meter": "About {percent} per cent used",
-        "breakdown": "Gate {gate} · full checks {full} · edits {edit}. Resets on {date}. Packs left: {packs} messages. If the allowance, packs and any pay-as-you-go budget all run out, screening pauses until {date}. Reports, cases, tickets and AutoMod keep working."
+        "breakdown": "Gate {gate} · full checks {full} · edits {edit}. Resets on {date}. Packs left: {packs} messages. If the allowance, packs and any pay-as-you-go budget all run out, screening pauses until {date}. Reports, cases, tickets and AutoMod keep working.",
+        "action": "Buy more messages"
       },
       "settings": {
         "label": "settings",
@@ -1399,7 +1402,21 @@
         "priceValue": "{price} a month, plus VAT where it applies",
         "notOpen": "Payments aren't open yet, so nothing is charged and there's no card to add while we test Reeve.",
         "action": "Continue without paying",
-        "working": "Setting up your server."
+        "working": "Setting up your server.",
+        "afterTrial": "after the trial",
+        "monthly": "monthly",
+        "firstPayment": "first payment",
+        "firstPaymentToday": "today",
+        "trialText": "You won't be charged until the trial ends. Cancel before then on the Billing tab and you pay nothing.",
+        "noTrialText": "This server has had a free trial before, so the first payment is taken today.",
+        "stripeLabel": "stripe",
+        "stripe": "Next you add your card on Stripe's own secure page, then come back here. Stripe processes our payments; Reeve never sees or stores your card number.",
+        "continue": "Continue to Stripe",
+        "opening": "Opening Stripe.",
+        "cancelled": "You left Stripe before finishing, so nothing was charged.",
+        "finishing": "Checking your payment with Stripe.",
+        "notFinished": "Stripe hasn't confirmed this payment yet, so Reeve isn't set up. Check the payment again in a minute.",
+        "retry": "Check the payment again"
       },
       "install": {
         "label": "set up",
@@ -1407,7 +1424,9 @@
         "text": "Discord will show the permissions Reeve needs. They include reading and sending messages in channels it can see, managing messages and threads, timing members out, kicking and banning members, managing the server for AutoMod, and viewing the audit log. Reeve never asks for Administrator.",
         "action": "Add to Discord",
         "configure": "Set up your configuration",
-        "after": "Reeve starts with a minimal configuration. The server's owner, or someone with Administrator, adds your channels and roles on the Configuration tab before it can moderate."
+        "after": "Reeve starts with a minimal configuration. The server's owner, or someone with Administrator, adds your channels and roles on the Configuration tab before it can moderate.",
+        "labelTrial": "trial started",
+        "labelPaid": "plan started"
       },
       "taken": "Someone else has already added Reeve to this server. Ask them to give you access.",
       "removed": "Reeve was removed from this server, so it can't be added again yet.",
@@ -2326,6 +2345,120 @@
       "product": {
         "plan": "Reeve {plan}",
         "pack": "Reeve top-up, {count} screened messages"
+      },
+      "closed": {
+        "title": "Payments aren't open yet",
+        "text": "Nothing is charged while we test Reeve. Changing plan, top-ups and receipts appear here when payments open."
+      },
+      "notPayer": {
+        "title": "Billing is handled by the person who added Reeve",
+        "text": "Only they can change the plan, top up, or see the card and receipts for {server}. Ask them if something needs changing."
+      },
+      "noPlan": {
+        "title": "{server} has no plan yet",
+        "text": "Choose a plan to start Reeve's 30-day free trial. Your card is taken on Stripe's page and nothing is charged until the trial ends.",
+        "trialUsed": "Choose a plan to start Reeve again. Your card is taken on Stripe's page.",
+        "action": "Choose a plan"
+      },
+      "plan": {
+        "label": "plan",
+        "title": "Change plan for {server}",
+        "current": "Current plan",
+        "upTo": "Up to {members}",
+        "anySize": "Any size",
+        "price": "{price} a month",
+        "same": "This is {server}'s plan now.",
+        "trialNote": "Nothing is charged during the free trial. After it ends, {plan} is {price} a month, plus VAT where it applies.",
+        "note": "Stripe works out the difference for the rest of this billing month and adds it to your next invoice. After that, {plan} is {price} a month, plus VAT where it applies.",
+        "overLimit": "{server} has about {members} members, over {plan}'s limit of {limit}, so a 30-day grace period would start within a day.",
+        "confirm": "Confirm change",
+        "working": "Changing the plan.",
+        "done": "{server} is moving to {plan}. It can take a minute to show here.",
+        "overLimitTrial": "{server} has about {members} members, over {plan}'s limit of {limit}, so a 30-day grace period would start when the trial ends.",
+        "doneLabel": "done"
+      },
+      "packs": {
+        "label": "message packs",
+        "title": "Top up {server}",
+        "text": "Screened messages used once your monthly allowance runs out. Each pack lasts 12 months and isn't refunded.",
+        "left": "Packs left: {count} screened messages.",
+        "units": "{count} screened messages",
+        "price": "{size} · {price}",
+        "vat": "Prices exclude VAT, which is added at checkout where it applies.",
+        "sizes": {
+          "small": "Small",
+          "medium": "Medium",
+          "large": "Large"
+        },
+        "action": "Continue to payment",
+        "working": "Opening Stripe.",
+        "paid": "Thanks. The screened messages are added once Stripe confirms the payment, usually within a minute.",
+        "cancelled": "You left Stripe before paying, so nothing was charged.",
+        "paidLabel": "paid"
+      },
+      "card": {
+        "label": "payment method",
+        "title": "{brand} ending {last4}",
+        "expires": "Expires {month}/{year}. Payments are processed by Stripe, on its own page.",
+        "none": "No card on file",
+        "noneText": "Add a card on Stripe's own page.",
+        "unavailable": "We couldn't read the card and receipts from Stripe just now. Reload the page to try again.",
+        "change": "Change card",
+        "stripeLabel": "stripe",
+        "stripe": "You change your card on Stripe's own secure page, then come back here. Stripe processes our payments; Reeve never sees or stores your card number.",
+        "cancel": "Keep current card",
+        "continue": "Continue to Stripe",
+        "working": "Opening Stripe."
+      },
+      "cancel": {
+        "label": "cancel",
+        "title": "Cancel your subscription",
+        "how": "What happens if we cancel?",
+        "text": "You keep Reeve until the end of the paid period. Then Reeve stops, and your community's data is kept for 30 days, with an export available for the first 14, then deleted. Unused message packs are not refunded.",
+        "trialText": "Reeve keeps working until the trial ends on {date}, and you won't be charged. Then Reeve stops, and your community's data is kept for 30 days, with an export available for the first 14, then deleted.",
+        "keep": "Keep my plan",
+        "action": "Cancel subscription",
+        "working": "Cancelling.",
+        "done": "Cancelled. Reeve keeps working until {date}. It can take a minute to show here.",
+        "endsTitle": "Your plan ends on {date}",
+        "endsText": "You cancelled the plan. Reeve stops then unless you keep it.",
+        "kept": "Your plan carries on. It can take a minute to show here.",
+        "resumeWorking": "Keeping your plan."
+      },
+      "invoices": {
+        "caption": "Receipts for {server}",
+        "region": "Receipts",
+        "columns": {
+          "date": "Date",
+          "item": "Item",
+          "amount": "Amount",
+          "status": "Status",
+          "receipt": "Receipt"
+        },
+        "plan": "Monthly plan",
+        "pack": "Message pack",
+        "status": {
+          "paid": "Paid",
+          "open": "Due",
+          "void": "Cancelled",
+          "uncollectible": "Not paid",
+          "draft": "Draft",
+          "free": "Free"
+        },
+        "receipt": "Receipt",
+        "receiptFor": "Receipt for {date}",
+        "none": "No receipts yet.",
+        "vat": "Prices exclude VAT, which is added where it applies and shown on each receipt."
+      },
+      "refused": {
+        "price_missing": "This isn't on sale yet, so nothing was charged.",
+        "price_mismatch": "The price has changed since this page loaded, so nothing was charged. Reload the page and try again.",
+        "no_subscription": "This server has no plan running, so nothing changed.",
+        "not_payer": "Only the person who added Reeve can change billing.",
+        "same_plan": "That's already the plan, so nothing changed.",
+        "ended": "This plan has ended, so nothing changed.",
+        "payment_closed": "Payments aren't open yet, so nothing changed.",
+        "stripe": "Stripe didn't respond, so nothing changed. Try again in a minute."
       }
     }
   },

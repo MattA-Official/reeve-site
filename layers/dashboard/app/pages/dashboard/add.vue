@@ -1,16 +1,18 @@
-<!-- Boards: Site-Citation-SignUp-Live and -Live-Phone (hosted build plan D5). Payment is stubbed until Stripe is set up. -->
+<!-- Boards: Site-Citation-SignUp-Live and -Live-Phone (hosted build plan D5). Payment is on Stripe Checkout; without a Stripe key the stand-in step stays. -->
 <script setup lang="ts">
 // Adding Reeve to a server, in four steps: server, plan, payment, add to Discord. It sits under /dashboard
 // so it opens only where the dashboard does; /sign-up stays the beta form until launch.
 type Step = 1 | 2 | 3 | 4
 interface Offer {
-  servers: { id: string, name: string, hasReeve: boolean, removed?: boolean }[]
+  servers: { id: string, name: string, hasReeve: boolean, removed?: boolean, trial?: boolean }[]
   plans: { key: string, memberLimit: number | null, monthlyUnits: number, monthlyPricePence: number }[]
   paymentOpen: boolean
 }
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const localePath = useLocalePath()
+const route = useRoute()
+const router = useRouter()
 
 const state = ref<'loading' | 'off' | 'signedOut' | 'ready' | 'error'>('loading')
 const offer = ref<Offer | null>(null)
@@ -21,6 +23,11 @@ const installUrl = ref('')
 const notice = ref('')
 const failure = ref('')
 const busy = ref(false)
+// Set once Stripe has confirmed the checkout, for step 4's label.
+const paid = ref(false)
+// A checkout Stripe sent the person back from, kept until it is finished: the address no longer has it,
+// and starting again would open a second checkout for a payment that may already have gone through.
+const returned = ref<{ guild: string, checkout: string } | null>(null)
 const stepHeading = ref<HTMLElement | null>(null)
 
 // Discord sign-in, coming back here. An API route, so not a page the link checker knows.
@@ -33,20 +40,92 @@ const server = computed(() => offer.value?.servers.find(candidate => candidate.i
 const plan = computed(() => offer.value?.plans.find(candidate => candidate.key === planKey.value) ?? null)
 const planName = (key: string) => t(`dashboard.plans.${key}`)
 const planLimit = (limit: number | null) => limit === null ? t('dashboard.add.plan.anySize') : t('dashboard.add.plan.upTo', { members: numbers.format(limit) })
+const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+// A server gets one free trial; the sign-up answer says which servers already had theirs.
+const trial = computed(() => server.value?.trial !== false)
+const firstPayment = computed(() => trial.value ? dateFormat.format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)) : t('dashboard.add.payment.firstPaymentToday'))
 
 useSeoMeta({ title: () => t('dashboard.add.title'), robots: 'noindex, nofollow' })
 
+// Back from Stripe with the browser's back button: the page may come back as it was left, mid-way.
+function pageShown(event: PageTransitionEvent) {
+  if (!event.persisted) return
+  busy.value = false
+  notice.value = ''
+}
+onBeforeUnmount(() => window.removeEventListener('pageshow', pageShown))
+
 onMounted(async () => {
+  window.addEventListener('pageshow', pageShown)
+  // Read the way back from Stripe, then clear it at once: the checkout's ID has no place in the address or
+  // the history, whatever happens next.
+  const back = readBack()
+  if (Object.keys(route.query).length) await router.replace({ query: {} })
   try {
     offer.value = await $fetch<Offer>('/api/sign-up')
     state.value = 'ready'
     planKey.value = offer.value.plans[0]?.key ?? null
+    await cameBack(back)
   }
   catch (error) {
     const status = (error as { statusCode?: number } | null)?.statusCode
     state.value = status === 404 ? 'off' : status === 401 ? 'signedOut' : 'error'
   }
 })
+
+// Back from Stripe Checkout, with the server (and the checkout, or that it was left) in the address.
+interface Back { guild: string | null, plan: string | null, checkout: string | null, cancelled: boolean }
+function readBack(): Back {
+  const text = (value: unknown) => (typeof value === 'string' ? value : null)
+  const query = route.query
+  return { guild: text(query.server), plan: text(query.plan), checkout: text(query.checkout), cancelled: Boolean(query.cancelled) }
+}
+
+async function cameBack(back: Back) {
+  const guild = back.guild
+  if (!guild || !offer.value?.servers.some(candidate => candidate.id === guild)) return
+  serverId.value = guild
+  if (back.plan && offer.value.plans.some(candidate => candidate.key === back.plan)) planKey.value = back.plan
+  if (back.checkout) await finish(guild, back.checkout)
+  else if (back.cancelled) {
+    await go(3)
+    notice.value = t('dashboard.add.payment.cancelled')
+  }
+}
+
+async function finish(guild: string, checkout: string) {
+  returned.value = { guild, checkout }
+  await go(3)
+  busy.value = true
+  failure.value = ''
+  notice.value = t('dashboard.add.payment.finishing')
+  try {
+    const answer = await $fetch<{ installUrl: string }>('/api/sign-up/complete', { method: 'POST', body: { guild, session: checkout } })
+    installUrl.value = answer.installUrl
+    paid.value = true
+    returned.value = null
+    await go(4)
+  }
+  catch (error) {
+    notice.value = ''
+    failure.value = failureText(error, 'dashboard.add.payment.notFinished')
+  }
+  finally {
+    busy.value = false
+  }
+}
+
+function failureText(error: unknown, fallback = 'dashboard.state.error'): string {
+  const status = (error as { statusCode?: number } | null)?.statusCode
+  const body = (error as { data?: { error?: string, data?: { error?: string } } } | null)?.data
+  const reason = body?.error ?? body?.data?.error
+  if (status === 409 && reason === 'removed') return t('dashboard.add.removed')
+  if (status === 409 && reason === 'taken') return t('dashboard.add.taken')
+  if (reason && te(`dashboard.billing.refused.${reason}`)) return t(`dashboard.billing.refused.${reason}`)
+  if (status === 503) return t('dashboard.add.unavailable')
+  if (status === 403) return t('dashboard.add.notManager')
+  return t(fallback)
+}
 
 async function go(next: Step) {
   notice.value = ''
@@ -56,24 +135,26 @@ async function go(next: Step) {
   stepHeading.value?.focus()
 }
 
-// The payment step is a stand-in: it writes the server and tells the runtime, then shows the install link.
+// With payment open, the answer is Stripe Checkout's address and the browser goes there; Stripe sends it
+// back here (cameBack). Without, the stand-in writes the server and answers with the install link.
 async function start() {
   if (!serverId.value || !planKey.value || busy.value) return
   busy.value = true
-  notice.value = t('dashboard.add.payment.working')
+  notice.value = t(offer.value?.paymentOpen ? 'dashboard.add.payment.opening' : 'dashboard.add.payment.working')
   failure.value = ''
   try {
-    const answer = await $fetch<{ installUrl: string }>('/api/sign-up', { method: 'POST', body: { guild: serverId.value, plan: planKey.value } })
-    installUrl.value = answer.installUrl
+    const answer = await $fetch<{ installUrl?: string, checkoutUrl?: string }>('/api/sign-up', { method: 'POST', body: { guild: serverId.value, plan: planKey.value } })
+    if (answer.checkoutUrl) {
+      window.location.assign(answer.checkoutUrl)
+      return
+    }
+    installUrl.value = answer.installUrl ?? ''
     await go(4)
+    busy.value = false
   }
   catch (error) {
-    const status = (error as { statusCode?: number } | null)?.statusCode
-    const reason = (error as { data?: { error?: string } } | null)?.data?.error
     notice.value = ''
-    failure.value = t(status === 409 && reason === 'removed' ? 'dashboard.add.removed' : status === 409 ? 'dashboard.add.taken' : status === 503 ? 'dashboard.add.unavailable' : status === 403 ? 'dashboard.add.notManager' : 'dashboard.state.error')
-  }
-  finally {
+    failure.value = failureText(error)
     busy.value = false
   }
 }
@@ -289,10 +370,30 @@ async function start() {
               <dd>{{ plan ? planName(plan.key) : '' }}</dd>
               <dt>{{ t('dashboard.add.payment.messages') }}</dt>
               <dd>{{ plan ? t('dashboard.add.payment.perMonth', { count: numbers.format(plan.monthlyUnits) }) : '' }}</dd>
-              <dt>{{ t('dashboard.add.payment.price') }}</dt>
-              <dd>{{ plan ? t('dashboard.add.payment.priceValue', { price: pounds(plan.monthlyPricePence) }) : '' }}</dd>
+              <template v-if="offer.paymentOpen">
+                <dt>{{ t(trial ? 'dashboard.add.payment.afterTrial' : 'dashboard.add.payment.monthly') }}</dt>
+                <dd>{{ plan ? t('dashboard.add.payment.priceValue', { price: pounds(plan.monthlyPricePence) }) : '' }}</dd>
+                <dt>{{ t('dashboard.add.payment.firstPayment') }}</dt>
+                <dd>{{ firstPayment }}</dd>
+              </template>
+              <template v-else>
+                <dt>{{ t('dashboard.add.payment.price') }}</dt>
+                <dd>{{ plan ? t('dashboard.add.payment.priceValue', { price: pounds(plan.monthlyPricePence) }) : '' }}</dd>
+              </template>
             </dl>
-            <p class="rv-text rv-text-s">
+            <template v-if="offer.paymentOpen">
+              <p class="rv-text rv-text-s">
+                {{ t(trial ? 'dashboard.add.payment.trialText' : 'dashboard.add.payment.noTrialText') }}
+              </p>
+              <p class="rv-text rv-text-s">
+                <span class="rv-tag">{{ t('dashboard.add.payment.stripeLabel') }}</span>
+                {{ t('dashboard.add.payment.stripe') }}
+              </p>
+            </template>
+            <p
+              v-else
+              class="rv-text rv-text-s"
+            >
               {{ t('dashboard.add.payment.notOpen') }}
             </p>
             <div class="rv-dash-actions">
@@ -308,9 +409,9 @@ async function start() {
                 type="button"
                 class="rv-btn rv-btn-primary"
                 :aria-disabled="busy ? 'true' : undefined"
-                @click="start"
+                @click="returned ? finish(returned.guild, returned.checkout) : start()"
               >
-                {{ t('dashboard.add.payment.action') }}
+                {{ t(returned ? 'dashboard.add.payment.retry' : offer.paymentOpen ? 'dashboard.add.payment.continue' : 'dashboard.add.payment.action') }}
               </button>
             </div>
             <p
@@ -331,7 +432,7 @@ async function start() {
             v-else
             class="rv-add-panel"
           >
-            <span class="rv-tag">{{ t('dashboard.add.install.label') }}</span>
+            <span class="rv-tag">{{ t(paid ? (trial ? 'dashboard.add.install.labelTrial' : 'dashboard.add.install.labelPaid') : 'dashboard.add.install.label') }}</span>
             <h2
               ref="stepHeading"
               class="rv-title"
