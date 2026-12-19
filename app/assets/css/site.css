@@ -378,6 +378,8 @@
 .rv-dash-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
 .rv-dash-strong { border-color: var(--ink); }
 .rv-dash-files-note { margin: 0; font-size: var(--type-note-size); line-height: 1.5; color: var(--muted); }
+/* A note that ends the page keeps the same space above the footer as a card would. */
+.rv-dash-files-note.rv-span-6:last-child { padding-bottom: var(--space-14); }
 /* Kept in the accessibility tree while empty, so the first message is announced. */
 .rv-dash-notice:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .rv-dash-notice { margin: 0; color: var(--ink); }
@@ -467,7 +469,7 @@
 /* Add Reeve (D5): steps, choices and the summary. */
 .rv-add { gap: var(--space-18); }
 .rv-add-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-8); margin: 0; padding: 0; list-style: none; }
-.rv-add-steps > li { display: flex; align-items: center; gap: var(--space-10); min-width: 0; padding: var(--space-12) var(--space-14); border: 1px solid var(--border-control); border-radius: var(--radius-control); color: var(--body); font-size: var(--type-body-s-size); font-weight: 700; }
+.rv-add-steps > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-10); min-width: 0; padding: var(--space-12) var(--space-14); border: 1px solid var(--border-control); border-radius: var(--radius-control); color: var(--body); font-size: var(--type-body-s-size); font-weight: 700; }
 .rv-add-steps > li[aria-current="step"] { border-color: var(--accent); background: var(--card-chip); color: var(--ink); box-shadow: inset 0 -3px 0 var(--accent); }
 .rv-add-step-n { font-family: var(--font-mono); font-weight: 500; color: var(--accent); }
 .rv-add-panel { display: flex; flex-direction: column; gap: var(--space-14); }

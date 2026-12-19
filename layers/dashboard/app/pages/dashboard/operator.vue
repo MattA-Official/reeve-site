@@ -374,6 +374,7 @@ useSeoMeta({ title: () => t('dashboard.operator.title'), description: () => t('d
 .rv-op-line { display: block; }
 .rv-op-sub { font-family: var(--font-mono); font-size: var(--type-body-s-size); font-weight: 400; color: var(--muted); }
 .rv-op-refresh { margin-top: var(--space-16); }
+.rv-op-table { margin-top: var(--space-16); }
 .rv-op-act { margin-top: var(--space-8); }
 .rv-op-form { display: grid; gap: var(--space-8); margin-top: var(--space-16); max-width: 60ch; }
 .rv-op-label { font-weight: 600; }
