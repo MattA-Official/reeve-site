@@ -283,7 +283,7 @@
       "docs": {
         "tag": "docs",
         "title": "Looking for a guide?",
-        "text": "Setup, configuration and every command.",
+        "text": "Guides for server admins and moderators.",
         "link": "Search the docs"
       },
       "help": {
@@ -2562,5 +2562,93 @@
     "table": "Table, scrolls sideways",
     "seoTitle": "Draft: {title}",
     "seoDescription": "Draft for review, not in force. {description}"
+  },
+  "docs": {
+    "badge": "Docs",
+    "logoLabel": "Reeve docs home",
+    "siteNav": "Site",
+    "website": "Website",
+    "searchLabel": "Search the docs",
+    "searchPlaceholder": "Search the docs, for example: report",
+    "seoTitle": "Docs",
+    "seoDescription": "Guides and reference for server admins and moderators using Reeve.",
+    "kicker": "docs",
+    "heading": "Reeve documentation",
+    "lead": "Guides and reference for server admins and moderators. Open a section to see its pages.",
+    "sectionsNav": "Docs sections",
+    "home": "Docs home",
+    "pageCount": "{n} pages",
+    "panelLabel": "{section} pages",
+    "panelKicker": "[{n} in this section]",
+    "closePanel": "Close {section}",
+    "results": "{n} pages match “{query}”",
+    "clearSearch": "Clear search",
+    "newHereKicker": "new here",
+    "newHereTitle": "Set up Reeve on your server.",
+    "newHereLink": "Start with Getting started",
+    "moderatorsKicker": "for moderators",
+    "moderatorsTitle": "How reports work, from report to reply.",
+    "moderatorsLink": "Read how reports work",
+    "crumbLabel": "Breadcrumb",
+    "readTime": "{n} minute read · For {audience}",
+    "points": "Key points",
+    "onThisPage": "On this page",
+    "table": "Table, scrolls sideways",
+    "pager": "More docs",
+    "previous": "[previous]",
+    "next": "[next]",
+    "pageSeoTitle": "{title} · Docs",
+    "groups": {
+      "start": "start",
+      "moderating": "moderating",
+      "settingUp": "setting up",
+      "lookUp": "look up"
+    },
+    "sections": {
+      "start": {
+        "title": "Getting started",
+        "desc": "Add Reeve, set up your channels and publish your rules."
+      },
+      "reports": {
+        "title": "Reports",
+        "desc": "How members report, and how your team handles the card."
+      },
+      "tickets": {
+        "title": "Tickets",
+        "desc": "Private threads, categories and transcripts."
+      },
+      "cases": {
+        "title": "Cases",
+        "desc": "How every action is recorded and looked up."
+      },
+      "appeals": {
+        "title": "Appeals and concerns",
+        "desc": "How decisions are reviewed and checked."
+      },
+      "ai": {
+        "title": "AI moderation",
+        "desc": "What the AI does, what it never does, and how to override it."
+      },
+      "automod": {
+        "title": "AutoMod",
+        "desc": "Discord's AutoMod rules, managed and recorded by Reeve."
+      },
+      "rules": {
+        "title": "Rules",
+        "desc": "Numbering and publishing your server rules."
+      },
+      "privacy": {
+        "title": "Privacy and data",
+        "desc": "What's kept, for how long, and where it goes."
+      },
+      "reference": {
+        "title": "Reference",
+        "desc": "Commands, settings and log events."
+      }
+    },
+    "pageCountOne": "1 page",
+    "resultsOne": "1 page matches “{query}”",
+    "resultsNone": "No pages match “{query}”. Try another word, or browse the sections.",
+    "code": "Code, scrolls sideways"
   }
 }

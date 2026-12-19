@@ -21,8 +21,8 @@ useSeoMeta({
   robots: 'noindex',
 })
 
-// Cards point only at pages that exist; the home card is always there. When /docs is built, check it has
-// search, or change error.cards.docs.link to "Read the docs".
+// Cards point only at pages that exist; the home card is always there. The docs card says "Search the docs":
+// the docs header has a search box (DocsHeader.vue). If that goes, change error.cards.docs.link.
 const cards = computed(() => [
   { id: 'home', tone: 'accent', to: '/' },
   { id: 'docs', tone: 'card', to: '/docs' },
