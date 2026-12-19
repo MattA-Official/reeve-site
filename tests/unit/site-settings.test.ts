@@ -19,4 +19,9 @@ describe('site settings', () => {
     expect(reeve.privacy.controller.trim()).not.toBe('')
     expect(reeve.privacy.contact.trim()).toMatch(/@/)
   })
+  it('links to the support page only once it names a way to reach us', () => {
+    const { reeve } = appConfig
+    if (!reeve.builtPages.includes('/support')) return
+    expect(reeve.support.serverUrl.trim() || reeve.support.email.trim()).not.toBe('')
+  })
 })

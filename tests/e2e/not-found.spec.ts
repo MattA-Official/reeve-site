@@ -26,3 +26,9 @@ test('an unknown docs page answers 404', async ({ page }) => {
   expect(response?.status()).toBe(404)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('This page isn\'t here')
 })
+
+test('the support page stays out of search until it names a way to reach us', async ({ page }) => {
+  await page.goto('/support')
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
+  await expect(page.locator('.rv-lead')).toContainText('haven\'t published a support contact yet')
+})

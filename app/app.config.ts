@@ -29,6 +29,11 @@ export default defineAppConfig({
         { key: 'large', messages: 2_000_000, pricePence: 4_800 },
       ] as { key: 'small' | 'medium' | 'large', messages: number, pricePence: number }[],
     },
+    // Where owners get help (Site-Citation-Support boards). The support page needs at least the server or the
+    // email: without either it says so and is kept out of search, and tests/unit/site-settings.test.ts refuses
+    // /support in builtPages.
+    // Privacy and data requests go to privacy.contact. Response times stay off the page until they are decided.
+    support: { serverUrl: '', email: '', securityContact: '' },
     // The footer's company line. Left empty until the company is registered; the line is hidden until then.
     // `name` is without "Ltd", which the line adds.
     company: { name: '', number: '' },
