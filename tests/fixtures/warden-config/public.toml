@@ -1,0 +1,26 @@
+# Public rules — what members see. Top-level numbers only.
+# The live file (rules/public.toml) belongs to the mod team.
+
+[rule."1"]
+title = "Follow Discord's Terms and Community Guidelines"
+text = "Anything Discord does not allow is not allowed here either."
+
+[rule."2"]
+title = "Keep it safe"
+text = "No content that sexualises minors, threatens violence, or encourages self-harm."
+
+[rule."3"]
+title = "Be respectful"
+text = "No harassment, hate speech, slurs or personal attacks."
+
+[rule."4"]
+title = "Respect privacy"
+text = "Do not share other people's personal information or private messages without permission."
+
+[rule."5"]
+title = "No scams or spam"
+text = "No scam links, unsolicited advertising, or mass mentions."
+
+[rule."6"]
+title = "Keep content in the right place"
+text = "Use channels for their stated purpose and mark spoilers and sensitive content."

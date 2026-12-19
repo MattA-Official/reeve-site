@@ -1,0 +1,49 @@
+# Internal rules — staff only. Same numbering as the public file.
+# The live file (rules/internal.toml) belongs to the mod team.
+# Fields: title, guidance, examples, not_examples, escalation, llm_hint, llm_enabled, safeguarding
+
+[rule."2.1"]
+title = "Child safety"
+guidance = "Remove immediately, ban, preserve evidence for admins, report to Discord Trust & Safety."
+escalation = ["ban"]
+llm_enabled = false
+safeguarding = true
+
+[rule."3.1"]
+title = "Slurs and hate speech"
+guidance = "Slurs aimed at a protected characteristic. Reclaimed in-group use is judged in context."
+examples = ["A slur used to insult another member"]
+not_examples = ["Quoting a slur while reporting it to staff"]
+escalation = ["warning", "timeout_24h", "timeout_7d", "ban"]
+llm_hint = "Consider who is speaking, to whom, and whether the term is used as an insult."
+llm_enabled = true
+
+[rule."3.2"]
+title = "Targeted harassment"
+guidance = "Repeated unwanted contact or remarks after being asked to stop, or a pile-on against one member."
+examples = ["Continuing to mention someone after they asked to be left alone"]
+not_examples = ["A single disagreement, even a heated one"]
+escalation = ["warning", "timeout_24h", "timeout_7d", "ban"]
+llm_hint = "Look for repetition and a specific target. One rude message is 3.3, not 3.2."
+llm_enabled = true
+
+[rule."3.3"]
+title = "Personal attacks"
+guidance = "Insulting a member rather than their argument."
+escalation = ["note", "warning", "timeout_1h", "timeout_24h"]
+llm_hint = "Banter between members who are clearly friends is not a breach."
+llm_enabled = true
+
+[rule."4.1"]
+title = "Doxxing"
+guidance = "Sharing real names, addresses, workplaces or photos without consent."
+escalation = ["timeout_7d", "ban"]
+llm_enabled = true
+safeguarding = true
+
+[rule."5.1"]
+title = "Scam links"
+guidance = "Fake giveaways, credential phishing, crypto schemes."
+escalation = ["ban"]
+llm_hint = "Free Nitro offers and unexpected login links are almost always scams."
+llm_enabled = true

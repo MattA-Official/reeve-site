@@ -1898,6 +1898,10 @@
             "retention": {
               "tag": "retention",
               "text": "How long Reeve keeps each kind of record. The privacy notice and data retention reference explain each one."
+            },
+            "ai": {
+              "tag": "ai",
+              "text": "Whether Reeve uses AI, and what it may spend each month. Screening has its own tab."
             }
           },
           "logging_message_store_days": {
@@ -2102,7 +2106,39 @@
           "retention_triage_labels": {
             "label": "Days screening examples are kept",
             "help": "The examples the screen learns your server from. 1 to 90."
-          }
+          },
+          "notNumber": "Enter a number, such as 30 or 0.5.",
+          "notSet": "Not set.",
+          "clear": "Clear {setting}",
+          "llm_enabled": {
+            "label": "Use AI",
+            "help": "Lets Reeve use AI for screening, report triage and summaries. Each still has its own setting."
+          },
+          "llm_monthly_budget_gbp": {
+            "label": "Monthly spending limit, in pounds",
+            "help": "Hosted AI (report triage, summaries and the second look at flagged messages) pauses when this calendar month's spend reaches this. 0 keeps it paused."
+          },
+          "llm_actions_enabled": {
+            "label": "Let Reeve act on its own under Act rules",
+            "help": "Reeve only deletes the message or times the member out, and posts a card so a person can undo it. Needs Manage Messages and Moderate Members."
+          },
+          "llm_actions_max_timeout_minutes": {
+            "label": "Longest timeout, minutes",
+            "help": "1 to 60. Never more than 60 minutes, whatever this says. The short timeout is always 10 minutes."
+          },
+          "llm_actions_exempt_tenure_days": {
+            "label": "Leave members to people after this many days",
+            "help": "Reeve never acts on its own on members who joined this many days ago or more, or whose join date it can't see. 1 or more."
+          },
+          "llm_actions_reversal_rate_alert": {
+            "label": "Undo rate that returns a rule to Advise",
+            "help": "If a rule has at least 10 decided actions in 30 days and more than this share were undone or changed, Reeve sets it back to Advise. 0 to 1: 0.2 is a fifth."
+          },
+          "between": "Enter a number from {min} to {max}.",
+          "atLeast": "Enter {min} or more.",
+          "atMost": "Enter {max} or less.",
+          "above": "Enter a number above {min}.",
+          "aboveUpTo": "Enter a number above {min} and up to {max}."
         },
         "tickets": {
           "tableLabel": "Ticket categories",
@@ -2172,6 +2208,121 @@
               "help": "With this off, the ticket panel shows it as not open right now."
             }
           }
+        },
+        "ai": {
+          "screening": "Screening",
+          "screeningIs": "Screening is {mode}. Only the server owner can change this, on the Screening tab.",
+          "triage": {
+            "off": "off",
+            "shadow": "in test mode",
+            "on": "on"
+          },
+          "goScreening": "Go to the Screening tab",
+          "adminForum": "Admin alerts forum",
+          "adminForumHelp": "An admin-only forum, separate from the moderators' AI forum. Screening posts admin cards here, safeguarding alerts included.",
+          "adminForumNow": "Now: {channel}.",
+          "notSet": "Not set yet.",
+          "goChannels": "Choose the forum in Channels",
+          "rulesTag": "per rule",
+          "rulesTitle": "What AI does for each rule",
+          "rulesText": "Advise sends moderators a card. Act lets Reeve delete the message or time the member out for up to an hour, and a person can undo it. Off leaves the rule to people. A rule with no mode of its own follows the rule above it, and a whole rule can be set to Off.",
+          "noRules": "There are no internal rules yet. Add them in Rules.",
+          "rule": "Rule",
+          "title": "Title",
+          "mode": "Mode",
+          "modeFor": "What AI does for rule {rule}",
+          "modes": {
+            "advise": "Advise",
+            "act": "Act",
+            "off": "Off"
+          },
+          "notAllowed": "AI not allowed under this rule",
+          "safeguarding": "Safeguarding: AI never acts, only alerts admins",
+          "threshold": {
+            "label": "How sure AI must be to act under rule {rule}",
+            "help": "Act needs this. Above 0 and up to 1. At 0.9, Reeve acts only when the AI reports at least 90% confidence."
+          },
+          "actionsTag": "acting alone",
+          "actionsTitle": "Actions without a person",
+          "thresholdBelow": "Set how sure AI must be for rule {rule} below this table.",
+          "fromRule": "Set on rule {rule}, and followed here.",
+          "setOff": "Set rule {rule} to Off"
+        },
+        "rules": {
+          "intro": "Members only ever see the public rule and its number. The internal rules under it are for staff and, where allowed, for AI. You can't remove a rule here: remove it from the rules files in TOML and sharing.",
+          "tag": "rule {rule}",
+          "untitled": "Rule {rule}",
+          "public": {
+            "title": {
+              "label": "Public title",
+              "help": "Members see this. Up to 80 characters."
+            },
+            "text": {
+              "label": "Public text",
+              "help": "One or two sentences. Members see this."
+            }
+          },
+          "internalHead": "Internal rules",
+          "noInternal": "No internal rules under this one yet.",
+          "status": {
+            "ai": "AI allowed",
+            "noAi": "AI not allowed",
+            "safeguarding": "Safeguarding"
+          },
+          "edit": "Edit rule {rule}",
+          "addInternal": "Add internal rule {rule}",
+          "addPublic": "Add public rule {rule}",
+          "usedBy": "Used by: {uses}.",
+          "usedByNothing": "Not cited by AutoMod or set in AI yet.",
+          "usedAutomod": {
+            "one": "1 AutoMod rule",
+            "other": "{count} AutoMod rules"
+          },
+          "usedModes": "AI modes for {rules}",
+          "internalTag": "internal rule {rule}",
+          "internal": {
+            "title": {
+              "label": "Title",
+              "help": "Staff see this."
+            },
+            "guidance": {
+              "label": "Guidance",
+              "help": "What staff should look for and do."
+            },
+            "examples": {
+              "label": "Examples",
+              "help": "One a line. What breaks the rule."
+            },
+            "not_examples": {
+              "label": "Non-examples",
+              "help": "One a line. What doesn't break it, though it might look as if it does."
+            },
+            "escalation": {
+              "label": "Suggested steps",
+              "help": "One a line, in order, such as warning, timeout_24h, timeout_7d or ban. Staff are shown the next one. Reeve never applies them."
+            },
+            "llm_hint": {
+              "label": "Note for AI",
+              "help": "Optional. Extra guidance for AI when it reviews messages under this rule."
+            },
+            "llm_enabled": {
+              "label": "AI allowed",
+              "help": "Required. Off means AI never acts on or reviews messages under this rule, or any rule beneath it, except that report triage still reads reports made under it. Screening can still flag them, but only to alert admins."
+            },
+            "safeguarding": {
+              "label": "Safeguarding",
+              "help": "For risks to someone's safety, here and under any rule beneath it. AI never acts on it, though report triage still reads reports made under it. Screening can flag it, but only to alert admins."
+            }
+          },
+          "newTitle": "New rule",
+          "newText": "Say what members must or mustn't do.",
+          "newInternalTitle": "New internal rule",
+          "newGuidance": "Say what staff should look for and do.",
+          "ethicsTag": "ethics",
+          "ethicsTitle": "Ethics notes",
+          "ethicsLabel": "Ethics notes",
+          "ethicsHelp": "How your team moderates: the values staff and AI should keep in mind. Written in Markdown, and it can't be left empty.",
+          "editingBelow": "Editing {rule} below"
         }
       }
     },

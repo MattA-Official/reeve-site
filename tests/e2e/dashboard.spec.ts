@@ -106,7 +106,7 @@ test('Status lists the connection, screening and review in words', async ({ page
 })
 
 // The section list is a nav on a wide screen and a select on a phone (the -Config-Phone board).
-const SECTION_KEYS: Record<string, string> = { 'Setup': 'setup', 'Staff': 'staff', 'Channels': 'channels', 'Logging': 'logging', 'Tickets': 'tickets', 'Reports': 'reports', 'Appeals': 'appeals', 'Retention': 'retention', 'TOML and sharing': 'toml' }
+const SECTION_KEYS: Record<string, string> = { 'Setup': 'setup', 'Staff': 'staff', 'Channels': 'channels', 'Logging': 'logging', 'Tickets': 'tickets', 'Reports': 'reports', 'Appeals': 'appeals', 'Retention': 'retention', 'AI': 'ai', 'Rules': 'rules', 'TOML and sharing': 'toml' }
 async function openSection(page: Page, name: string) {
   // On a phone the option's text may end with its badge, so it's picked by value.
   if ((page.viewportSize()?.width ?? 1440) < 860) await page.getByLabel('Section', { exact: true }).selectOption(SECTION_KEYS[name]!)
@@ -277,6 +277,52 @@ test('Configuration sets plain settings, shows defaults and edits ticket categor
   await expect(editor).toHaveValue(/\[tickets\.categories\.appeals_help\](?:\n[^\n]+)*\ndescription = ""/)
   await expect(editor).toHaveValue(/\[tickets\.categories\.appeals_help\](?:\n[^\n]+)*\nretention_days = 365/)
   await expect(editor).toHaveValue(/questions = \[\{ id = "details", label = "What do you need help with\?", style = "paragraph", required = true \}\]/)
+})
+
+test('Configuration sets AI modes per rule and edits the rules files', async ({ page }) => {
+  await signedIn(page)
+  const toml = '[llm]\nenabled = true\n'
+  const publicRules = '[rule."3"]\ntitle = "Be respectful"\ntext = "No harassment."\n'
+  const internalRules = '[rule."3.1"]\ntitle = "Slurs"\nguidance = "Slurs aimed at a protected characteristic."\nllm_enabled = true\n\n[rule."3.2"]\ntitle = "Threats"\nguidance = "Escalate."\nllm_enabled = true\nsafeguarding = true\n'
+  const automod = '[[rule]]\nmanaged_key = "slurs"\ntrigger = "keyword_preset"\npresets = ["slurs"]\nrule_refs = ["3"]\nactions = [{ type = "block_message" }]\n'
+  await page.route(/\/api\/servers\/\d+\/config$/, route => route.fulfill({ json: { live: { version: 2, files: { 'warden.toml': toml, 'automod.toml': automod, 'rules/public.toml': publicRules, 'rules/internal.toml': internalRules, 'rules/ethics.md': '# Ethics\n' } }, history: [] } }))
+  await page.route(/\/api\/servers\/\d+\/config\/directory$/, route => route.fulfill({ json: channelsAndRoles }))
+  await page.goto(`/dashboard/configuration?server=${guild}`)
+
+  await openSection(page, 'AI')
+  await expect(page.getByRole('switch', { name: 'Use AI' })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByText('Screening is off.', { exact: false })).toBeVisible()
+  await expect(page.getByRole('row', { name: /3\.2 Threats Safeguarding: AI never acts, only alerts admins/ })).toBeVisible()
+  // Off for the whole of rule 3 is followed by the rules under it until one is set.
+  await page.getByLabel('What AI does for rule 3', { exact: true }).selectOption('off')
+  await expect(page.getByLabel('What AI does for rule 3.1')).toHaveValue('off')
+  await expect(page.getByRole('row', { name: /^3\.1 .*Set on rule 3, and followed here\./ })).toBeVisible()
+  await page.getByLabel('What AI does for rule 3.1').selectOption('act')
+  const threshold = page.getByRole('textbox', { name: 'How sure AI must be to act under rule 3.1' })
+  await threshold.fill('0')
+  await threshold.blur()
+  await expect(page.getByText('Enter a number above 0 and up to 1.')).toBeVisible()
+  await threshold.fill('0.9')
+  await threshold.blur()
+
+  await openSection(page, 'Rules')
+  await expect(page.getByRole('heading', { level: 2, name: 'Be respectful' })).toBeVisible()
+  await expect(page.getByText('Used by: 1 AutoMod rule, AI modes for 3, 3.1.')).toBeVisible()
+  const title = page.getByRole('textbox', { name: 'Public title' })
+  await title.fill('Be kind')
+  await title.blur()
+  await page.getByRole('button', { name: 'Add internal rule 3.3' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'New internal rule' })).toBeFocused()
+  const examples = page.getByRole('textbox', { name: 'Examples', exact: true })
+  await examples.fill('One\nTwo')
+  await examples.blur()
+
+  await openSection(page, 'TOML and sharing')
+  await expect(page.getByRole('textbox', { name: 'warden.toml' })).toHaveValue(/\[llm\]\nenabled = true\n\n\[llm\.rules\.3\]\nmode = "off"\n\n\[llm\.rules\."3\.1"\]\nmode = "act"\nact_threshold = 0\.9\n/)
+  await page.getByRole('tab', { name: 'rules/public.toml' }).click()
+  await expect(page.getByRole('textbox', { name: 'rules/public.toml' })).toHaveValue(/title = "Be kind"/)
+  await page.getByRole('tab', { name: 'rules/internal.toml' }).click()
+  await expect(page.getByRole('textbox', { name: 'rules/internal.toml' })).toHaveValue(/\[rule\."3\.3"\]\ntitle = "New internal rule"\nguidance = "Say what staff should look for and do\."\nllm_enabled = false\nexamples = \["One", "Two"\]/)
 })
 
 test('Configuration says so when someone saved a newer version first', async ({ page }) => {

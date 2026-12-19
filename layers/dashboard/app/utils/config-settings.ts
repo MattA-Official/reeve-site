@@ -3,26 +3,34 @@
 // can show what applies when a key is left out. Warden's own check still decides what's valid.
 import { idsOf, type Table } from './config-form'
 
-export type SettingKind = 'int' | 'bool' | 'choice' | 'text' | 'durations' | 'duration' | 'channels' | 'flags'
+// 'decimal' is a number that may have a fraction; 'para' is text over several lines; 'lines' is a list of
+// strings, one a line.
+export type SettingKind = 'int' | 'decimal' | 'bool' | 'choice' | 'text' | 'para' | 'lines' | 'durations' | 'duration' | 'channels' | 'flags'
 
 export interface Setting {
-  // The key's path in warden.toml, such as ['reports', 'context_messages'].
+  // The key's path in its file, such as ['reports', 'context_messages'].
   path: string[]
+  // The file it's in, when not warden.toml.
+  file?: 'rules/public.toml' | 'rules/internal.toml'
   kind: SettingKind
   // What Warden uses while the key is left out; null when nothing is used.
   def: number | boolean | string | string[] | null
   min?: number
   max?: number
+  // A bound the value must be above, not equal to (an act threshold is above 0).
+  above?: number
   // For 'choice' and 'flags': the values offered. For 'duration': where the choices come from.
   choices?: string[]
   choicesFrom?: string[]
   // The choices are names to show as they are (staff entries), not words to look up.
   rawChoices?: boolean
+  // With def null: the key may be left out, and nothing is used then (rather than it being required).
+  optional?: boolean
 }
 
 const days = (key: string, def: number, min = 1, max?: number): Setting => ({ path: ['retention', key], kind: 'int', def, min, max })
 
-export const SETTINGS: Record<'logging' | 'tickets' | 'reports' | 'appeals' | 'restrictions' | 'retention', Setting[]> = {
+export const SETTINGS: Record<'logging' | 'tickets' | 'reports' | 'appeals' | 'restrictions' | 'retention' | 'ai' | 'actions', Setting[]> = {
   logging: [
     { path: ['logging', 'message_store_days'], kind: 'int', def: 14, min: 7, max: 30 },
     { path: ['logging', 'ignore_channels'], kind: 'channels', def: [] },
@@ -73,6 +81,18 @@ export const SETTINGS: Record<'logging' | 'tickets' | 'reports' | 'appeals' | 'r
     days('concerns', 730),
     days('triage_labels', 30, 1, 90),
   ],
+  // The hosted model's settings. The local model's ([llm.stage1], [llm.local]) aren't used in hosted Reeve,
+  // and the screen's mode is the owner's, on the Screening tab.
+  ai: [
+    { path: ['llm', 'enabled'], kind: 'bool', def: false },
+    { path: ['llm', 'monthly_budget_gbp'], kind: 'decimal', def: 30, min: 0 },
+  ],
+  actions: [
+    { path: ['llm', 'actions', 'enabled'], kind: 'bool', def: false },
+    { path: ['llm', 'actions', 'max_timeout_minutes'], kind: 'int', def: 60, min: 1, max: 60 },
+    { path: ['llm', 'actions', 'exempt_tenure_days'], kind: 'int', def: 365, min: 1 },
+    { path: ['llm', 'actions', 'reversal_rate_alert'], kind: 'decimal', def: 0.2, min: 0, max: 1 },
+  ],
 }
 
 export function valueAt(doc: Table | null, path: string[]): unknown {
@@ -89,11 +109,15 @@ export function settingValue(doc: Table | null, setting: Setting): { value: unkn
   const raw = valueAt(doc, setting.path)
   if (raw === undefined) return { value: setting.def, written: false }
   if (setting.kind === 'channels') return { value: idsOf(raw), written: true }
-  if (setting.kind === 'int' && typeof raw === 'bigint') return { value: Number(raw), written: true }
+  if ((setting.kind === 'int' || setting.kind === 'decimal') && typeof raw === 'bigint') return { value: Number(raw), written: true }
   return { value: raw, written: true }
 }
 
-export const settingKey = (setting: Setting) => setting.path.join('.')
+// As Warden names the key in its problems: a part with a dot in it, or a rule number under llm.rules, is
+// quoted (llm.rules."3.1".mode).
+export const settingKey = (setting: Setting) => setting.path
+  .map((part, i) => part.includes('.') || (i === 2 && setting.path[0] === 'llm' && setting.path[1] === 'rules') ? `"${part}"` : part)
+  .join('.')
 
 // A duration as Warden writes it: a number and one of m, h or d.
 export const DURATION = /^[1-9]\d*[mhdw]$/
@@ -116,6 +140,7 @@ export interface TicketCategory {
   questions: number
 }
 
+const isTable = (value: unknown): value is Table => !!value && typeof value === 'object' && !Array.isArray(value)
 const strings = (value: unknown) => Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []
 const int = (value: unknown) => typeof value === 'bigint' ? Number(value) : typeof value === 'number' ? value : null
 
@@ -141,4 +166,113 @@ export function ticketCategories(doc: Table | null): TicketCategory[] {
       questions: Array.isArray(c.questions) ? c.questions.length : 0,
     }]
   })
+}
+
+// The rules files (Warden's rules registry): public rules by top-level number, internal ones beneath.
+export interface PublicRule { ref: string, title: string, text: string }
+export interface InternalRule { ref: string, title: string, guidance: string, llmEnabled: boolean, safeguarding: boolean }
+
+const ruleTables = (doc: Table | null) => {
+  const all = doc?.rule
+  return all && typeof all === 'object' && !Array.isArray(all) ? Object.entries(all as Table) : []
+}
+const text = (value: unknown) => typeof value === 'string' ? value : ''
+
+// Natural order: 2 before 10, 3.2 before 3.10, 3.2 before 3.2.a.
+export function compareRefs(a: string, b: string): number {
+  const as = a.split('.')
+  const bs = b.split('.')
+  for (let i = 0; i < Math.max(as.length, bs.length); i++) {
+    const x = as[i]
+    const y = bs[i]
+    if (x === undefined) return -1
+    if (y === undefined) return 1
+    const nx = Number(x)
+    const ny = Number(y)
+    const diff = Number.isNaN(nx) || Number.isNaN(ny) ? x.localeCompare(y) : nx - ny
+    if (diff !== 0) return diff
+  }
+  return 0
+}
+
+export function publicRules(doc: Table | null): PublicRule[] {
+  return ruleTables(doc)
+    .filter(([, v]) => v && typeof v === 'object' && !Array.isArray(v))
+    .map(([ref, v]) => ({ ref, title: text((v as Table).title), text: text((v as Table).text) }))
+    .sort((a, b) => compareRefs(a.ref, b.ref))
+}
+
+export function internalRules(doc: Table | null): InternalRule[] {
+  return ruleTables(doc)
+    .filter(([, v]) => v && typeof v === 'object' && !Array.isArray(v))
+    .map(([ref, v]) => {
+      const rule = v as Table
+      return { ref, title: text(rule.title), guidance: text(rule.guidance), llmEnabled: rule.llm_enabled === true, safeguarding: rule.safeguarding === true }
+    })
+    .sort((a, b) => compareRefs(a.ref, b.ref))
+}
+
+// The number a new rule gets: the next public number, or the next subsection under one.
+export function nextRef(taken: string[], under?: string): string {
+  const prefix = under ? `${under}.` : ''
+  const numbers = taken
+    .filter(ref => ref.startsWith(prefix) && !ref.slice(prefix.length).includes('.'))
+    .map(ref => Number(ref.slice(prefix.length)))
+    .filter(n => Number.isInteger(n))
+  return `${prefix}${Math.max(0, ...numbers) + 1}`
+}
+
+// Whether content under a rule may reach AI, as Warden decides it: every internal entry from it up to its
+// public number allows AI and none is safeguarding. Fails closed for a rule that isn't there.
+export function aiAllowed(rules: InternalRule[], ref: string): boolean {
+  const byRef = new Map(rules.map(r => [r.ref, r]))
+  const parts = ref.split('.')
+  let any = false
+  for (let n = parts.length; n > 1; n--) {
+    const rule = byRef.get(parts.slice(0, n).join('.'))
+    if (!rule) continue
+    if (!rule.llmEnabled || rule.safeguarding) return false
+    any = true
+  }
+  return any
+}
+
+export const AI_MODES = ['advise', 'act', 'off'] as const
+export type AiMode = typeof AI_MODES[number]
+
+// The rule a rule sits under (3.2 for 3.2.a), or null for a public number.
+export const parentRef = (ref: string) => ref.includes('.') ? ref.slice(0, ref.lastIndexOf('.')) : null
+
+// What AI does under a rule, as Warden decides it: the closest rule with an entry in [llm.rules] (the rule
+// itself, then each rule above it) gives the mode and threshold, and an entry with no mode is Advise.
+// Advise, from nothing, when no entry applies.
+export function effectiveMode(llmRules: unknown, ref: string): { mode: AiMode, from: string | null, threshold: number | null } {
+  const all = isTable(llmRules) ? llmRules : {}
+  for (let at: string | null = ref; at !== null; at = parentRef(at)) {
+    const entry = all[at]
+    if (!isTable(entry)) continue
+    const mode = (AI_MODES as readonly unknown[]).includes(entry.mode) ? entry.mode as AiMode : 'advise'
+    const t = entry.act_threshold
+    return { mode, from: at, threshold: typeof t === 'number' ? t : typeof t === 'bigint' ? Number(t) : null }
+  }
+  return { mode: 'advise', from: null, threshold: null }
+}
+
+// Whether a rule, or one above it up to its public number, is a safeguarding rule.
+export function safeguarded(rules: InternalRule[], ref: string): boolean {
+  const byRef = new Map(rules.map(r => [r.ref, r]))
+  for (let at: string | null = ref; at !== null && at.includes('.'); at = parentRef(at)) {
+    if (byRef.get(at)?.safeguarding) return true
+  }
+  return false
+}
+
+// AutoMod rules that cite a rule, or a rule under it.
+export function automodCiting(automod: Table | null, ref: string): number {
+  const rules = automod?.rule
+  if (!Array.isArray(rules)) return 0
+  return rules.filter((rule) => {
+    const refs = rule && typeof rule === 'object' ? (rule as Table).rule_refs : undefined
+    return Array.isArray(refs) && refs.some(r => r === ref || (typeof r === 'string' && r.startsWith(`${ref}.`)))
+  }).length
 }

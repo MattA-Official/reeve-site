@@ -17,6 +17,8 @@ export interface ConfigDraft {
   files: Record<ConfigFileName, string>
   // The main file read as a table, or null while it doesn't parse.
   main: ComputedRef<Table | null>
+  // Any TOML file of the bundle read as a table, or null while it doesn't parse.
+  table: (name: ConfigFileName) => Table | null
   // Warden's offline check of the edited files; empty when they pass.
   issues: Ref<ConfigIssue[]>
   checkerReady: Ref<boolean>
@@ -24,8 +26,9 @@ export interface ConfigDraft {
   directory: Ref<{ channels: DirectoryChannel[], roles: DirectoryRole[] } | null>
   directoryFailed: Ref<boolean>
   pending: ComputedRef<Change[]>
-  // Writes one setting of warden.toml (TOML text, or null to remove it). Answers why not, or null.
-  setValue: (path: string[], raw: string | null) => Promise<string | null>
+  // Writes one setting of warden.toml, or of the file named (TOML text, or null to remove it). Answers why
+  // not, or null.
+  setValue: (path: string[], raw: string | null, file?: ConfigFileName) => Promise<string | null>
   issuesFor: (key: string) => ConfigIssue[]
   channelName: (id: string | null) => string | null
   roleName: (id: string) => string | null
@@ -44,6 +47,12 @@ export function createConfigDraft(): ConfigDraft {
   const directoryFailed = ref(false)
 
   const main = computed(() => readToml(files['warden.toml']))
+  const others = {
+    'automod.toml': computed(() => readToml(files['automod.toml'])),
+    'rules/public.toml': computed(() => readToml(files['rules/public.toml'])),
+    'rules/internal.toml': computed(() => readToml(files['rules/internal.toml'])),
+  }
+  const table = (name: ConfigFileName) => name === 'warden.toml' ? main.value : name === 'rules/ethics.md' ? null : others[name].value
   const pending = computed(() => CONFIG_FILES.flatMap(name => changes(name, live.value[name] ?? '', files[name])))
 
   // Warden's check, a moment after typing stops. The bundle is what Save would send.
@@ -73,18 +82,18 @@ export function createConfigDraft(): ConfigDraft {
   // Edits run one after another: each reads the text the last one wrote, so two quick edits (a radio,
   // then a number) can't both start from the same text and lose one.
   let queue: Promise<unknown> = Promise.resolve()
-  function setValue(path: string[], raw: string | null): Promise<string | null> {
-    const next = queue.then(() => writeValue(path, raw))
+  function setValue(path: string[], raw: string | null, file: ConfigFileName = 'warden.toml'): Promise<string | null> {
+    const next = queue.then(() => writeValue(path, raw, file))
     queue = next.catch(() => null)
     return next
   }
 
-  async function writeValue(path: string[], raw: string | null): Promise<string | null> {
+  async function writeValue(path: string[], raw: string | null, file: ConfigFileName): Promise<string | null> {
     try {
       const checker = await useConfigChecker()
-      const edited = checker.set(files['warden.toml'], path, raw)
+      const edited = checker.set(files[file], path, raw)
       if ('error' in edited) return edited.error
-      files['warden.toml'] = edited.text
+      files[file] = edited.text
       return null
     }
     catch {
@@ -111,7 +120,7 @@ export function createConfigDraft(): ConfigDraft {
     }
   }
 
-  return { live, files, main, issues, checkerReady, checkerFailed, directory, directoryFailed, pending, setValue, issuesFor, channelName, roleName, loadDirectory }
+  return { live, files, main, table, issues, checkerReady, checkerFailed, directory, directoryFailed, pending, setValue, issuesFor, channelName, roleName, loadDirectory }
 }
 
 export function useConfigDraft(): ConfigDraft {

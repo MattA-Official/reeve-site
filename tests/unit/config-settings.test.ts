@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readToml } from '../../layers/dashboard/app/utils/config-form'
-import { DURATION, SETTINGS, settingValue, ticketCategories } from '../../layers/dashboard/app/utils/config-settings'
+import { DURATION, SETTINGS, aiAllowed, automodCiting, compareRefs, effectiveMode, internalRules, nextRef, safeguarded, settingKey, settingValue, ticketCategories } from '../../layers/dashboard/app/utils/config-settings'
 
 const find = (section: keyof typeof SETTINGS, key: string) => SETTINGS[section].find(s => s.path.join('.') === key)!
 
@@ -24,5 +24,57 @@ describe('plain settings', () => {
       key: 'safety', label: 'Safety', description: '', handledBy: ['admins'], claimableBy: ['admins'], adminOnly: false,
       safeguarding: true, llmEnabled: false, sendTranscript: false, retentionDays: null, maxOpen: null, open: false, questions: 1,
     }])
+  })
+})
+
+describe('the rules files', () => {
+  it('orders rule numbers naturally and finds the next free one', () => {
+    expect(['10', '3.10', '3.2', '3', '3.2.a', '2'].sort(compareRefs)).toEqual(['2', '3', '3.2', '3.2.a', '3.10', '10'])
+    expect(nextRef(['1', '2', '6'])).toBe('7')
+    expect(nextRef(['3.1', '3.2', '3.2.a', '4.1'], '3')).toBe('3.3')
+    expect(nextRef([], '5')).toBe('5.1')
+  })
+
+  it('lets AI see a rule only when every rule above it allows AI and none is safeguarding', () => {
+    const rules = internalRules({ rule: {
+      '3.1': { title: 'a', guidance: 'g', llm_enabled: true },
+      '3.1.a': { title: 'b', guidance: 'g', llm_enabled: true },
+      '3.2': { title: 'c', guidance: 'g', llm_enabled: true, safeguarding: true },
+      '3.2.a': { title: 'd', guidance: 'g', llm_enabled: true },
+      '4.1': { title: 'e', guidance: 'g', llm_enabled: false },
+    } })
+    expect(aiAllowed(rules, '3.1.a')).toBe(true)
+    expect(aiAllowed(rules, '3.2.a')).toBe(false)
+    expect(aiAllowed(rules, '4.1')).toBe(false)
+    expect(aiAllowed(rules, '9.9')).toBe(false)
+  })
+
+  it('counts the AutoMod rules that cite a rule or one under it, and names keys as Warden does', () => {
+    const automod = { rule: [{ rule_refs: ['3'] }, { rule_refs: ['3.2', '5'] }, { rule_refs: ['4'] }] }
+    expect(automodCiting(automod, '3')).toBe(2)
+    expect(automodCiting(automod, '6')).toBe(0)
+    expect(settingKey({ path: ['llm', 'rules', '3', 'mode'], kind: 'choice', def: null })).toBe('llm.rules."3".mode')
+    expect(settingKey({ path: ['rule', '3.1', 'title'], kind: 'text', def: null })).toBe('rule."3.1".title')
+  })
+})
+
+describe('AI modes per rule', () => {
+  const llm = readToml('[llm.rules."3"]\nmode = "off"\n\n[llm.rules."4.1"]\nmode = "act"\nact_threshold = 0.9\n\n[llm.rules."5.1"]\nact_threshold = 0.8\n')?.llm as Record<string, unknown>
+
+  it('follows the closest rule with an entry, as Warden does', () => {
+    expect(effectiveMode(llm.rules, '3.1')).toEqual({ mode: 'off', from: '3', threshold: null })
+    expect(effectiveMode(llm.rules, '4.1.a')).toEqual({ mode: 'act', from: '4.1', threshold: 0.9 })
+    expect(effectiveMode(llm.rules, '4.1')).toEqual({ mode: 'act', from: '4.1', threshold: 0.9 })
+    expect(effectiveMode(llm.rules, '6.1')).toEqual({ mode: 'advise', from: null, threshold: null })
+  })
+
+  it('reads an entry with no mode as Advise, whatever is above it', () => {
+    expect(effectiveMode(llm.rules, '5.1.b')).toEqual({ mode: 'advise', from: '5.1', threshold: 0.8 })
+  })
+
+  it('counts a safeguarding rule above as safeguarding', () => {
+    const rules = internalRules(readToml('[rule."3.1"]\ntitle = "a"\nguidance = "g"\nllm_enabled = false\nsafeguarding = true\n\n[rule."3.1.a"]\ntitle = "b"\nguidance = "g"\nllm_enabled = true\n'))
+    expect(safeguarded(rules, '3.1.a')).toBe(true)
+    expect(safeguarded(rules, '3.2')).toBe(false)
   })
 })

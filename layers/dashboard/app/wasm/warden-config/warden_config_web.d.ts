@@ -2,6 +2,12 @@
 /* eslint-disable */
 
 /**
+ * `raw`: one inline table, added as a new `[[…]]` entry at the end of
+ * the list at the path. Answers `{text, index}` or `{error}`.
+ */
+export function append(text: string, path_json: string, raw: string): string;
+
+/**
  * `files_json`: `{"warden.toml": "…", …}`. Answers a JSON list of
  * `{file, key, message}`, empty when the files pass.
  */
@@ -22,6 +28,7 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly append: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly check: (a: number, b: number) => [number, number];
     readonly get: (a: number, b: number, c: number, d: number) => [number, number];
     readonly set: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];

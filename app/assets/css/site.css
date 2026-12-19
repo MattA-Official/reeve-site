@@ -400,6 +400,12 @@
 .rv-cfg-field-row > .rv-input { flex: 1 1 16ch; width: auto; }
 .rv-cfg-help { margin: 0; font-size: var(--type-note-size); line-height: 1.5; color: var(--muted); }
 .rv-cfg-problem { padding-left: var(--space-10); border-left: 3px solid var(--accent); color: var(--ink); }
+.rv-cfg-textarea { flex: 1 1 100%; min-height: calc(var(--target-min) * 2); padding: var(--space-8) var(--space-12); resize: vertical; line-height: 1.5; }
+.rv-cfg-textarea-tall { min-height: calc(var(--target-min) * 6); }
+.rv-cfg-subhead { margin: 0; font-size: var(--type-note-size); font-weight: 700; color: var(--ink); }
+.rv-cfg-rules { display: grid; gap: var(--space-12); margin: 0; padding: 0; list-style: none; }
+.rv-cfg-rules > li { display: grid; gap: var(--space-6); justify-items: start; padding-top: var(--space-12); border-top: 1px solid var(--rule); }
+.rv-cfg-rule-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); color: var(--ink); }
 .rv-cfg-problem p { margin: 0; }
 .rv-cfg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
 .rv-cfg-field-head code { overflow-wrap: anywhere; }
