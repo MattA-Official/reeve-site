@@ -2,7 +2,8 @@
 // model"), so they live in runtime config, not code: syncPlans writes them to the plans table, closing a
 // plan whose figures changed and opening its replacement, so past subscriptions keep the plan they had.
 import { and, asc, eq, isNull } from 'drizzle-orm'
-import { plans, USAGE_METHODS } from '../db/schema/control'
+import type { PlanUnitRates } from '../db/schema/control'
+import { plans } from '../db/schema/control'
 import type { BatchDatabase } from './config-store'
 
 export interface PlanSettings {
@@ -11,18 +12,19 @@ export interface PlanSettings {
   memberLimit: number | null
   monthlyUnits: number
   triageLimit: number
-  unitRates: Record<typeof USAGE_METHODS[number], number>
+  unitRates: PlanUnitRates
   supportLevel: string
   monthlyPricePence: number
   stripePriceId?: string | null
 }
 
 // The drafts from the hosted plan, used when runtime config gives none. Raised about 20% on 13 Dec 2026 to
-// cover the store cut on Discord sales (warden PR #230).
+// cover the store cut on Discord sales (warden PR #230). One unit per screened message, as the bot meters
+// learned triage (ADR 0040); the old gate, full-check and edit rates went with the old screen.
 export const DRAFT_PLANS: readonly PlanSettings[] = [
-  { key: 'small', memberLimit: 5_000, monthlyUnits: 250_000, triageLimit: 500, unitRates: { gate: 1, full: 6, edit: 1 }, supportLevel: 'standard', monthlyPricePence: 1_100 },
-  { key: 'medium', memberLimit: 25_000, monthlyUnits: 1_000_000, triageLimit: 2_000, unitRates: { gate: 1, full: 6, edit: 1 }, supportLevel: 'standard', monthlyPricePence: 2_900 },
-  { key: 'large', memberLimit: null, monthlyUnits: 2_000_000, triageLimit: 5_000, unitRates: { gate: 1, full: 6, edit: 1 }, supportLevel: 'priority', monthlyPricePence: 5_900 },
+  { key: 'small', memberLimit: 5_000, monthlyUnits: 250_000, triageLimit: 500, unitRates: { screened: 1 }, supportLevel: 'standard', monthlyPricePence: 1_100 },
+  { key: 'medium', memberLimit: 25_000, monthlyUnits: 1_000_000, triageLimit: 2_000, unitRates: { screened: 1 }, supportLevel: 'standard', monthlyPricePence: 2_900 },
+  { key: 'large', memberLimit: null, monthlyUnits: 2_000_000, triageLimit: 5_000, unitRates: { screened: 1 }, supportLevel: 'priority', monthlyPricePence: 5_900 },
 ]
 
 // A plan with no member limit is stored with the largest integer SQLite holds.
@@ -53,8 +55,8 @@ export function parsePlanSettings(value: unknown): PlanSettings[] | null {
       && count(plan.monthlyUnits) && count(plan.triageLimit) && count(plan.monthlyPricePence)
       && typeof plan.supportLevel === 'string'
       && (plan.stripePriceId === undefined || plan.stripePriceId === null || typeof plan.stripePriceId === 'string')
-      && typeof rates === 'object' && rates !== null && Object.keys(rates).length === USAGE_METHODS.length
-      && USAGE_METHODS.every(method => count(rates[method]))
+      && typeof rates === 'object' && rates !== null && Object.keys(rates).length === 1
+      && count(rates.screened) && (rates.screened as number) > 0
     if (!valid) return null
     keys.add(plan.key as string)
   }

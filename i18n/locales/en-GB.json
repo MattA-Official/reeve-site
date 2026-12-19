@@ -1308,7 +1308,7 @@
         "label": "screened messages this month",
         "used": "{used} of {allowance} used",
         "meter": "About {percent} per cent used",
-        "breakdown": "Gate {gate} · full checks {full} · edits {edit}. Resets on {date}. Packs left: {packs} messages. If the allowance, packs and any pay-as-you-go budget all run out, screening pauses until {date}. Reports, cases, tickets and AutoMod keep working.",
+        "breakdown": "{screened} messages screened, {checks} of them checked more closely at no extra cost. Resets on {date}. Packs left: {packs} messages. If the allowance, packs and any pay-as-you-go budget all run out, screening pauses until {date}. Reports, cases, tickets and AutoMod keep working.",
         "action": "Buy more messages"
       },
       "settings": {

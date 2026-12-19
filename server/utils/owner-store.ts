@@ -36,9 +36,8 @@ export async function ownerOverview(db: BatchDatabase, guild: string, now: Date)
   const [balance] = await db.select().from(usagePeriods)
     .where(and(eq(usagePeriods.serverId, guild), eq(usagePeriods.periodStart, period.start)))
   const [used] = await db.select({
-    gate: sql<number>`coalesce(sum(${usageHourly.gateUnits}), 0)`,
-    full: sql<number>`coalesce(sum(${usageHourly.fullUnits}), 0)`,
-    edit: sql<number>`coalesce(sum(${usageHourly.editUnits}), 0)`,
+    screened: sql<number>`coalesce(sum(${usageHourly.screenedMessages}), 0)`,
+    checks: sql<number>`coalesce(sum(${usageHourly.triageChecks}), 0)`,
   }).from(usageHourly)
     .where(and(eq(usageHourly.serverId, guild), gte(usageHourly.hour, period.start), lt(usageHourly.hour, period.end)))
   const [packs] = await db.select({ left: sql<number>`coalesce(sum(${messagePacks.unitsLeft}), 0)` })
@@ -63,7 +62,8 @@ export async function ownerOverview(db: BatchDatabase, guild: string, now: Date)
       end: period.end,
       allowance: balance?.allowance ?? entitlement?.monthlyAllowance ?? 0,
       allowanceUsed: balance?.allowanceUsed ?? 0,
-      byMethod: { gate: Number(used?.gate ?? 0), full: Number(used?.full ?? 0), edit: Number(used?.edit ?? 0) },
+      // What learned triage did this period: messages screened, and how many of them had the closer check.
+      screening: { screened: Number(used?.screened ?? 0), checks: Number(used?.checks ?? 0) },
     },
     packsLeft: Number(packs?.left ?? 0),
     health: health

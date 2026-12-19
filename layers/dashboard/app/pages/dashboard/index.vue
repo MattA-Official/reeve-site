@@ -32,14 +32,14 @@ const planWhen = computed(() => {
 const usage = computed(() => {
   const o = overview.value
   if (!o) return null
-  const { allowance, allowanceUsed, byMethod } = o.period
+  const { allowance, allowanceUsed, screening } = o.period
   const percent = allowance ? Math.min(100, Math.round((allowanceUsed / allowance) * 100)) : 0
   return {
     used: t('dashboard.overview.usage.used', { used: n(allowanceUsed), allowance: n(allowance) }),
     percent,
     meter: t('dashboard.overview.usage.meter', { percent }),
     breakdown: t('dashboard.overview.usage.breakdown', {
-      gate: n(byMethod.gate), full: n(byMethod.full), edit: n(byMethod.edit), packs: n(o.packsLeft), date: date(o.period.end),
+      screened: n(screening.screened), checks: n(screening.checks), packs: n(o.packsLeft), date: date(o.period.end),
     }),
   }
 })

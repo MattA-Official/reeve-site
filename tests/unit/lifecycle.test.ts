@@ -73,6 +73,9 @@ describe('plans from config', () => {
     const { memberLimit: _, ...missing } = DRAFT_PLANS[0]!
     expect(parsePlanSettings([missing])).toBeNull()
     expect(parsePlanSettings([{ ...DRAFT_PLANS[0], unitRates: { gate: 1 } }])).toBeNull()
+    // The rates from before learned triage (gate, full check, edit) are no longer a plan's: one unit per screened message.
+    expect(parsePlanSettings([{ ...DRAFT_PLANS[0], unitRates: { gate: 1, full: 6, edit: 1 } }])).toBeNull()
+    expect(parsePlanSettings([{ ...DRAFT_PLANS[0], unitRates: { screened: 0 } }])).toBeNull()
     expect(parsePlanSettings('[]')).toBeNull()
   })
 })

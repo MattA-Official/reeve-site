@@ -32,7 +32,7 @@ beforeEach(async () => {
   ])
   await db.insert(serverManagers).values([guild, other, '423456789012345678'].map(serverId => ({ serverId, accountId: owner, isOwner: true, checkedAt: now })))
   const [plan] = await db.insert(plans).values({
-    key: 'small', memberLimit: 5000, monthlyUnits: 250_000, triageLimit: 100, unitRates: { gate: 1, full: 6, edit: 1 },
+    key: 'small', memberLimit: 5000, monthlyUnits: 250_000, triageLimit: 100, unitRates: { screened: 1 },
     supportLevel: 'standard', monthlyPricePence: 900, activeFrom: start,
   }).returning({ id: plans.id })
   await db.insert(subscriptions).values({
@@ -55,10 +55,10 @@ describe('a server overview', () => {
   it('counts this period only, and packs that have not expired', async () => {
     await db.insert(usagePeriods).values({ serverId: guild, periodStart: start, periodEnd: end, allowance: 250_000, allowanceUsed: 1200 })
     await db.insert(usageHourly).values([
-      { serverId: guild, hour: new Date('2027-01-10T10:00:00Z'), source: 'allowance', gateUnits: 1000, fullUnits: 120, editUnits: 80 },
-      { serverId: guild, hour: new Date('2027-01-11T10:00:00Z'), source: 'pack', gateUnits: 10 },
+      { serverId: guild, hour: new Date('2027-01-10T10:00:00Z'), source: 'allowance', screenedMessages: 1000, triageChecks: 80 },
+      { serverId: guild, hour: new Date('2027-01-11T10:00:00Z'), source: 'pack', screenedMessages: 10, triageChecks: 1 },
       // Last period: not counted.
-      { serverId: guild, hour: new Date('2027-01-01T10:00:00Z'), source: 'allowance', gateUnits: 999 },
+      { serverId: guild, hour: new Date('2027-01-01T10:00:00Z'), source: 'allowance', screenedMessages: 999 },
     ])
     await db.insert(messagePacks).values([
       { serverId: guild, unitsBought: 5000, unitsLeft: 4000, boughtAt: start, expiresAt: new Date('2028-01-01T00:00:00Z') },
@@ -68,7 +68,7 @@ describe('a server overview', () => {
 
     const overview = await ownerOverview(db, guild, now)
     expect(overview?.plan).toMatchObject({ key: 'small', memberLimit: 5000, monthlyPricePence: 900, status: 'active' })
-    expect(overview?.period).toEqual({ start, end, allowance: 250_000, allowanceUsed: 1200, byMethod: { gate: 1010, full: 120, edit: 80 } })
+    expect(overview?.period).toEqual({ start, end, allowance: 250_000, allowanceUsed: 1200, screening: { screened: 1010, checks: 81 } })
     expect(overview?.packsLeft).toBe(4000)
     expect(overview?.health).toMatchObject({ gatewayConnected: true })
     expect(JSON.stringify(overview)).not.toMatch(/content|message_text/)
@@ -78,7 +78,7 @@ describe('a server overview', () => {
     const overview = await ownerOverview(db, other, now)
     expect(overview?.plan).toBeNull()
     expect(overview?.period.allowance).toBe(0)
-    expect(overview?.period.byMethod).toEqual({ gate: 0, full: 0, edit: 0 })
+    expect(overview?.period.screening).toEqual({ screened: 0, checks: 0 })
     expect(overview?.health).toBeNull()
     expect(await ownerOverview(db, '999999999999999999', now)).toBeNull()
   })

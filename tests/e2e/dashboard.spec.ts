@@ -19,7 +19,7 @@ function overviewFor(id: string) {
     return {
       server: { id: other, name: 'Night Owls', state: 'onboarding', approximateMemberCount: null },
       plan: null, graceEndsAt: null, limitedFrom: null,
-      period: { start: now, end: '2027-02-04T00:00:00.000Z', allowance: 0, allowanceUsed: 0, byMethod: { gate: 0, full: 0, edit: 0 } },
+      period: { start: now, end: '2027-02-04T00:00:00.000Z', allowance: 0, allowanceUsed: 0, screening: { screened: 0, checks: 0 } },
       packsLeft: 0, health: null,
     }
   }
@@ -27,7 +27,7 @@ function overviewFor(id: string) {
     server: { id: guild, name: 'The Reading Room', state: 'active', approximateMemberCount: 5240 },
     plan: { key: 'small', memberLimit: 5000, monthlyPricePence: 1100, status: 'active', trialEndsAt: null, currentPeriodEnd: '2027-02-04T00:00:00.000Z', cancelAtPeriodEnd: false },
     graceEndsAt: '2027-02-10T00:00:00.000Z', limitedFrom: null,
-    period: { start: now, end: '2027-02-04T00:00:00.000Z', allowance: 250000, allowanceUsed: 205000, byMethod: { gate: 180000, full: 24000, edit: 1000 } },
+    period: { start: now, end: '2027-02-04T00:00:00.000Z', allowance: 250000, allowanceUsed: 205000, screening: { screened: 205000, checks: 11000 } },
     packsLeft: 5000,
     health: { gatewayConnected: true, lastBatchAt: hourAgo(), lastReviewAt: null, measuredAt: now },
   }
@@ -63,7 +63,7 @@ test('the overview shows the plan, this period\'s screened messages and screenin
   await expect(page.getByText('£11 a month, plus VAT where it applies · renews 4 February 2027', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { level: 2, name: '205,000 of 250,000 used' })).toBeVisible()
   await expect(page.getByRole('img', { name: 'About 82 per cent used' })).toBeVisible()
-  await expect(page.getByText(/^Gate 180,000 · full checks 24,000 · edits 1,000\. Resets on 4 February 2027\. Packs left: 5,000 messages\. If the allowance, packs and any pay-as-you-go budget all run out/)).toBeVisible()
+  await expect(page.getByText(/^205,000 messages screened, 11,000 of them checked more closely at no extra cost\. Resets on 4 February 2027\. Packs left: 5,000 messages\. If the allowance, packs and any pay-as-you-go budget all run out/)).toBeVisible()
   await expect(page.getByRole('heading', { level: 2, name: 'Working' })).toBeVisible()
   await expect(page.getByRole('heading', { level: 2, name: 'The Reading Room has passed 5,000 members' })).toBeVisible()
   await expect(page.getByText(/your screened-message allowance is Community Plus's/)).toBeVisible()

@@ -103,7 +103,7 @@ describe('removing Reeve', () => {
     expect(await requestRemoval(db, guild, owner, now, stop)).toEqual({ refused: 'cancel_first' })
     await db.update(servers).set({ state: 'cancelled' }).where(eq(servers.id, guild))
     const [plan] = await db.insert(plans).values({
-      key: 'small', memberLimit: 5000, monthlyUnits: 250_000, triageLimit: 100, unitRates: { gate: 1, full: 6, edit: 1 },
+      key: 'small', memberLimit: 5000, monthlyUnits: 250_000, triageLimit: 100, unitRates: { screened: 1 },
       supportLevel: 'standard', monthlyPricePence: 900, activeFrom: start,
     }).returning({ id: plans.id })
     const paidUntil = new Date(now.getTime() + 5 * DAY)
