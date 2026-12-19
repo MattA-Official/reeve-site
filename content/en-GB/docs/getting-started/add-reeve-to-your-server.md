@@ -23,7 +23,7 @@ Open the dashboard and choose **Add Reeve to a server**. The steps are:
 
 ## The permissions Reeve asks for
 
-Reeve asks only for what it uses: reading and sending messages in the channels it can see, managing messages and threads, timing members out, kicking and banning members, managing the server for AutoMod, and viewing the audit log. It never asks for Administrator.
+Reeve asks only for what it uses: reading and sending messages in the channels it can see, managing messages and threads, timing members out, kicking and banning members, managing the server for AutoMod, and viewing the audit log. It never asks for Administrator. It doesn't ask for Manage Channels or Manage Roles when you add it: give it those later if you want it to create its channels for you, as the next page explains.
 
 Reeve can only act on members whose highest role is below its own. Move Reeve's role above the roles of the members you want it to moderate, and below your staff roles.
 

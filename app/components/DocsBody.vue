@@ -24,6 +24,10 @@ const render = (node: MinimarkNode): VNode | string => {
     // On a phone a table is wider than the column, so it scrolls sideways in a region keyboard users can focus.
     return h('div', { 'class': 'rv-docs-table', 'role': 'region', 'tabindex': 0, 'aria-label': t('docs.table') }, [h('table', kids)])
   }
+  if (tag === 'pre') {
+    // Code scrolls sideways on a phone too, so it is a focusable region like a table.
+    return h('pre', { 'role': 'region', 'tabindex': 0, 'aria-label': t('docs.code') }, kids)
+  }
   const safe: Record<string, unknown> = {}
   if (typeof attrs.id === 'string') safe.id = attrs.id
   if (tag === 'a' && typeof attrs.href === 'string' && /^(\/(?!\/)|#)/.test(attrs.href)) safe.href = attrs.href

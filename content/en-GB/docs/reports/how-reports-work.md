@@ -52,6 +52,8 @@ Nobody can work a report about themselves, or one they made.
 
 If your server uses AI, it reads each new report and adds a suggested rule and severity to the card, and flags reports that look retaliatory. It's a suggestion: it never closes a report.
 
+Triage can also flag a possible safeguarding concern. The card is then tagged **Safeguarding** and says only that it is for staff with safeguarding access, with no reason given. From then on every button on the card needs the safeguarding grant, just as when someone adds the tag by hand.
+
 ## 4. The reporter hears back
 
 Every reporter is told one of three outcomes:
@@ -62,7 +64,7 @@ Every reporter is told one of three outcomes:
 
 ## Reports about staff
 
-A report about a member of staff, or the owner, goes only to the admin-only forum for reports about staff. Moderators don't see it in `/reports`.
+By default, a report about a member of staff, or the owner, goes only to the admin-only forum for reports about staff. Moderators don't see it in `/reports`.
 
 ## Limits and abusive reports
 

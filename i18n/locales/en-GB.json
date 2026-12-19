@@ -2648,6 +2648,7 @@
     },
     "pageCountOne": "1 page",
     "resultsOne": "1 page matches “{query}”",
-    "resultsNone": "No pages match “{query}”. Try another word, or browse the sections."
+    "resultsNone": "No pages match “{query}”. Try another word, or browse the sections.",
+    "code": "Code, scrolls sideways"
   }
 }

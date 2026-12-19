@@ -7,7 +7,7 @@ audience: server owners and admins
 points:
   - title: Staff roles first
     text: Each entry names Discord roles and what they may do.
-  - title: Thirteen core channels
+  - title: At least thirteen channels
     text: Reeve creates any you don't have.
   - title: Checked before saving
     text: Nothing is saved if a role or channel is wrong.
@@ -31,13 +31,13 @@ Start each entry from a preset:
 | Senior | Everything a moderator can do, plus bans, bulk bans, revoking cases, takeovers and deciding appeals |
 | Admin | Everything, including the configuration |
 
-At least one entry needs the Admin preset, or nobody can change the configuration from Discord. You can tick extra grants on top of a preset.
+At least one entry needs the Admin preset: Reeve won't save the configuration without one. You can tick extra grants on top of a preset.
 
 Members in a staff entry count as staff. Staff aren't screened by AI, and reports about them go to the admin-only forum for reports about staff.
 
 ## 2. Set the core channels
 
-Reeve needs thirteen channels before it starts:
+Reeve needs at least these thirteen channels before it starts. Turning on tickets or AI screening later adds a few more, such as a ticket queue and a forum for AI reviews.
 
 | Group | Channels |
 | --- | --- |
