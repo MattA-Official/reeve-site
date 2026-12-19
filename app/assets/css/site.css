@@ -310,6 +310,20 @@
 .rv-status-body { display: flex; flex-direction: column; gap: var(--space-12); }
 .rv-status-notes .rv-callout-text { font-size: var(--type-prose-size); line-height: 1.55; color: var(--t-sub); }
 
+/* ---------------------------------------------------------------- changelog (Site-Citation-Changelog-*) */
+.rv-changelog-body { display: flex; flex-direction: column; gap: var(--space-18); padding-top: var(--space-24); }
+.rv-changelog-body .rv-seg { align-self: flex-start; }
+.rv-changelog-list { border-bottom: 1px solid var(--rule); }
+.rv-changelog-release { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: var(--space-12) var(--space-32); padding: var(--space-24) 0; border-top: 1px solid var(--rule); }
+.rv-changelog-meta { display: flex; flex-direction: column; gap: var(--space-6); }
+.rv-changelog-version { margin: 0; font-family: var(--font-mono); font-size: var(--type-title-2xl-size); font-weight: 500; line-height: 1.2; letter-spacing: -0.02em; }
+.rv-changelog-version::before { content: "[" / ""; color: var(--accent); } .rv-changelog-version::after { content: "]" / ""; color: var(--accent); }
+.rv-changelog-date { font-family: var(--font-mono); font-size: var(--type-kicker-size); letter-spacing: 0.02em; color: var(--muted); }
+.rv-changelog-changes { margin: 0; padding: 0; list-style: none; }
+.rv-changelog-changes li { display: flex; gap: var(--space-12); align-items: baseline; padding: var(--space-10) 0; border-top: 1px solid var(--rule); font-size: var(--type-body-size); line-height: 1.45; }
+.rv-changelog-changes li:first-child { border-top: 0; padding-top: 0; }
+.rv-changelog-kind { flex-shrink: 0; min-width: 84px; }
+
 /* ---------------------------------------------------------------- owner dashboard (Site-Citation-Dashboard-*) */
 .rv-dash-head { display: flex; flex-direction: column; gap: var(--space-10); padding-top: var(--space-24); }
 .rv-dash-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-12) var(--space-18); }
@@ -668,5 +682,7 @@
 .rv-about-link { align-self: flex-start; min-height: var(--target-min); display: inline-flex; align-items: center; margin-top: auto; font-weight: 700; overflow-wrap: anywhere; }
 .rv-about-contacts { display: flex; flex-direction: column; gap: var(--space-14); }
 @container rv-page (max-width: 859px) {
+  .rv-changelog-release { grid-template-columns: minmax(0, 1fr); }
+  .rv-changelog-body .rv-seg { align-self: stretch; }
   .rv-about-list > .rv-span-3 { grid-column: 1 / -1; }
 }

@@ -3240,5 +3240,24 @@
         "link": "Email {address}"
       }
     }
+  },
+  "changelog": {
+    "seoTitle": "Changelog",
+    "seoDescription": "What changed in Reeve, release by release, newest first.",
+    "kicker": "changelog",
+    "heading": "Changelog",
+    "lead": {
+      "soon": "What changed during development and the beta, newest first.",
+      "live": "What changed in Reeve, newest first."
+    },
+    "filter": {
+      "label": "Filter changes",
+      "all": "Everything"
+    },
+    "kinds": {
+      "new": "New",
+      "improved": "Improved",
+      "fixed": "Fixed"
+    }
   }
 }

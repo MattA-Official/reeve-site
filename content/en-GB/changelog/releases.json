@@ -1,0 +1,24 @@
+{
+  "$comment": "Reeve's releases, newest first, shown on /changelog. Add a release only once it is tagged in the Warden repository, with the tag's date. kind is new, improved or fixed. Text is public: plain words, sentence case, no internal detail, and only what the bot does (check claims against Warden at that tag).",
+  "releases": [
+    {
+      "version": "0.6",
+      "date": "2026-10-08",
+      "changes": [
+        { "kind": "new", "text": "Reports from a message, a profile or voice" },
+        { "kind": "new", "text": "Tickets with categories, forms and transcripts" },
+        { "kind": "new", "text": "AutoMod rules managed by Reeve, with a way to dismiss a false positive" },
+        { "kind": "new", "text": "Several reports about the same thing join one card" }
+      ]
+    },
+    {
+      "version": "0.3",
+      "date": "2026-10-05",
+      "changes": [
+        { "kind": "new", "text": "Message, member, server and voice logs" },
+        { "kind": "new", "text": "Warn, time out, kick, ban and bulk ban, each recorded as a case" },
+        { "kind": "new", "text": "Purge, to delete many recent messages at once" }
+      ]
+    }
+  ]
+}
