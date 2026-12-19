@@ -48,10 +48,10 @@ Before deleting a message, Reeve locks a copy into the case, so it can be shown 
 
 ## 3. Turning it on
 
-Rule modes and the switch live in `warden.toml`, in the **TOML and sharing** section of your dashboard's Configuration tab. Start with one rule and a high threshold:
+Rule modes and the switch are in `warden.toml`, which you can edit on your dashboard's Configuration tab. Advise and Act are set on internal rules, such as `3.1`. Setting a public rule number, such as `3`, to Off turns AI off for every rule under it. Start with one rule and a high threshold:
 
 ```toml
-[llm.rules."3"]
+[llm.rules."3.1"]
 mode = "act"
 act_threshold = 0.9
 
@@ -59,7 +59,7 @@ act_threshold = 0.9
 enabled = true
 ```
 
-Reeve needs Manage Messages and Moderate Members in your server to act. If it lacks either, the configuration isn't saved and the dashboard says which.
+Reeve needs Manage Messages and Moderate Members in your server to act. If it lacks either, the action fails, and the override card says what Discord refused.
 
 ## 4. What everyone sees
 

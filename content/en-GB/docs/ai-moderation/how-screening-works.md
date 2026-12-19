@@ -33,7 +33,7 @@ Because of those earlier messages, the check sees far more than 1 message in 12:
 | --- | --- |
 | A possible safeguarding concern | An admin card in your AI admin forum, with no message text. Nothing more is sent to any model |
 | A break of a rule kept from AI | The same admin card. Nothing more is sent |
-| A break of any other rule | A review card for moderators in your AI review forum, with the message and the suggested rule. Under a rule you let AI act on, Reeve may act itself: see [what the AI may do on its own](/docs/ai-moderation/what-the-ai-may-do-on-its-own) |
+| A break of any other rule | If that rule's AI mode is Off, the flag is dropped. Otherwise Claude checks the message. If Claude finds no break, nothing happens. If it finds one, moderators get a review card in your AI review forum, or, under a rule you let AI act on, Reeve may act itself: see [what the AI may do on its own](/docs/ai-moderation/what-the-ai-may-do-on-its-own). If hosted AI is off or paused, moderators get a card with the message and the rule the check named instead, and Reeve doesn't act |
 | Nothing | Nothing. The message isn't kept |
 
 Every card says what was found and leaves the decision to your team. [Review an AI card](/docs/ai-moderation/review-an-ai-card) explains the buttons.
