@@ -26,6 +26,7 @@ test('the processors are Cloudflare, Google and Anthropic, and no longer the old
     await expect(processors.getByRole('heading', { level: 3, name, exact: true })).toBeVisible()
   }
   await expect(processors).toContainText('44 in every 100 messages')
+  await expect(processors).toContainText('about 62 in every 100')
   await expect(page.locator('main')).not.toContainText(/Hetzner|never leaves our servers|own hardware|quarantine|\[confirm\]|\[location\]/i)
 })
 
@@ -39,6 +40,8 @@ test('the record sets switch the retention table', async ({ page }) => {
   await sets.getByRole('button', { name: 'Our own records' }).click()
   await expect(sets.getByRole('button', { name: 'Our own records' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('table', { name: /people who use this website/ })).toContainText('Session cookie')
+  // On phones the table scrolls sideways, so its wrapper is a named region keyboard users can focus.
+  await expect(page.getByRole('region', { name: /people who use this website/ })).toHaveAttribute('tabindex', '0')
 })
 
 test('the rights name the commands staff use', async ({ page }) => {

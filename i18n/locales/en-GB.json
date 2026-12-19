@@ -1090,6 +1090,12 @@
             "Deleted"
           ],
           [
+            "AI review cards (the flagged messages, who decided and any note)",
+            "6 months after the card is decided",
+            "Yes",
+            "Deleted"
+          ],
+          [
             "Screening examples (IDs, labels and numbers from the embedding model; never text)",
             "30 days",
             "Yes, 1 to 90 days",
@@ -1120,7 +1126,7 @@
           ],
           [
             "Encrypted nightly backups",
-            "Until they expire, at most 35 days after they were made",
+            "Unreadable once the community's data is deleted, because its key is destroyed, and deleted then. At most 35 days after they were made in any case",
             "Deleted"
           ]
         ]
@@ -1172,7 +1178,7 @@
           "tag": "screening check",
           "title": "Google",
           "text": "Gemini, reached through Cloudflare, checks the messages the screen passes on, and a small random sample. Only if your server's owner turns screening on.",
-          "data": "Your community's rule text, and each message checked with up to 10 earlier messages, with names replaced. On a test set, 44 in every 100 messages reached Google in some check.",
+          "data": "Your community's rule text, and each message checked with up to 10 earlier messages, with names replaced. On a test set of invented conversations, 44 in every 100 messages reached Google in some check; we estimate about 62 in every 100 in a long, busy channel.",
           "where": "May be outside the EU and the UK."
         },
         "anthropic": {

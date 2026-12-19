@@ -142,7 +142,9 @@ const legalDocs = [
         </div>
         <div
           class="rv-table-wrap"
-          aria-live="polite"
+          role="region"
+          tabindex="0"
+          :aria-label="t(`privacy.retention.${recordSet}.caption`)"
         >
           <table class="rv-table">
             <caption class="rv-sr">
