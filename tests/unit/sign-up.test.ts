@@ -66,6 +66,17 @@ describe('signing a server up', () => {
     }
   })
 
+  it('lets another manager take on a server whose owner\'s account was erased', async () => {
+    expect(await registerServer(db, guild, owner, now)).toBe('registered')
+    await db.delete(accounts).where(eq(accounts.id, owner))
+    const [orphan] = await db.select().from(servers).where(eq(servers.id, guild.id))
+    expect(orphan?.ownerAccountId).toBeNull()
+    expect(await registerServer(db, { ...guild, isOwner: false }, someoneElse, now)).toBe('registered')
+    const [row] = await db.select().from(servers).where(eq(servers.id, guild.id))
+    expect(row).toMatchObject({ state: 'onboarding', ownerAccountId: someoneElse })
+    expect(await registerServer(db, guild, someoneElse, now)).toBe('yours')
+  })
+
   it('starts the server on a bundle holding only its guild ID, written once', async () => {
     await registerServer(db, guild, owner, now)
     const first = await liveOrStarter(db, guild.id, owner, now)
