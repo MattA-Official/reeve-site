@@ -118,4 +118,27 @@ describe('the vendored Warden checker', () => {
     expect(JSON.parse(warden.set(main, JSON.stringify(['channels']), '1'))).toHaveProperty('error')
     expect(JSON.parse(warden.get(edited.text, JSON.stringify(['channels', 'tickets'])))).toBe('912005226574258499')
   })
+
+  // Warden's example files, with a made-up ID for each 0, as Warden's own tests fill them in.
+  const example = (name: string) => readFileSync(new URL(`../fixtures/warden-config/${name}`, import.meta.url), 'utf8')
+  const bundle = (main: string) => ({
+    'warden.toml': main,
+    'automod.toml': example('automod.toml'),
+    'rules/public.toml': example('public.toml'),
+    'rules/internal.toml': example('internal.toml'),
+    'rules/ethics.md': example('ethics.md'),
+  })
+  const check = (main: string) => JSON.parse(warden.check(JSON.stringify(bundle(main)))) as { key: string, message: string }[]
+
+  it('takes Off on a public number, and Advise there as no entry at all', () => {
+    expect(check(example('warden.toml'))).toEqual([])
+    const off = JSON.parse(warden.set(example('warden.toml'), JSON.stringify(['llm', 'rules', '3', 'mode']), '"off"')).text as string
+    expect(check(off)).toEqual([])
+    // Warden refuses any other mode on a public number, so the form removes the entry for Advise.
+    const advise = JSON.parse(warden.set(off, JSON.stringify(['llm', 'rules', '3', 'mode']), '"advise"')).text as string
+    expect(check(advise).map(i => i.key)).toContain('llm.rules."3".mode')
+    const removed = JSON.parse(warden.set(off, JSON.stringify(['llm', 'rules', '3', 'mode']), undefined)).text as string
+    expect(removed).not.toContain('rules.3')
+    expect(check(removed)).toEqual([])
+  })
 })

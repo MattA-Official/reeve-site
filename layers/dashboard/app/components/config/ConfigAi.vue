@@ -62,7 +62,11 @@ async function setMode(ref: string, mode: Mode) {
   const parent = parentRef(ref)
   const inherited = parent ? effectiveMode(llmRules.value, parent).mode : 'advise'
   if (row && !row.hasEntry && mode === inherited) return
-  const reason = await draft.setValue(['llm', 'rules', ref, 'mode'], stringRaw(mode))
+  // A public number has nothing above it, and Warden takes no mode there but Off: Advise is no entry at all.
+  // Removing its keys removes the table with them.
+  const reason = row?.isPublic && mode === 'advise'
+    ? (await draft.setValue(['llm', 'rules', ref, 'act_threshold'], null)) ?? await draft.setValue(['llm', 'rules', ref, 'mode'], null)
+    : await draft.setValue(['llm', 'rules', ref, 'mode'], stringRaw(mode))
   failed.value = !reason ? '' : reason === 'checker' ? t('dashboard.config.form.checker.failed') : t('dashboard.config.form.editFailed', { reason })
   // The threshold field appears below the table, out of sight of the list: say where it is.
   said.value = !reason && mode === 'act' && !rules.value.find(r => r.ref === ref)?.isPublic ? t('dashboard.config.form.ai.thresholdBelow', { rule: ref }) : ''

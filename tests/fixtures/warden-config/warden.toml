@@ -1,0 +1,230 @@
+# Warden configuration — example. Copy to warden.toml and fill in IDs.
+# Precedence: /config set overrides > warden.local.toml > warden.toml > defaults.
+# Secrets never go here; see .env.example.
+
+[guild]
+id = 1000000000000001                 # production server ID
+test_guild_id = 1000000000000002      # test server ID (commands register to both)
+
+[staff]
+second_signoff_bulkban_over = 10
+
+# Staff role entries. Each names Discord roles and what members holding any
+# of them may do: a preset ("moderator", "senior" or "admin"), grants, or both.
+# A member's grants are the union of every entry they are in. At least one
+# entry must hold "config" (the admin preset does), or nobody could run /config.
+# Grants and presets: docs/reference/configuration.md.
+[staff.roles.admins]
+roles  = [1000000000000003]
+preset = "admin"
+
+[staff.roles.seniors]
+roles  = [1000000000000004]
+preset = "senior"
+
+[staff.roles.mods]
+roles  = [1000000000000005]
+preset = "moderator"
+# grants = ["ban"]               # added on top of the preset
+
+# A role that works only its own ticket categories, with no moderation tools.
+# List it in a category's handled_by (and claimable_by) to use it.
+# [staff.roles.support]
+# roles  = [1000000000000006]
+# grants = []
+# staff  = false                 # default: true when a preset is set, otherwise false
+
+[channels]
+rules            = 1000000000000007
+tickets          = 1000000000000008
+reports_forum    = 1000000000000009
+appeals_forum    = 1000000000000010
+automod_review   = 1000000000000011
+llm_actions      = 1000000000000012   # forum for the screen's review and override cards (moderators); tags: Review, Restricted, Waiting, Dismissed, Actioned, Upheld, Reversed, Changed
+concerns_forum   = 1000000000000013   # admin-only
+log_messages     = 1000000000000014
+log_members      = 1000000000000015
+log_moderation   = 1000000000000016
+log_server       = 1000000000000017
+log_voice        = 1000000000000018
+log_automod      = 1000000000000019
+staff_reports_forum = 1000000000000020   # admin-only; required while reports.staff_reports = "own_forum"
+ticket_queue        = 1000000000000021   # staff; a card for each new ticket staff below admin handle
+admin_ticket_queue  = 1000000000000022   # admin-only; a card for each admin-only or safeguarding ticket
+# llm_admin_review = 1000000000000023    # admin-only forum; required while the local screen is on (llm.stage1.enabled)
+
+[logging]
+message_store_days = 14          # 7–30
+ignore_channels = []             # messages here are never stored or logged
+# Each channel can be switched off, or skip single events by key
+# (docs/reference/log-events.md), e.g. log_voice.skip = ["voice_move"].
+log_messages.enabled   = true
+log_members.enabled    = true
+log_moderation.enabled = true
+log_server.enabled     = true
+log_voice.enabled      = true
+log_automod.enabled    = true
+
+[tickets]
+max_open_per_user = 2
+ping_staff = true                # a new ticket's thread pings the roles of its handled_by entries
+
+[tickets.categories.general]
+label = "General help"
+description = "Questions about the server"
+handled_by   = ["admins", "seniors", "mods"]   # staff.roles entries added to each ticket
+claimable_by = ["admins", "seniors", "mods"]   # who may claim; each must be in handled_by
+max_open_per_user = 1
+llm_enabled = true
+retention_days = 365
+send_transcript = true           # DM the opener the transcript when it closes
+questions = [
+  { id = "topic", label = "What do you need help with?", style = "paragraph", required = true },
+]
+
+[tickets.categories.staff_complaint]
+label = "Complaint about a staff member"
+description = "Seen by admins only"
+handled_by   = ["admins"]
+claimable_by = ["admins"]
+admin_only = true                # every handled_by entry must hold the safeguarding grant
+max_open_per_user = 1
+llm_enabled = false              # never sent to any LLM
+retention_days = 1095
+send_transcript = false          # it names a staff member, and a DM copy outlives retention
+questions = [
+  { id = "who",  label = "Who is this about?", style = "short", required = true },
+  { id = "what", label = "What happened?", style = "paragraph", required = true },
+]
+
+[tickets.categories.safeguarding]
+label = "Safety or wellbeing concern"
+description = "Seen by admins only"
+handled_by   = ["admins"]
+claimable_by = ["admins"]
+llm_enabled = false              # never sent to any LLM
+safeguarding = true              # admin-handled like admin_only; requires llm_enabled = false
+retention_days = 1095
+send_transcript = false          # required: a DM may be read by someone else
+questions = [
+  { id = "what", label = "Tell us what is happening", style = "paragraph", required = true },
+]
+
+[reports]
+context_messages = 10            # snapshot this many either side
+rate_limit_per_hour = 10
+dedupe_window_minutes = 60
+staff_reports = "own_forum"      # reports about staff go to channels.staff_reports_forum (admin-only);
+                                 # "same_forum" sends them to reports_forum, where moderators can read them
+                                 # "concerns" raises them as admin concerns in concerns_forum (no card)
+voice_presence = true            # record who is in voice, and when (IDs and times, 14 days), so voice
+                                 # reports list who was there; false keeps only the member's channel
+abusive_suggest_at = 3           # suggest restricting a reporter's reporting once they are marked
+                                 # abusive this many times; staff decide; 0 turns the suggestion off
+
+[appeals]
+ban_cooldown_days = 30           # days before a ban can be appealed again; 1 to 365
+appeal_server_invite = ""        # optional fallback server
+max_hold_days = 180              # an open appeal holds its case from retention this long at most; 30 to 365
+
+# What "When can they appeal?" starts on in each sanction form: "none" (straight
+# away) or one of durations.appeal_wait. Moderators can change it on the form.
+[appeals.default_wait]
+warn = "none"
+timeout = "none"
+ban = "7d"
+restrict = "none"
+
+[llm]
+enabled = false                  # switch on after the DPIA
+primary = "anthropic"            # only "anthropic" until Gemini is built
+# fallback = "gemini"            # not yet: must stay unset until Gemini is built
+monthly_budget_gbp = 30          # triage and summaries pause when this month's spend reaches it
+usd_to_gbp = 0.79                # pounds per US dollar, for the budget
+
+[llm.anthropic]                  # needs ANTHROPIC_API_KEY in the environment
+triage_model = "claude-haiku-5-5"
+summary_model = "claude-haiku-5-5"
+triage_effort = "medium"         # "low" | "medium" | "high" | "xhigh" | "max"
+summary_effort = "low"
+refusal_fallback = true          # Anthropic may answer a declined request with another Claude model (Sonnet, Opus and Fable models; Haiku has none)
+
+# US dollars per million tokens. claude-sonnet-5-5 and claude-haiku-5-5 are
+# built in; add a model here before using it. cache_read defaults to 0.1 x
+# input and cache_write (one-hour cache) to 2 x input.
+# [llm.prices."claude-sonnet-5-5"]
+# input = 2.00
+# output = 10.00
+# cache_read = 0.20
+# cache_write = 4.00
+
+[llm.gemini]
+model = "gemini-3.8-flash"       # paid tier only
+
+[llm.stage1]                     # the local model: needs WARDEN_LOCAL_LLM_URL (a private address)
+enabled = false                  # screen every eligible message on the local model
+provider = "local"
+model = "gpt-oss-safeguard-20b"  # used for every local call: the screen, summaries, suggestions
+batch_max_messages = 10          # screen a channel's batch at this many messages (1-25)
+batch_max_seconds = 30           # or this long after its first message (5-300)
+timeout_seconds = 60             # the longest a local call may take, retry included (5-300)
+response_format = "json_schema"  # "json_schema" (strict) | "json_object" for servers without schemas
+max_tokens = 2000                # output tokens per local call, reasoning included (256-8000)
+
+[llm.triage]                     # learned triage, hosted Reeve's screen (ADR 0040): needs WARDEN_WORKERS_AI_*
+mode = "off"                     # "off" | "shadow" (processes and learns; only safeguarding reaches admins) | "on" (flags go to staff as cards; nothing acts)
+audit_per_thousand = 5           # messages per 1,000 checked at random, to measure misses (0-50)
+max_checks_per_minute = 60       # past this, escalated messages are counted as failed (1-200)
+
+[llm.local]                      # moderator tools on the local model; nothing goes to a hosted provider
+summaries = true                 # /summary and Summarise conversation on AutoMod review cards
+suggestions = true               # a suggested rule in Moderate message
+
+[llm.context]
+max_extra_messages = 50          # earlier messages the hosted review may ask for, once (0-50)
+
+[llm.actions]                    # Warden acting on its own under rules set to "act"
+enabled = false                  # needs Manage Messages and Moderate Members
+max_timeout_minutes = 60         # the long timeout; never more than 60, whatever this says
+exempt_tenure_days = 365         # never auto-act on members who joined this long ago or longer
+reversal_rate_alert = 0.2        # drop a rule to advise above this (10+ decided in 30 days)
+
+# Per-rule LLM behaviour. Default mode is "advise".
+[llm.rules."3.2"]
+mode = "advise"                  # "act" | "advise" | "off"
+act_threshold = 0.9
+
+[retention]                      # days
+report_snapshots   = 365
+staff_reports      = 1095        # reports about staff: snapshot, notes and files
+ticket_transcripts = 365
+warning_cases      = 730
+ban_cases_after_lift = 365
+llm_assessments    = 365
+automod_events     = 180
+llm_reviews        = 180         # LLM review cards; open cards are held
+concerns           = 730
+triage_labels      = 30          # learned triage's labelled embeddings; 1 to 90
+records_years      = 6           # years, not days: cases, appeals, reports and tickets are
+                                 # deleted this long after they end; 1 to 10
+
+# Lengths offered in duration drop-downs, shortest first: m, h, d or w.
+# Staff pick from these lists; nobody types a duration.
+[durations]
+config_override = ["1h", "6h", "1d", "7d", "30d"]   # /config set expiry; 1h to 30d
+timeout = ["10m", "1h", "6h", "1d", "7d", "28d"]       # /timeout; 1m to 28d
+warning_expiry = ["30d", "90d", "180d"]                # "never" is always offered; 1d to 365d
+ban_delete_messages = ["1h", "1d", "7d"]               # "none" is always offered; 1h to 7d
+bulkban_joined_within = ["10m", "1h", "6h", "1d"]      # /bulkban joined_within; 1m to 30d
+summary = ["30m", "1h", "2h", "6h"]                  # /summary window; 5m to 24h, local model
+appeal_wait = ["1d", "7d", "30d"]                   # when members may appeal; "straight away" is always offered; 1h to 90d
+restriction = ["1d", "7d", "30d"]                   # /restrict lengths; 1h to 365d; role restrictions also offer "permanent"
+channel_restriction = ["1d", "7d", "30d"]           # /restrict feature:channels; 1h to 365d; "permanent" is always offered
+
+# Restrictions: take one feature away from a member, for a set time or
+# permanently, or keep them out of chosen channels.
+[restrictions]
+features = ["reports", "tickets", "media", "voice"]   # each once; add "channels" to opt in; [] switches restrictions off
+# Permission restrictions are opt-in too, each through a role Warden makes:
+# "reactions", "threads", "polls", "emoji", "mentions", "invites", "apps", "speaking", "video", "soundboard"
+exempt_channels = []             # channels and categories that get no restriction overrides and cannot be targeted

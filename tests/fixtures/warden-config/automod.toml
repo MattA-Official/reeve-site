@@ -1,0 +1,76 @@
+# Managed AutoMod rules. Copy to automod.toml beside warden.toml. Without that
+# file AutoMod is unmanaged: Warden changes no rules in Discord.
+# Warden creates, patches and disables these; it never touches rules not listed here.
+# Limits: 6 KEYWORD rules; 1 each of SPAM, KEYWORD_PRESET, MENTION_SPAM, MEMBER_PROFILE.
+# custom_message ≤ 150 characters and cites the PUBLIC rule only. Leave it out and
+# Warden writes one from the first rule_ref:
+#   "Blocked under Rule 3 — Be respectful. To ask for a review, check your DMs or open a ticket."
+# Reference: docs/reference/configuration.md#automodtoml
+
+# Exemptions every rule inherits. A rule adds its own, or sets
+# inherit_exemptions = false to use only its own.
+[automod]
+exempt_channels = []     # channel IDs
+exempt_categories = []   # category IDs: every channel in them
+exempt_roles = []        # role IDs
+exempt_staff = true      # every staff tier's roles from warden.toml
+
+[[rule]]
+managed_key = "slurs_preset"     # stable: renaming it makes a new rule and disables the old
+name = "Slurs"                   # shown in Discord; defaults to the key ("Slurs preset")
+trigger = "keyword_preset"
+presets = ["slurs"]
+allow_list = []
+actions = [
+  { type = "block_message", custom_message = "Blocked under Rule 3 — Be respectful. To ask for a review, check your DMs or open a ticket." },
+  { type = "send_alert", channel = "log_automod" },
+]
+llm_review = false
+rule_refs = ["3"]
+
+[[rule]]
+managed_key = "scam_links"
+trigger = "keyword"
+regex_patterns = ['(?i)fr[e3]{2}\s*n[i1]tr[o0]']
+actions = [
+  { type = "block_message", custom_message = "Blocked under Rule 5 — No scams or spam." },
+  { type = "send_alert", channel = "log_automod" },
+  { type = "timeout", minutes = 10 },
+]
+llm_review = false
+rule_refs = ["5"]
+
+[[rule]]
+managed_key = "soft_flags"
+trigger = "keyword"
+keyword_filter = ["*example*"]   # ambiguous terms; alert only, then LLM review
+actions = [{ type = "send_alert", channel = "log_automod" }]
+llm_review = true
+rule_refs = ["3"]
+
+[[rule]]
+managed_key = "mention_spam"
+trigger = "mention_spam"
+mention_total_limit = 8
+mention_raid_protection = true
+actions = [
+  { type = "block_message", custom_message = "Blocked under Rule 5 — No scams or spam: too many mentions." },
+  { type = "timeout", minutes = 30 },
+]
+rule_refs = ["5"]
+
+[[rule]]
+managed_key = "spam"
+trigger = "spam"
+actions = [{ type = "block_message" }, { type = "send_alert", channel = "log_automod" }]
+rule_refs = ["5"]
+
+[[rule]]
+managed_key = "profile_names"
+trigger = "member_profile"
+keyword_filter = ["*example*"]
+actions = [{ type = "block_member_interaction" }]
+rule_refs = ["3"]
+enabled = false                  # created in Discord but switched off
+inherit_exemptions = false       # only this rule's own exemptions, plus staff
+exempt_roles = []
