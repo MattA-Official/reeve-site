@@ -261,20 +261,20 @@ const csvHref = computed(() => (selectedId.value ? `/api/servers/${selectedId.va
         </div>
         <p
           v-if="data.needs.length && (data.mode !== 'off' || picked !== 'off')"
-          class="rv-screen-note"
+          class="rv-dash-note"
         >
           {{ t(`dashboard.screening.needs.${data.needs.length === 2 ? 'both' : data.needs[0]}`) }}
           <NuxtLink :to="tabLink(localePath('/dashboard/configuration'))">{{ t('dashboard.screening.needs.action') }}</NuxtLink>
         </p>
         <p
           v-if="!data.allowed"
-          class="rv-screen-note"
+          class="rv-dash-note"
         >
           {{ t('dashboard.screening.mode.locked', { server }) }}
         </p>
         <p
           v-else-if="!data.isOwner"
-          class="rv-screen-note"
+          class="rv-dash-note"
         >
           {{ t('dashboard.screening.mode.ownerNote') }}
         </p>
@@ -434,7 +434,7 @@ const csvHref = computed(() => (selectedId.value ? `/api/servers/${selectedId.va
         </p>
         <p
           v-if="data.truncated"
-          class="rv-screen-note"
+          class="rv-dash-note"
           role="status"
         >
           {{ t('dashboard.screening.usage.truncated') }}
@@ -508,7 +508,6 @@ const csvHref = computed(() => (selectedId.value ? `/api/servers/${selectedId.va
 .rv-measure { max-width: var(--prose-measure); }
 .rv-screen-locked { border-style: dashed; color: var(--muted); cursor: not-allowed; }
 .rv-screen-mark { margin-left: var(--space-8); font-family: var(--font-mono); font-size: var(--type-fine-size); font-weight: 500; }
-.rv-screen-note { margin: 0; padding: var(--space-12) var(--space-16); border: 1px solid var(--tint-border); border-radius: var(--radius-card); background: var(--tint-bg); color: var(--tint-fg); font-size: var(--type-body-s-size); line-height: 1.55; }
 .rv-screen-seg { align-self: flex-start; }
 .rv-screen-lease { font-family: var(--font-mono); }
 .rv-table tbody th { white-space: nowrap; }

@@ -1136,8 +1136,8 @@
         "rows": [
           [
             "Dashboard account: your Discord user ID, when you first and last signed in, and, if you pay, the customer ID Stripe gives you",
-            "Until you ask us to delete it",
-            "Deleted, with the customer at Stripe. If you pay for a plan that is still running, cancel it first"
+            "Until you delete it on the dashboard's Your account page, or ask us to",
+            "Deleted, with the customer at Stripe, which keeps its own payment records where the law requires. Your servers' own records stay, with you taken out of them. While a plan or free trial you started is still running, including one set to end, the account can't be deleted until it has ended"
           ],
           [
             "Payment events Stripe sends us (which plan, pack or invoice changed, and when)",
@@ -2461,6 +2461,41 @@
         "ended": "This plan has ended, so nothing changed.",
         "payment_closed": "Payments aren't open yet, so nothing changed.",
         "stripe": "Stripe didn't respond, so nothing changed. Try again in a minute."
+      }
+    },
+    "account": {
+      "link": "Your account",
+      "back": "Back to the dashboard",
+      "title": "Your account",
+      "holds": {
+        "label": "account",
+        "title": "What your account holds",
+        "text": "Your Discord ID, which servers you manage, and when you last signed in. If you've paid for a plan, your customer record at Stripe too. Discord sign-in is the only way in, so there's no password or email to change here.",
+        "link": "How long accounts are kept"
+      },
+      "delete": {
+        "label": "delete account",
+        "title": "Delete your dashboard account",
+        "text": "This deletes your account here and, if you've paid for a plan, your customer record at Stripe. Reeve stays in your servers and keeps their data. To remove it, use Remove Reeve on the server's Data tab before you delete your account. Another manager can then sign a server up again and take it on.",
+        "how": "How deleting works",
+        "confirm": "It happens at once and can't be undone. You'll be signed out. Stripe keeps its own records of past payments where the law requires. Signing in with Discord again starts a new account.",
+        "keep": "Keep my account",
+        "action": "Delete my account",
+        "running": "You have a plan or free trial that is still running on {server}. Cancel it on the Billing tab. You can delete your account once it has ended.",
+        "runningEnds": "You have a plan or free trial on {server} that ends on {date}. You can delete your account after that.",
+        "billing": "Open Billing for {server}",
+        "busy": "Deleting your account.",
+        "failed": "We couldn't finish deleting your account. Try again in a minute.",
+        "unavailable": "Your account can't be deleted from here yet. Nothing has changed. Try again later.",
+        "more": "You also have plans or trials running on other servers: {servers}.",
+        "loading": "Checking for plans that are still running.",
+        "retry": "Try again"
+      },
+      "deleted": {
+        "label": "deleted",
+        "title": "Your account is deleted",
+        "text": "You're signed out. If you paid for a plan, your customer record at Stripe is deleted too, and Stripe keeps its own payment records where the law requires. Reeve is still in any server it was in.",
+        "link": "Go to the home page"
       }
     }
   },

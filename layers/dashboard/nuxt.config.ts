@@ -52,7 +52,7 @@ export default defineNuxtConfig({
         },
       },
     },
-    ...Object.fromEntries(['/api/auth/discord', '/api/auth/callback', '/api/auth/sign-out'].map(route => [route, {
+    ...Object.fromEntries(['/api/auth/discord', '/api/auth/callback', '/api/auth/sign-out', '/api/account/erasure'].map(route => [route, {
       headers: { 'cache-control': 'no-store' },
       security: {
         rateLimiter: {
@@ -77,8 +77,8 @@ export default defineNuxtConfig({
       },
     },
     // Each call asks Discord for the person's servers and may start a bot to check a config, or (sign-up)
-    // provision one.
-    ...Object.fromEntries(['/api/servers/**', '/api/sign-up', '/api/sign-up/**'].map(route => [route, {
+    // provision one. The person's own account (its running plans, and deleting it) is per person too.
+    ...Object.fromEntries(['/api/servers/**', '/api/sign-up', '/api/sign-up/**', '/api/account'].map(route => [route, {
       headers: { 'cache-control': 'no-store' },
       security: {
         rateLimiter: {

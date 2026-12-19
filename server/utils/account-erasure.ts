@@ -19,15 +19,24 @@ type BatchItem = Parameters<BatchDatabase['batch']>[0][number]
 
 export type ErasureOutcome = 'erased' | 'no_account' | 'live_plan' | 'stripe_unavailable'
 
+// The plans this account pays for that are still running, which stop it being erased: each server's name
+// and, for one set to end, the day it does.
+export async function runningPlans(db: BatchDatabase, accountId: string): Promise<{ id: string, name: string, endsOn: Date | null }[]> {
+  const owned = await db.select({ id: servers.id, name: servers.name }).from(servers).where(eq(servers.ownerAccountId, accountId))
+  const running = []
+  for (const server of owned) {
+    const live = await liveSubscription(db, server.id)
+    if (live) running.push({ ...server, endsOn: live.subscription.cancelAtPeriodEnd ? live.subscription.currentPeriodEnd : null })
+  }
+  return running
+}
+
 // `alsoWrite` goes in the same batch as the erasure, so a record of it (the operator's audit row) can't be
 // lost without the erasure being lost too.
 export async function eraseAccount(db: BatchDatabase, call: StripeCall | null, accountId: string, alsoWrite: (db: BatchDatabase) => BatchItem[] = () => []): Promise<ErasureOutcome> {
   const [account] = await db.select().from(accounts).where(eq(accounts.id, accountId))
   if (!account) return 'no_account'
-  const paidFor = await db.select({ id: servers.id }).from(servers).where(eq(servers.ownerAccountId, accountId))
-  for (const server of paidFor) {
-    if (await liveSubscription(db, server.id)) return 'live_plan'
-  }
+  if ((await runningPlans(db, accountId)).length) return 'live_plan'
   if (account.stripeCustomerId) {
     // Without Stripe set up here the customer can't be deleted, so nothing is: erasing half would lose
     // the only link to the customer that is left.
