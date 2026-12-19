@@ -173,6 +173,40 @@ export function setupStatus(files: Record<string, string>): SetupStatus {
   }
 }
 
+// What each optional feature needs, as Warden's check asks for it (warden-config validate.rs). Nothing
+// here stops the bot starting; a feature that's on without its channel is refused when saved.
+export interface FeatureStatus {
+  // The screen is on: llm.enabled with llm.stage1.enabled or a learned triage mode other than off.
+  ai: { on: boolean, missing: ChannelField[] }
+  // The queues follow the categories: one for staff-handled, one for admin-only or safeguarding ones.
+  tickets: { categories: number, missing: ChannelField[] }
+  // reports.staff_reports: own_forum (the default), same_forum or concerns.
+  staffReports: { mode: string, missing: ChannelField[] }
+}
+
+const fieldFor = (key: string) => CHANNEL_FIELDS.find(f => f.key === key)!
+
+export function featureStatus(files: Record<string, string>): FeatureStatus {
+  const doc = readToml(files['warden.toml'])
+  const unset = (key: string) => channelValue(doc, key) === null
+  const triage = at(doc, ['llm', 'triage', 'mode'])
+  const aiOn = at(doc, ['llm', 'enabled']) === true && (at(doc, ['llm', 'stage1', 'enabled']) === true || (typeof triage === 'string' && triage !== 'off'))
+  const categories = at(doc, ['tickets', 'categories'])
+  const list = categories && typeof categories === 'object' && !Array.isArray(categories) ? Object.values(categories as Table) : []
+  const adminHandled = (c: unknown) => Boolean(c && typeof c === 'object' && ((c as Table).admin_only === true || (c as Table).safeguarding === true))
+  const queues = [
+    ...(list.some(c => !adminHandled(c)) && unset('ticket_queue') ? ['ticket_queue'] : []),
+    ...(list.some(adminHandled) && unset('admin_ticket_queue') ? ['admin_ticket_queue'] : []),
+  ]
+  const mode = at(doc, ['reports', 'staff_reports'])
+  const staffMode = typeof mode === 'string' ? mode : 'own_forum'
+  return {
+    ai: { on: aiOn, missing: aiOn && unset('llm_admin_review') ? [fieldFor('llm_admin_review')] : [] },
+    tickets: { categories: list.length, missing: queues.map(fieldFor) },
+    staffReports: { mode: staffMode, missing: staffMode === 'own_forum' && unset('staff_reports_forum') ? [fieldFor('staff_reports_forum')] : [] },
+  }
+}
+
 // ---- Review -----------------------------------------------------------------------------------------
 
 export interface Change {

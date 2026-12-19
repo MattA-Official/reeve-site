@@ -27,6 +27,9 @@ export interface ConfigDraft {
   directory: Ref<{ channels: DirectoryChannel[], roles: DirectoryRole[] } | null>
   directoryFailed: Ref<boolean>
   pending: ComputedRef<Change[]>
+  // warden.toml as the bot last passed it, on Check or Save, for the Channels section's "Checked". Null
+  // until a check passes here.
+  checked: Ref<Table | null>
   // Writes one setting of warden.toml, or of the file named (TOML text, or null to remove it). Answers why
   // not, or null.
   setValue: (path: string[], raw: string | null, file?: ConfigFileName) => Promise<string | null>
@@ -48,6 +51,7 @@ export function createConfigDraft(): ConfigDraft {
   const checkerFailed = ref(false)
   const directory = ref<ConfigDraft['directory']['value']>(null)
   const directoryFailed = ref(false)
+  const checked = ref<Table | null>(null)
 
   const main = computed(() => readToml(files['warden.toml']))
   const others = {
@@ -149,7 +153,7 @@ export function createConfigDraft(): ConfigDraft {
     }
   }
 
-  return { live, files, main, table, issues, checkerReady, checkerFailed, directory, directoryFailed, pending, setValue, appendTable, issuesFor, channelName, roleName, loadDirectory }
+  return { live, files, main, table, issues, checkerReady, checkerFailed, directory, directoryFailed, pending, checked, setValue, appendTable, issuesFor, channelName, roleName, loadDirectory }
 }
 
 export function useConfigDraft(): ConfigDraft {

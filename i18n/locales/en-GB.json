@@ -1632,7 +1632,7 @@
           "rulesTitle": "Rules",
           "rulesText": "{public} public rules, {internal} internal rules.",
           "rulesNone": "No public rules yet. Add them in rules/public.toml.",
-          "openRules": "Open TOML and sharing"
+          "openRules": "Open the rules section"
         },
         "create": {
           "tag": "create channels",
@@ -1758,9 +1758,6 @@
           },
           "notSet": "Not set",
           "notOnServer": "ID {id}, not on this server",
-          "set": "Set",
-          "unset": "Not set",
-          "problem": "Problem",
           "problemLabel": "Problem:",
           "required": "Needed to start",
           "optional": "Needed only for a feature",
@@ -1841,7 +1838,16 @@
             "reviews": "review forums",
             "logs": "logs",
             "public": "public"
-          }
+          },
+          "state": {
+            "problem": "Problem",
+            "missing": "Missing",
+            "unset": "Not set",
+            "checked": "Checked",
+            "set": "Set, not checked yet"
+          },
+          "create": "Create it",
+          "createFor": "Create it: {setting}"
         },
         "later": {
           "open": "Open TOML and sharing"
@@ -2535,6 +2541,39 @@
           "restored": "Version {version} is in the form. Review it and save to use it again.",
           "showShort": "Changes",
           "restoreShort": "Restore"
+        },
+        "features": {
+          "tag": "features",
+          "title": "Before you turn on a feature",
+          "text": "Each feature lists what it needs. Nothing here stops the bot starting, but a feature that's on without its channel is refused when you save.",
+          "listLabel": "What each feature needs",
+          "off": "Off",
+          "aiTitle": "AI screening",
+          "aiOff": "AI screening is off. Turn it on in the AI section.",
+          "aiMissing": "AI screening is on. It also needs an admin-only forum for its alerts.",
+          "aiDone": "AI screening is on, and its admin alerts forum is set.",
+          "aiCreate": "Create the admin alerts forum",
+          "openAi": "Open the AI section",
+          "ticketsTitle": "Tickets",
+          "tickets": {
+            "one": "1 ticket category.",
+            "other": "{count} ticket categories."
+          },
+          "needs": "It also needs: {list}.",
+          "openTickets": "Open the tickets section",
+          "staffReportsTitle": "Reports about staff",
+          "staffReports": {
+            "own_forum": "Reports about staff go to their own admin-only forum.",
+            "same_forum": "Reports about staff go to the reports forum.",
+            "concerns": "Reports about staff are raised as admin concerns.",
+            "missing": "Reports about staff go to their own admin-only forum, which isn't set yet."
+          },
+          "staffReportsCreate": "Create the staff reports forum",
+          "openReports": "Open the reports section",
+          "ticketsCreate": {
+            "one": "Create the missing queue",
+            "other": "Create the {count} missing queues"
+          }
         }
       }
     },

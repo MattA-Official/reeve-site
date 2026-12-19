@@ -4,9 +4,18 @@ channels of the right kind, with Warden's problems under each. -->
 import { CHANNEL_FIELDS, CHANNEL_GROUPS, channelValue, idRaw, type ChannelField } from '../../utils/config-form'
 import { useConfigDraft } from '../../composables/useConfigDraft'
 
+defineProps<{ guild: string, server: string }>()
 const { t } = useI18n()
 const draft = useConfigDraft()
 const failed = ref('')
+// The channel Reeve is making from a row's Create it, with the panel open above the sections.
+const creating = ref<ChannelField | null>(null)
+async function closeCreate() {
+  const field = creating.value
+  creating.value = null
+  await nextTick()
+  if (field) document.getElementById(fieldId(field))?.focus()
+}
 
 const options = (field: ChannelField) => {
   const kinds = field.kind === 'forum' ? ['forum'] : ['text', 'announcement']
@@ -18,6 +27,16 @@ const known = (field: ChannelField) => {
   return id === null || options(field).some(c => c.id === id)
 }
 const problems = (field: ChannelField) => draft.issuesFor(`channels.${field.key}`)
+
+// Each row's state in words: a problem from Reeve's checks, missing (needed to start) or not set, checked
+// (the bot passed this same channel on the last Check or Save), or set and not checked since.
+type RowState = 'problem' | 'missing' | 'unset' | 'checked' | 'set'
+function state(field: ChannelField): RowState {
+  if (problems(field).length) return 'problem'
+  const id = value(field)
+  if (id === null) return field.required ? 'missing' : 'unset'
+  return draft.checked.value && channelValue(draft.checked.value, field.key) === id ? 'checked' : 'set'
+}
 
 async function pick(field: ChannelField, event: Event) {
   const id = (event.target as HTMLSelectElement).value
@@ -34,6 +53,13 @@ const describedBy = (field: ChannelField) => [`${fieldId(field)}-help`, problems
 
 <template>
   <div class="rv-cfg-stack">
+    <ConfigCreate
+      v-if="creating"
+      :fields="[creating]"
+      :guild="guild"
+      :server="server"
+      @done="closeCreate"
+    />
     <p class="rv-text rv-text-s">
       {{ t('dashboard.config.form.channels.intro') }}
     </p>
@@ -104,7 +130,16 @@ const describedBy = (field: ChannelField) => [`${fieldId(field)}-help`, problems
               #{{ channel.name }}
             </option>
           </select>
-          <span class="rv-chip rv-chip-status">{{ t(problems(field).length ? 'dashboard.config.form.channels.problem' : value(field) ? 'dashboard.config.form.channels.set' : 'dashboard.config.form.channels.unset') }}</span>
+          <span class="rv-chip rv-chip-status">{{ t(`dashboard.config.form.channels.state.${state(field)}`) }}</span>
+          <button
+            v-if="value(field) === null && !creating"
+            type="button"
+            class="rv-btn rv-btn-ghost rv-btn-s"
+            :aria-label="t('dashboard.config.form.channels.createFor', { setting: t(`dashboard.config.form.channels.fields.${field.key}.label`) })"
+            @click="creating = field"
+          >
+            {{ t('dashboard.config.form.channels.create') }}
+          </button>
         </div>
         <div
           v-if="problems(field).length"
