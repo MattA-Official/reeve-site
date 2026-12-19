@@ -57,7 +57,7 @@ Reports about staff go to their own admin-only forum by default, so set **Report
 
 Choose **Review and save**. Reeve checks your changes with Discord: that every role and channel exists, and that it can see each channel it needs. If anything is wrong, nothing is saved, the problems are listed under each setting, and the last good configuration keeps running.
 
-When the check passes, Reeve saves the configuration, starts using it, and records who saved it. Earlier versions are kept in the **History** section.
+When the check passes, Reeve saves the configuration, starts using it, and keeps the version with a record of who saved it. To change it later, see [Change your configuration](/docs/getting-started/change-your-configuration).
 
 ## Next
 
