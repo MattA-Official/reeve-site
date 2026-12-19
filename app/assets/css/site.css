@@ -630,3 +630,14 @@
   .rv-docs-tile:not(.rv-docs-tile-wide) .rv-docs-tile-desc { display: none; }
   .rv-docs-header-links:not(:has(.rv-btn)) { display: none; }
 }
+
+/* ---------------------------------------------------------------- support (Site-Citation-Support) */
+.rv-support-fastest { justify-content: space-between; align-self: end; }
+.rv-support-fastest .rv-btn { align-self: flex-start; }
+.rv-support-routes { margin: 0; padding: 0; list-style: none; }
+.rv-support-text { margin: 0; font-size: var(--type-body-s-size); line-height: var(--type-body-s-leading); color: var(--t-sub); }
+.rv-support-link { align-self: flex-start; min-height: var(--target-min); display: inline-flex; align-items: center; margin-top: auto; font-weight: 700; overflow-wrap: anywhere; }
+@container rv-page (max-width: 859px) {
+  .rv-support-routes > .rv-span-2 { grid-column: 1 / -1; }
+}
+.rv-support { padding-bottom: var(--space-64); }

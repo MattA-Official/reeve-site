@@ -2649,6 +2649,75 @@
     "pageCountOne": "1 page",
     "resultsOne": "1 page matches “{query}”",
     "resultsNone": "No pages match “{query}”. Try another word, or browse the sections.",
-    "code": "Code, scrolls sideways"
+    "code": "Code, scrolls sideways",
+    "tableUnder": "{heading}: table, scrolls sideways",
+    "codeUnder": "{heading}: code, scrolls sideways"
+  },
+  "support": {
+    "seoTitle": "Support",
+    "seoDescription": "How to get help with Reeve: the support server, email, the docs and the status page.",
+    "kicker": "support",
+    "heading": "Support",
+    "leadServer": "The fastest way to get help is a ticket in Reeve's support server. Support is in English, on UK working days.",
+    "leadEmail": "Email us and a person will answer. Support is in English, on UK working days.",
+    "fastest": {
+      "tag": "fastest",
+      "title": "Open a ticket in our support server",
+      "link": "Open the support server"
+    },
+    "routes": {
+      "heading": "Other ways to get help",
+      "email": {
+        "tag": "email",
+        "title": "Email",
+        "link": "Email {address}"
+      },
+      "docs": {
+        "tag": "docs",
+        "title": "Documentation",
+        "text": "Guides for server admins and moderators.",
+        "link": "Read the docs"
+      },
+      "status": {
+        "tag": "status",
+        "title": "Status",
+        "text": "Outages and planned maintenance.",
+        "link": "Check status"
+      },
+      "data": {
+        "tag": "data",
+        "title": "Privacy and data requests",
+        "text": "For a copy of your data, or to have it deleted.",
+        "link": "Email {address}"
+      },
+      "security": {
+        "tag": "security",
+        "title": "Security issues",
+        "text": "Please report privately first: {contact}."
+      },
+      "covered": {
+        "tag": "covered",
+        "title": "What support covers",
+        "text": "Setting up, explaining features, fixing faults, exporting data, and members' data requests. Not moderating your server for you, legal advice, or Discord itself."
+      }
+    },
+    "faq": {
+      "heading": "Common questions",
+      "items": [
+        {
+          "q": "A member says they were wrongly timed out",
+          "a": "They can appeal from the notice Reeve sent them, or from /record. A moderator who wasn't involved in the case decides. Appeals on AI actions are marked as priority."
+        },
+        {
+          "q": "How do we export our community's data?",
+          "a": "An owner or Administrator can export it from the Data tab in the dashboard. Members can ask staff for their own data, and staff run /gdpr export."
+        },
+        {
+          "q": "Reeve isn't responding in our server",
+          "a": "Check the status page first, then check Reeve's permissions in that channel. If it still isn't working, get in touch and say it's urgent."
+        }
+      ]
+    },
+    "leadNone": "We haven't published a support contact yet. In the meantime, the docs and the status page may help."
   }
 }

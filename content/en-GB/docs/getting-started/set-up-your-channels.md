@@ -33,7 +33,7 @@ Start each entry from a preset:
 
 At least one entry needs the Admin preset: Reeve won't save the configuration without one. You can tick extra grants on top of a preset.
 
-Members in a staff entry count as staff. Staff aren't screened by AI, and reports about them go to the admin-only forum for reports about staff.
+Members in a staff entry count as staff. Staff aren't screened by AI, and by default reports about them go to the admin-only forum for reports about staff.
 
 ## 2. Set the core channels
 
