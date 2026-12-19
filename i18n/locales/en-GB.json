@@ -2693,7 +2693,8 @@
       "security": {
         "tag": "security",
         "title": "Security issues",
-        "text": "Please report privately first: {contact}."
+        "text": "Please report privately first.",
+        "link": "Email {address}"
       },
       "covered": {
         "tag": "covered",
@@ -2706,7 +2707,7 @@
       "items": [
         {
           "q": "A member says they were wrongly timed out",
-          "a": "They can appeal from the notice Reeve sent them, or from /record. A moderator who wasn't involved in the case decides. Appeals on AI actions are marked as priority."
+          "a": "They can appeal from the notice Reeve sent them, or from /record, once any wait your moderators set has passed. A moderator who wasn't involved in the case decides. Actions taken by AI can be appealed straight away, and those appeals are marked as priority."
         },
         {
           "q": "How do we export our community's data?",
@@ -2719,5 +2720,86 @@
       ]
     },
     "leadNone": "We haven't published a support contact yet. In the meantime, the docs and the status page may help."
+  },
+  "about": {
+    "seoTitle": "About",
+    "seoDescription": "Why Reeve exists, what we hold ourselves to, and where the name comes from.",
+    "kicker": "about",
+    "heading": "About Reeve",
+    "lead": "Reeve gives volunteer mod teams the record-keeping, review and appeal structure of a well-run trust and safety team.",
+    "contents": {
+      "label": "[on this page]",
+      "nav": "On this page",
+      "why": "Why Reeve exists",
+      "standards": "What we hold ourselves to",
+      "who": "Who runs Reeve",
+      "name": "The name"
+    },
+    "why": {
+      "heading": "Why Reeve exists",
+      "lead": "Most large Discord servers are moderated by unpaid volunteers using bots built around commands, not process.",
+      "answer": "what Reeve does",
+      "problems": {
+        "inconsistent": {
+          "tag": "inconsistent sanctions",
+          "title": "The same thing, punished differently",
+          "answer": "Every action cites a numbered rule, so your team can see what was done before."
+        },
+        "context": {
+          "tag": "lost context",
+          "title": "Context leaves with the moderator",
+          "answer": "The case is the record. Notes, evidence and appeals stay with it."
+        },
+        "contest": {
+          "tag": "no way to contest",
+          "title": "Members can't contest a decision",
+          "answer": "Members can appeal, and someone who wasn't involved in the case decides."
+        },
+        "watchers": {
+          "tag": "watching the watchers",
+          "title": "Nobody checks the mod team",
+          "answer": "Concerns go to admins, and a monthly digest shows where guidance needs work."
+        }
+      }
+    },
+    "standards": {
+      "heading": "What we hold ourselves to",
+      "fairness": {
+        "tag": "fairness",
+        "title": "Fairness is something we design for. No software can promise it, which is why members can appeal or raise a concern.",
+        "text": "Reeve gives mod teams the tools to be fair and to show their working. It can't guarantee that any single decision is right."
+      },
+      "commitments": {
+        "tag": "commitments",
+        "title": "Five commitments, and how we keep them",
+        "link": "Read privacy and trust"
+      }
+    },
+    "who": {
+      "heading": "Who runs Reeve",
+      "founderTag": "founder",
+      "companyTag": "company",
+      "company": "{name} Ltd",
+      "registered": "Registered in England and Wales, company number {number}.",
+      "independent": "Reeve is not affiliated with Discord Inc."
+    },
+    "name": {
+      "heading": "The name",
+      "tag": "the name",
+      "title": "Why “reeve”?",
+      "text": "In medieval England, a reeve was the local official who kept the records and answered for them. That is the job: keep the record straight, and be able to show it.",
+      "support": {
+        "tag": "help",
+        "title": "Support",
+        "text": "Open a ticket, email us, or read the docs.",
+        "link": "Get support"
+      },
+      "privacy": {
+        "tag": "privacy",
+        "title": "Privacy and data",
+        "text": "Requests and questions about data.",
+        "link": "Email {address}"
+      }
+    }
   }
 }

@@ -4,7 +4,7 @@ export default defineAppConfig({
     launched: false,
     // Pages that exist. The header and footer link only to these, so the prerender never meets a missing
     // page. Add a page's path here in the PR that builds it.
-    builtPages: ['/how-it-works', '/ai-moderation', '/status', '/pricing', '/privacy', '/docs'] as string[],
+    builtPages: ['/how-it-works', '/ai-moderation', '/status', '/pricing', '/privacy', '/docs', '/about'] as string[],
     // The beta sign-up form. Off until the sign-up API, its notice at the point of collection and the
     // privacy page exist; until then the beta card says why places are limited and shows no fields.
     betaSignup: false,
@@ -34,6 +34,9 @@ export default defineAppConfig({
     // /support in builtPages.
     // Privacy and data requests go to privacy.contact. Response times stay off the page until they are decided.
     support: { serverUrl: '', email: '', securityContact: '' },
+    // The About page's "Who runs Reeve" section shows once the company is registered (company, below). The
+    // founder card needs both a name and a short bio; until then it is left out.
+    about: { founderName: '', founderBio: '' },
     // The footer's company line. Left empty until the company is registered; the line is hidden until then.
     // `name` is without "Ltd", which the line adds.
     company: { name: '', number: '' },
