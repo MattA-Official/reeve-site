@@ -1137,7 +1137,7 @@
           [
             "Dashboard account: your Discord user ID, when you first and last signed in, and, if you pay, the customer ID Stripe gives you",
             "Until you ask us to delete it",
-            "Deleted"
+            "Deleted, with the customer at Stripe. If you pay for a plan that is still running, cancel it first"
           ],
           [
             "Payment events Stripe sends us (which plan, pack or invoice changed, and when)",

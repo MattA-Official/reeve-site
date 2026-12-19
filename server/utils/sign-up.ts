@@ -2,7 +2,7 @@
 // the link that adds Reeve's bot to it. Payment is stubbed until Stripe is set up (D3, B1): no
 // subscription is written, so the server stays in `onboarding`. The runtime is told about the server
 // (provision) with a starter configuration before the bot joins.
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, isNull, sql } from 'drizzle-orm'
 import { configVersions, serverManagers, servers } from '../db/schema/control'
 import type { ConfigFiles } from './config-bundle'
 import { bundleHash } from './config-bundle'
@@ -67,12 +67,17 @@ export type RegisterAnswer = 'registered' | 'yours' | 'taken' | 'removed'
 
 // Writes the server as `onboarding`, owned by the person signing it up, unless Reeve already has it. Signing
 // the same server up again is harmless: `yours` if they signed it up before. A removed server is refused.
+// A server whose owner's account was erased has no owner: the next manager to sign it up takes it on, in
+// the state it is in (the caller has checked with Discord that they manage it).
 export async function registerServer(db: BatchDatabase, guild: { id: string, name: string, isOwner: boolean }, accountId: string, now: Date): Promise<RegisterAnswer> {
   const [existing] = await db.select({ owner: servers.ownerAccountId, state: servers.state }).from(servers).where(eq(servers.id, guild.id))
   if (existing && REMOVED_STATES.includes(existing.state)) return 'removed'
-  if (existing) return existing.owner === accountId ? 'yours' : 'taken'
+  if (existing && existing.owner !== null) return existing.owner === accountId ? 'yours' : 'taken'
   await db.batch([
-    db.insert(servers).values({ id: guild.id, name: guild.name, state: 'onboarding', ownerAccountId: accountId, createdAt: now, updatedAt: now }).onConflictDoNothing(),
+    existing
+      // Only while it still has no owner, so two managers adopting at once can't both win.
+      ? db.update(servers).set({ ownerAccountId: accountId, updatedAt: now }).where(and(eq(servers.id, guild.id), isNull(servers.ownerAccountId)))
+      : db.insert(servers).values({ id: guild.id, name: guild.name, state: 'onboarding', ownerAccountId: accountId, createdAt: now, updatedAt: now }).onConflictDoNothing(),
     db.insert(serverManagers).values({ serverId: guild.id, accountId, isOwner: guild.isOwner, checkedAt: now })
       .onConflictDoUpdate({ target: [serverManagers.serverId, serverManagers.accountId], set: { isOwner: guild.isOwner, checkedAt: now } }),
   ])
