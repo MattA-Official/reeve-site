@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readToml } from '../../layers/dashboard/app/utils/config-form'
-import { DURATION, SETTINGS, settingValue, ticketCategories } from '../../layers/dashboard/app/utils/config-settings'
+import { DURATION, SETTINGS, aiAllowed, automodCiting, compareRefs, internalRules, nextRef, settingKey, settingValue, ticketCategories } from '../../layers/dashboard/app/utils/config-settings'
 
 const find = (section: keyof typeof SETTINGS, key: string) => SETTINGS[section].find(s => s.path.join('.') === key)!
 
@@ -24,5 +24,36 @@ describe('plain settings', () => {
       key: 'safety', label: 'Safety', description: '', handledBy: ['admins'], claimableBy: ['admins'], adminOnly: false,
       safeguarding: true, llmEnabled: false, sendTranscript: false, retentionDays: null, maxOpen: null, open: false, questions: 1,
     }])
+  })
+})
+
+describe('the rules files', () => {
+  it('orders rule numbers naturally and finds the next free one', () => {
+    expect(['10', '3.10', '3.2', '3', '3.2.a', '2'].sort(compareRefs)).toEqual(['2', '3', '3.2', '3.2.a', '3.10', '10'])
+    expect(nextRef(['1', '2', '6'])).toBe('7')
+    expect(nextRef(['3.1', '3.2', '3.2.a', '4.1'], '3')).toBe('3.3')
+    expect(nextRef([], '5')).toBe('5.1')
+  })
+
+  it('lets AI see a rule only when every rule above it allows AI and none is safeguarding', () => {
+    const rules = internalRules({ rule: {
+      '3.1': { title: 'a', guidance: 'g', llm_enabled: true },
+      '3.1.a': { title: 'b', guidance: 'g', llm_enabled: true },
+      '3.2': { title: 'c', guidance: 'g', llm_enabled: true, safeguarding: true },
+      '3.2.a': { title: 'd', guidance: 'g', llm_enabled: true },
+      '4.1': { title: 'e', guidance: 'g', llm_enabled: false },
+    } })
+    expect(aiAllowed(rules, '3.1.a')).toBe(true)
+    expect(aiAllowed(rules, '3.2.a')).toBe(false)
+    expect(aiAllowed(rules, '4.1')).toBe(false)
+    expect(aiAllowed(rules, '9.9')).toBe(false)
+  })
+
+  it('counts the AutoMod rules that cite a rule or one under it, and names keys as Warden does', () => {
+    const automod = { rule: [{ rule_refs: ['3'] }, { rule_refs: ['3.2', '5'] }, { rule_refs: ['4'] }] }
+    expect(automodCiting(automod, '3')).toBe(2)
+    expect(automodCiting(automod, '6')).toBe(0)
+    expect(settingKey({ path: ['llm', 'rules', '3', 'mode'], kind: 'choice', def: null })).toBe('llm.rules."3".mode')
+    expect(settingKey({ path: ['rule', '3.1', 'title'], kind: 'text', def: null })).toBe('rule."3.1".title')
   })
 })

@@ -36,7 +36,7 @@ const categorySettings = computed<Setting[]>(() => {
     { path: path('llm_enabled'), kind: 'bool', def: null },
     { path: path('send_transcript'), kind: 'bool', def: null },
     { path: path('retention_days'), kind: 'int', def: null, min: 1 },
-    { path: path('max_open_per_user'), kind: 'int', def: null, min: 1, max: 255 },
+    { path: path('max_open_per_user'), kind: 'int', def: null, min: 1, max: 255, optional: true },
     { path: path('open'), kind: 'bool', def: true },
   ]
 })
