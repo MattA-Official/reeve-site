@@ -1,6 +1,7 @@
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { includeLegalDrafts } from './legal-drafts'
+import { dashboardSwitches, launched } from './launch'
 import tokens from './design/citation/tokens.json'
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
@@ -28,12 +29,11 @@ const runtimeService = process.env.REEVE_RUNTIME_SERVICE?.trim() || ''
 const legalDrafts = includeLegalDrafts()
 const workerVars = {
   REEVE_ENVIRONMENT: environment,
-  // The dashboard and Discord sign-in run on staging only, until production has its pages, privacy notice
-  // and domain.
-  NUXT_DASHBOARD_ENABLED: environment === 'staging' ? 'true' : 'false',
-  // Who may sign in while the dashboard has no privacy notice (layers/dashboard/nuxt.config.ts). Given as a
-  // comma-separated build variable and written as a JSON array of strings: Nitro parses variables, and a
-  // lone ID would otherwise arrive as a number too large to hold exactly.
+  // NUXT_DASHBOARD_ENABLED and NUXT_DASHBOARD_OPEN_SIGN_UP (launch.ts).
+  ...dashboardSwitches(environment, launched),
+  // Who may sign in (layers/dashboard/nuxt.config.ts). Given as a comma-separated build variable and
+  // written as a JSON array of strings: Nitro parses variables, and a lone ID would otherwise arrive as a
+  // number too large to hold exactly.
   NUXT_DASHBOARD_ALLOWED_USERS: JSON.stringify((process.env.NUXT_DASHBOARD_ALLOWED_USERS ?? '').split(',').map(id => id.trim()).filter(Boolean)),
   NUXT_DASHBOARD_OPERATORS: JSON.stringify((process.env.NUXT_DASHBOARD_OPERATORS ?? '').split(',').map(id => id.trim()).filter(Boolean)),
   NUXT_DISCORD_CLIENT_ID: process.env.NUXT_DISCORD_CLIENT_ID?.trim() || '',

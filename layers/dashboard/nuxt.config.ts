@@ -7,11 +7,14 @@ export default defineNuxtConfig({
   runtimeConfig: {
     dashboard: {
       enabled: false,
-      // Discord user IDs allowed to sign in, comma-separated (NUXT_DASHBOARD_ALLOWED_USERS). Until the
-      // dashboard's privacy notice and retention exist, nobody else is let in or recorded.
+      // Discord user IDs allowed to sign in, comma-separated (NUXT_DASHBOARD_ALLOWED_USERS). When set,
+      // nobody else is let in or recorded. When empty, everyone may sign in only if openSignUp is true.
       allowedUsers: '',
+      // Whether an empty allowlist lets everyone sign in (NUXT_DASHBOARD_OPEN_SIGN_UP). The build sets it
+      // on a launched production only (launch.ts), so staging, local and CI stay closed. See maySignIn.
+      openSignUp: false,
       // Discord user IDs of Reeve's own operators (NUXT_DASHBOARD_OPERATORS), who may use /api/operator.
-      // Each must also be on the allowlist above. Everyone else gets 404 there.
+      // Each must also be able to sign in. Everyone else gets 404 there.
       operators: '',
     },
     // A Discord application's OAuth2 client. Set with NUXT_DISCORD_CLIENT_ID, NUXT_DISCORD_CLIENT_SECRET and
