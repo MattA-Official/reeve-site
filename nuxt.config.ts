@@ -109,6 +109,10 @@ export default defineNuxtConfig({
       portalConfiguration: '',
       environment,
     },
+    // Dashboard accounts nobody has signed in to for this many months are erased by lifecycle:daily
+    // (server/utils/account-erasure.ts), Stripe customer included. 0 keeps them until asked, as the privacy
+    // page says now: NUXT_ACCOUNT_RETENTION_MONTHS, once a period is chosen and the page says it.
+    accountRetentionMonths: 0,
     metering: {
       leaseUnits: 10_000,
       paygPencePer100k: 300,

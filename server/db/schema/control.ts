@@ -28,7 +28,7 @@ export type ServerState = typeof SERVER_STATES[number]
 // The ways a screened message is counted, as in the allowance model.
 export const USAGE_METHODS = ['gate', 'full', 'edit'] as const
 // What a plan charges for (ADR 0040): one unit per message learned triage screens; the closer check on the
-// few it is unsure of costs nothing more. The bot meters this (warden S7).
+// few it passes on costs nothing more. The bot meters this (warden S7).
 export interface PlanUnitRates { screened: number }
 // Where counted units were paid from, in the order they are spent.
 // `byok`: the server brings its own keys, so its units are counted but never limited.

@@ -7,7 +7,7 @@ import { clearSession, createError, getCookie, useRuntimeConfig, useSession } fr
 import type { RequestEvent } from 'nuxt/schema'
 import { eq } from 'drizzle-orm'
 import { db } from 'hub:db'
-import { servers } from 'hub:db:schema'
+import { accounts, servers } from 'hub:db:schema'
 import { recordManagerCheck } from './account-store'
 import { guildCache } from './guild-cache'
 import type { DashboardSession, DiscordGuild, ManageableGuild, SignInState } from './discord-auth'
@@ -54,6 +54,12 @@ export async function requireAccount(event: RequestEvent): Promise<Required<Dash
   const session = await currentSession(event)
   if (!isSignedIn(session, Date.now())) {
     if (session.userId) await endDashboardSession(event)
+    throw createError({ status: 401, statusText: 'Sign in with Discord' })
+  }
+  // An erased account's cookie still opens until it expires; the account row is gone, so it signs out.
+  const [account] = await db.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, session.userId))
+  if (!account) {
+    await endDashboardSession(event)
     throw createError({ status: 401, statusText: 'Sign in with Discord' })
   }
   return session

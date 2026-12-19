@@ -75,6 +75,10 @@ export class FakeStripe {
     }
     let match = /^\/v1\/customers\/(\w+)$/.exec(path)
     if (method === 'GET' && match) return this.customers.get(match[1]!) ?? this.missing()
+    if (method === 'DELETE' && match) {
+      if (!this.customers.delete(match[1]!)) return this.missing()
+      return { id: match[1], deleted: true }
+    }
     if (method === 'POST' && path === '/v1/checkout/sessions') {
       // Stripe refuses an expiry under 30 minutes from when it creates the session.
       if (p.expires_at !== undefined && p.expires_at < this.clock + 30 * 60) throw new StripeError(400, 'invalid_request_error', 'parameter_invalid_integer', 'expires_at must be at least 30 minutes away')
