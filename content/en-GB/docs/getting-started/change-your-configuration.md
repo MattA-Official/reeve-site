@@ -53,11 +53,11 @@ A few settings can be changed from Discord without opening the dashboard. Run `/
 
 - open or close a ticket category
 - turn AI, or the actions it may take on its own, on or off
-- set a rule's AI mode to act, advise or off
+- set a rule's AI mode to act, advise or off. A public rule number, such as `3`, can only be set to off
 - turn a log channel on or off
 - set the AutoMod alert channel or the on-duty role
 
-The form asks why, and how long the change should last: until you change it back, or for 1 hour, 6 hours, 1 day, 7 days or 30 days. Reeve writes the change into `warden.toml` and saves it as a new version, marked as changed in Discord. When a timed change ends, Reeve puts the old value back as another new version.
+The form asks why, and how long the change should last: until you change it back, or for a set time: by default 1 hour, 6 hours, 1 day, 7 days or 30 days. Reeve writes the change into `warden.toml` and saves it as a new version, marked as changed in Discord. When a timed change ends, Reeve puts the old value back as another new version.
 
 If the dashboard saved a newer version first, the change from Discord isn't kept.
 

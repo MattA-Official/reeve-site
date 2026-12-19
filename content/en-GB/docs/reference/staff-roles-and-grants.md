@@ -32,7 +32,7 @@ preset = "moderator"
 grants = ["ban"]   # added on top of the preset
 ```
 
-At least one entry must give **Change config**, or nobody could change the configuration from Discord. The Admin preset gives it.
+At least one entry must give **Change config**: Reeve won't save the configuration without one. The Admin preset gives it.
 
 To remove an entry, delete its section in **TOML and sharing**.
 
@@ -52,7 +52,7 @@ Without a preset, an entry has only the grants you tick. There's no trainee pres
 | --- | --- | --- |
 | Moderation | Warn | `/warn` |
 | | Time out | `/timeout` |
-| | Restrict | `/restrict`: taking one feature away from a member, and lifting it |
+| | Restrict | `/restrict`: taking one feature away from a member. Also **Lift restriction** and **Restrict reporting** |
 | | Kick | `/kick` |
 | | Ban | `/ban` and `/unban`, and banning from a report or appeal |
 | | Bulk ban | `/bulkban` |
@@ -101,6 +101,6 @@ Turn it off for a role that isn't staff but works some tickets, such as Support.
 
 Discord decides who sees a command from its own permissions, not from Reeve's grants. So a role can be granted Purge but not see `/purge`.
 
-After you save, Reeve warns you when this happens, naming the command and the Discord permission the role lacks. Either give the role that permission, or allow the command for the role in Server Settings, then Integrations, then Reeve.
+Reeve can't see Discord's per-command settings. If a role has a grant but can't see the command, give the role the Discord permission the command needs, or allow the command for the role in Server Settings, then Integrations, then Reeve.
 
 Either way, Reeve checks the grant before it acts. A member without the grant is refused, in words.
