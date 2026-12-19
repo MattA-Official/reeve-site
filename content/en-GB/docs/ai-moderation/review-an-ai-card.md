@@ -15,7 +15,7 @@ points:
     text: Each one trains your server's screen.
 ---
 
-## 1. Three kinds of card
+## 1. Four kinds of card
 
 | Card | Where | What it means |
 | --- | --- | --- |
