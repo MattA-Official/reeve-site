@@ -10,28 +10,45 @@ const { state, user, servers, statusOf, announcement } = useDashboard()
 interface RunningPlan { id: string, name: string, endsOn: string | null }
 
 const running = ref<RunningPlan[] | null>(null)
+const loadFailed = ref(false)
 const open = ref(false)
 const busy = ref(false)
-const notice = ref('')
+// Progress and the reason deleting is blocked go to `status`; failures to `failure`, which interrupts.
+const status = ref('')
+const failure = ref<'' | 'failed' | 'unavailable' | 'load'>('')
 const ended = ref(false)
 const howButton = ref<HTMLButtonElement | null>(null)
 const doneHeading = ref<HTMLElement | null>(null)
+const billingLink = ref<{ $el: HTMLElement } | null>(null)
+const retryButton = ref<HTMLButtonElement | null>(null)
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 
+let asked = false
 async function loadAccount() {
+  asked = true
+  loadFailed.value = false
   try {
     running.value = (await $fetch<{ runningPlans: RunningPlan[] }>('/api/account')).runningPlans
+    if (failure.value === 'load') failure.value = ''
   }
   catch {
     running.value = null
-    notice.value = t('dashboard.state.error')
+    loadFailed.value = true
+    failure.value = 'load'
   }
 }
 
 watch(() => state.value, (now) => {
-  if ((now === 'ready' || now === 'noServers') && running.value === null && !ended.value) loadAccount()
+  if ((now === 'ready' || now === 'noServers') && !asked) loadAccount()
 }, { immediate: true })
+
+async function retry() {
+  await loadAccount()
+  await nextTick()
+  if (loadFailed.value) retryButton.value?.focus()
+  else (billingLink.value?.$el ?? howButton.value)?.focus()
+}
 
 const blocking = computed(() => running.value?.[0] ?? null)
 const blockLine = computed(() => {
@@ -41,23 +58,32 @@ const blockLine = computed(() => {
     ? t('dashboard.account.delete.runningEnds', { server: plan.name, date: dateFormat.format(new Date(plan.endsOn)) })
     : t('dashboard.account.delete.running', { server: plan.name })
 })
+const moreLine = computed(() => {
+  const others = running.value?.slice(1) ?? []
+  return others.length ? t('dashboard.account.delete.more', { servers: others.map(plan => plan.name).join(', ') }) : ''
+})
 
 async function erase() {
   if (busy.value) return
   busy.value = true
-  notice.value = t('dashboard.account.delete.busy')
+  failure.value = ''
+  status.value = t('dashboard.account.delete.busy')
   try {
     await $fetch('/api/account/erasure', { method: 'POST' })
   }
   catch (error) {
-    const status = statusOf(error)
-    if (status === 409) {
-      notice.value = ''
+    const code = statusOf(error)
+    if (code === 409) {
+      // A plan started meanwhile: the card now says which, and focus moves to its Billing link.
       open.value = false
       await loadAccount()
+      status.value = [blockLine.value, moreLine.value].filter(Boolean).join(' ')
+      await nextTick()
+      billingLink.value?.$el.focus()
     }
     else {
-      notice.value = t(status === 503 ? 'dashboard.account.delete.unavailable' : 'dashboard.account.delete.failed')
+      status.value = ''
+      failure.value = code === 503 ? 'unavailable' : 'failed'
     }
     busy.value = false
     return
@@ -67,7 +93,7 @@ async function erase() {
   user.value = null
   servers.value = []
   state.value = 'signedOut'
-  notice.value = ''
+  status.value = ''
   announcement.value = t('dashboard.account.deleted.title')
   busy.value = false
   await nextTick()
@@ -140,16 +166,20 @@ function keep() {
         <p class="rv-text rv-text-s">
           {{ t('dashboard.account.delete.text') }}
         </p>
-        <p
+        <div
           v-if="blocking"
-          class="rv-dash-note"
-          role="status"
+          class="rv-dash-note rv-dash-note-stack"
         >
-          {{ blockLine }}
-          <NuxtLink :to="localePath({ path: '/dashboard/billing', query: { server: blocking.id } })">
+          <span>{{ blockLine }}</span>
+          <span v-if="moreLine">{{ moreLine }}</span>
+          <NuxtLink
+            ref="billingLink"
+            class="rv-dash-all"
+            :to="localePath({ path: '/dashboard/billing', query: { server: blocking.id } })"
+          >
             {{ t('dashboard.account.delete.billing', { server: blocking.name }) }}
           </NuxtLink>
-        </p>
+        </div>
         <template v-else-if="running">
           <button
             ref="howButton"
@@ -189,11 +219,52 @@ function keep() {
             </div>
           </div>
         </template>
+        <button
+          v-else-if="loadFailed"
+          ref="retryButton"
+          type="button"
+          class="rv-btn rv-btn-ghost rv-dash-start"
+          @click="retry"
+        >
+          {{ t('dashboard.account.delete.retry') }}
+        </button>
+        <p
+          v-else
+          class="rv-text rv-text-s"
+        >
+          {{ t('dashboard.account.delete.loading') }}
+        </p>
+        <p
+          class="rv-dash-notice"
+          role="status"
+        >
+          {{ status }}
+        </p>
         <p
           class="rv-dash-notice"
           role="alert"
         >
-          {{ notice }}
+          <i18n-t
+            v-if="failure === 'unavailable'"
+            keypath="dashboard.account.delete.unavailable"
+            tag="span"
+            scope="global"
+          >
+            <template #privacy>
+              <NuxtLink
+                v-if="isBuilt('/privacy')"
+                :to="localePath('/privacy')"
+              >
+                {{ t('dashboard.account.delete.privacy') }}
+              </NuxtLink>
+              <template v-else>
+                {{ t('dashboard.account.delete.privacy') }}
+              </template>
+            </template>
+          </i18n-t>
+          <template v-else-if="failure">
+            {{ t(failure === 'load' ? 'dashboard.state.error' : 'dashboard.account.delete.failed') }}
+          </template>
         </p>
       </div>
     </div>

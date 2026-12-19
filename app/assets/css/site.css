@@ -329,7 +329,7 @@
 .rv-dash-help { gap: var(--space-6); }
 .rv-dash-help a { min-height: var(--target-min); display: flex; align-items: center; color: var(--link); font-weight: 700; }
 .rv-dash-measured { margin: var(--space-12) 0 0; font-size: var(--type-fine-size); color: var(--muted); }
-.rv-dash-all { display: inline-flex; align-items: center; min-height: var(--target-min); color: var(--link); font-weight: 700; }
+.rv-dash-all { align-self: flex-start; display: inline-flex; align-items: center; min-height: var(--target-min); color: var(--link); font-weight: 700; }
 @container rv-page (max-width: 859px) {
   .rv-dash-h1 { font-size: var(--type-h1-narrow-size); }
   /* Narrow: the section nav becomes the segmented control, above the content. */
@@ -359,7 +359,8 @@
 .rv-dash-removal { display: flex; flex-direction: column; gap: var(--space-12); }
 .rv-dash-removal[hidden] { display: none; }
 /* A tinted note inside a card: why something can't be done yet (Screening, Your account). */
-.rv-dash-note { margin: 0; padding: var(--space-12) var(--space-16); border: 1px solid var(--tint-border); border-radius: var(--radius-card); background: var(--tint-bg); color: var(--tint-fg); font-size: var(--type-body-s-size); line-height: 1.55; }
+.rv-dash-note-stack { display: flex; flex-direction: column; gap: var(--space-6); }
+.rv-dash-note { margin: 0; padding: var(--space-14) var(--space-16); border: 1px solid var(--tint-border); border-radius: var(--radius-card); background: var(--tint-bg); color: var(--tint-sub); font-size: var(--type-body-s-size); line-height: 1.55; }
 .rv-dash-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
 .rv-dash-strong { border-color: var(--ink); }
 .rv-dash-files-note { margin: 0; font-size: var(--type-note-size); line-height: 1.5; color: var(--muted); }

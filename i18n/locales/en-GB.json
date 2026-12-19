@@ -1137,7 +1137,7 @@
           [
             "Dashboard account: your Discord user ID, when you first and last signed in, and, if you pay, the customer ID Stripe gives you",
             "Until you delete it on the dashboard's Your account page, or ask us to",
-            "Deleted, with the customer at Stripe. If you pay for a plan that is still running, cancel it first"
+            "Deleted, with the customer at Stripe, which keeps its own payment records where the law requires. Your servers' own records stay, with you taken out of them. While you pay for a plan that is still running, including one set to end, the account can't be deleted until the plan has ended"
           ],
           [
             "Payment events Stripe sends us (which plan, pack or invoice changed, and when)",
@@ -2465,7 +2465,7 @@
     },
     "account": {
       "link": "Your account",
-      "back": "Back to your servers",
+      "back": "Back to the dashboard",
       "title": "Your account",
       "holds": {
         "label": "account",
@@ -2476,22 +2476,26 @@
       "delete": {
         "label": "delete account",
         "title": "Delete your dashboard account",
-        "text": "This deletes your account here and your customer record at Stripe. Reeve stays in your servers and keeps their data: to remove it, use Remove Reeve on a server's Data tab first. Another manager can take on a server you signed up by signing it up again.",
+        "text": "This deletes your account here and, if you've paid for a plan, your customer record at Stripe. Reeve stays in your servers and keeps their data. To remove it, use Remove Reeve on the server's Data tab before you delete your account. Another manager can then sign a server up again and take it on.",
         "how": "How deleting works",
         "confirm": "It happens at once and can't be undone. You'll be signed out. Stripe keeps its own records of past payments where the law requires. Signing in with Discord again starts a new account.",
         "keep": "Keep my account",
         "action": "Delete my account",
-        "running": "You pay for a plan that is still running on {server}. Cancel it on the Billing tab, and you can delete your account once it ends.",
+        "running": "You pay for a plan that is still running on {server}. Cancel it on the Billing tab. You can delete your account once it has ended.",
         "runningEnds": "You pay for a plan on {server} that ends on {date}. You can delete your account after that.",
         "billing": "Open Billing for {server}",
         "busy": "Deleting your account.",
-        "failed": "We couldn't delete your account. Nothing has changed. Try again in a minute.",
-        "unavailable": "Your account can't be deleted from here yet. Contact support and we'll delete it for you within a month."
+        "failed": "We couldn't finish deleting your account. Try again in a minute.",
+        "unavailable": "Your account can't be deleted from here yet. Nothing has changed. Ask us to delete it, as the {privacy} explains, and we'll do it within a month.",
+        "more": "You also pay for plans on other servers: {servers}.",
+        "privacy": "privacy notice",
+        "loading": "Checking for plans that are still running.",
+        "retry": "Try again"
       },
       "deleted": {
         "label": "deleted",
         "title": "Your account is deleted",
-        "text": "You're signed out, and your customer record at Stripe is gone. Reeve is still in any server it was in.",
+        "text": "You're signed out. If you paid for a plan, your customer record at Stripe is deleted too, and Stripe keeps its own payment records where the law requires. Reeve is still in any server it was in.",
         "link": "Go to the home page"
       }
     }
