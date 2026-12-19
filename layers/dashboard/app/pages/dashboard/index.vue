@@ -3,7 +3,8 @@
 const { t, n } = useI18n()
 const localePath = useLocalePath()
 const { isBuilt } = useSiteLinks()
-const { selectedId } = useDashboard()
+const { selectedId, tabLink } = useDashboard()
+const billingLink = computed(() => localePath(tabLink('/dashboard/billing')))
 const { overview, failed } = useServerOverview(selectedId)
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -99,13 +100,21 @@ const help = computed(() => [
         <p class="rv-text">
           {{ overLimit.text }}
         </p>
-        <NuxtLink
-          v-if="isBuilt('/pricing')"
-          class="rv-btn rv-btn-ghost"
-          :to="localePath('/pricing')"
-        >
-          {{ t('dashboard.overview.limit.link') }}
-        </NuxtLink>
+        <div class="rv-dash-actions">
+          <NuxtLink
+            class="rv-btn rv-btn-primary"
+            :to="billingLink"
+          >
+            {{ t('dashboard.overview.limit.action') }}
+          </NuxtLink>
+          <NuxtLink
+            v-if="isBuilt('/pricing')"
+            class="rv-btn rv-btn-ghost"
+            :to="localePath('/pricing')"
+          >
+            {{ t('dashboard.overview.limit.link') }}
+          </NuxtLink>
+        </div>
       </div>
 
       <div class="rv-card rv-tone-accent rv-span-3">
@@ -119,6 +128,12 @@ const help = computed(() => [
               · {{ planWhen }}
             </template>
           </p>
+          <NuxtLink
+            class="rv-btn rv-btn-ghost rv-dash-start"
+            :to="billingLink"
+          >
+            {{ t('dashboard.overview.plan.action') }}
+          </NuxtLink>
         </template>
         <template v-else>
           <h2 class="rv-title rv-title-xl">
@@ -148,6 +163,13 @@ const help = computed(() => [
         <p class="rv-text rv-text-s">
           {{ usage.breakdown }}
         </p>
+        <NuxtLink
+          v-if="plan"
+          class="rv-btn rv-btn-ghost rv-dash-start"
+          :to="billingLink"
+        >
+          {{ t('dashboard.overview.usage.action') }}
+        </NuxtLink>
       </div>
 
       <div class="rv-card rv-tone-special rv-span-2">

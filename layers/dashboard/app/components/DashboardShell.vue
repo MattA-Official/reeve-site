@@ -10,9 +10,10 @@ const route = useRoute()
 const localePath = useLocalePath()
 const { state, user, servers, selectedId, selected, load, choose, tabLink, announcement } = useDashboard()
 
-// Only tabs that are built. Billing waits on Stripe.
+// Only tabs that are built.
 const tabs = [
   { key: 'overview', path: '/dashboard' },
+  { key: 'billing', path: '/dashboard/billing' },
   { key: 'config', path: '/dashboard/configuration' },
   { key: 'screening', path: '/dashboard/screening' },
   { key: 'data', path: '/dashboard/data' },
