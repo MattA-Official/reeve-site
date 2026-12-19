@@ -81,6 +81,8 @@ const minutesError = ref('')
 function writeActions(change: (now: AutomodAction[]) => AutomodAction[]) {
   failed.value = ''
   if (!rule.value) return Promise.resolve(false)
+  // The form never renumbers rules (it only appends them), so the number taken now still names this
+  // rule when the write's turn comes.
   const index = rule.value.index
   return draft.setValue(['rule', String(index), 'actions'], () => actionsRaw(change(rules.value.find(r => r.index === index)?.actions ?? [])), FILE).then(report)
 }
@@ -104,7 +106,8 @@ watchEffect(() => {
   if (typing.value !== 'message') typedMessage.value = has('block_message')?.customMessage ?? ''
 })
 watchEffect(() => {
-  if (typing.value !== 'minutes') typedMinutes.value = String(has('timeout')?.minutes ?? 10)
+  // While a number is refused, what was typed stays so it can be put right.
+  if (typing.value !== 'minutes' && !minutesError.value) typedMinutes.value = String(has('timeout')?.minutes ?? 10)
 })
 function onMinutes(event: Event) {
   const text = (event.target as HTMLInputElement).value.trim()

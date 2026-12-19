@@ -366,6 +366,16 @@ test('Configuration edits AutoMod rules and adds one', async ({ page }) => {
   const words = page.getByRole('textbox', { name: 'Words to catch' })
   await words.fill('*scam*\n*free nitro*')
   await words.blur()
+  // A refused number stays as typed, so it can be put right.
+  await page.getByRole('checkbox', { name: 'Time the member out' }).check()
+  const minutes = page.getByRole('textbox', { name: 'Timeout in minutes, 1 to 40,320' })
+  await minutes.fill('abc')
+  await minutes.blur()
+  await expect(minutes).toHaveValue('abc')
+  await expect(minutes).toHaveAttribute('aria-invalid', 'true')
+  await minutes.fill('30')
+  await minutes.blur()
+  await expect(minutes).not.toHaveAttribute('aria-invalid')
   // Discord allows one word-list rule, so it isn't offered again.
   await expect(page.getByLabel('Choose what the new rule catches').locator('option', { hasText: 'Discord\'s word lists' })).toHaveCount(0)
 
@@ -375,7 +385,7 @@ test('Configuration edits AutoMod rules and adds one', async ({ page }) => {
   await expect(file).toHaveValue(/presets = \["slurs", "profanity"\]/)
   await expect(file).toHaveValue(/actions = \[\{ type = "block_message", custom_message = "Blocked under Rule 3\." \}, \{ type = "send_alert", channel = "log_automod" \}\]/)
   await expect(file).toHaveValue(/exempt_roles = \[500000000000000001\]/)
-  await expect(file).toHaveValue(/\[\[rule\]\]\nmanaged_key = "keyword"\ntrigger = "keyword"\nactions = \[\{ type = "block_message" \}, \{ type = "send_alert", channel = "log_automod" \}\]\nrule_refs = \["3"\]\nkeyword_filter = \["\*scam\*", "\*free nitro\*"\]/)
+  await expect(file).toHaveValue(/\[\[rule\]\]\nmanaged_key = "keyword"\ntrigger = "keyword"\nactions = \[\{ type = "block_message" \}, \{ type = "send_alert", channel = "log_automod" \}, \{ type = "timeout", minutes = 30 \}\]\nrule_refs = \["3"\]\nkeyword_filter = \["\*scam\*", "\*free nitro\*"\]/)
 })
 
 test('Configuration sets AI modes per rule and edits the rules files', async ({ page }) => {
