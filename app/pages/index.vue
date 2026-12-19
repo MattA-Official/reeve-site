@@ -135,11 +135,12 @@ const docsBuilt = computed(() => isBuilt('/docs'))
               </li>
             </ol>
             <div class="rv-flip-links">
-              <a
-                v-if="reeve.discordInstallUrl"
+              <NuxtLink
                 class="rv-btn rv-btn-dark"
-                :href="reeve.discordInstallUrl"
-              >{{ t('header.addToDiscord') }}</a>
+                :to="localePath(signUpPath)"
+              >
+                {{ t('header.addToDiscord') }}
+              </NuxtLink>
               <NuxtLink
                 v-if="docsBuilt"
                 :to="localePath('/docs')"

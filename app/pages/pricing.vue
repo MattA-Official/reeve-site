@@ -5,6 +5,7 @@
 // toggle (monthly only at launch), founding-member pricing, pay as you go, bringing your own keys, and
 // "safeguarding routing" as an Organisation extra (every plan routes safeguarding to admins).
 const { t, tm, rt, locale } = useI18n()
+const localePath = useLocalePath()
 const { reeve } = useAppConfig()
 
 useSeoMeta({
@@ -137,12 +138,14 @@ const rows = computed(() => [
               {{ t('pricing.plans.later') }}
             </li>
           </ol>
-          <a
-            v-if="live && reeve.discordInstallUrl"
+          <NuxtLink
+            v-if="live"
             :class="['rv-btn', plan.key === 'medium' ? 'rv-btn-dark' : 'rv-btn-primary', 'rv-btn-block']"
-            :href="reeve.discordInstallUrl"
+            :to="localePath(signUpPath)"
             :aria-describedby="`plan-${plan.key}`"
-          >{{ t('pricing.plans.start') }}</a>
+          >
+            {{ t('pricing.plans.start') }}
+          </NuxtLink>
         </article>
       </div>
       <p class="rv-text rv-text-s rv-pricing-note">

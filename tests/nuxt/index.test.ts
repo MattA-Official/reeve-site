@@ -3,7 +3,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import IndexPage from '~/pages/index.vue'
 
 afterEach(() => {
-  Object.assign(useAppConfig().reeve, { launched: false, discordInstallUrl: '' })
+  Object.assign(useAppConfig().reeve, { launched: false })
 })
 
 describe('home page', () => {
@@ -54,13 +54,14 @@ describe('home page', () => {
     expect(page.get('button[data-front="cta"]').attributes('aria-expanded')).toBe('true')
   })
   it('after launch, the last card shows the four set-up steps and Add to Discord', async () => {
-    Object.assign(useAppConfig().reeve, { launched: true, discordInstallUrl: 'https://discord.com/oauth2/authorize?client_id=1' })
+    Object.assign(useAppConfig().reeve, { launched: true })
     const page = await mountSuspended(IndexPage)
     expect(page.get('.rv-bento-hero .rv-kicker').text()).toBe('discord moderation')
     const back = page.get('#bento-back-cta')
     expect(back.attributes('aria-label')).toBe('Start using Reeve')
     expect(back.findAll('ol > li')).toHaveLength(4)
     expect(back.get('a.rv-btn').text()).toBe('Add to Discord')
+    expect(back.get('a.rv-btn').attributes('href')).toBe('/dashboard/add')
     expect(back.find('form').exists()).toBe(false)
   })
 })

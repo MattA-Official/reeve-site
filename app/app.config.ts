@@ -12,8 +12,6 @@ export default defineAppConfig({
     // notice beside the form; tests/unit/site-settings.test.ts refuses betaSignup without them and the
     // privacy page.
     privacy: { controller: '', contact: '' },
-    // The Discord install link for Add to Discord on the launched site. Empty until the bot is public.
-    discordInstallUrl: '',
     // The prices and allowances the pricing page shows. Drafts until launch (warden hosted-plan.md, "The allowance
     // model"); while `launched` is off the page shows "Planned" instead of a price. tests/unit/pricing.test.ts
     // keeps the plans in step with DRAFT_PLANS in server/utils/plans.ts, which the dashboard sells.
