@@ -50,6 +50,7 @@ function onPaste(event: ClipboardEvent) {
   const text = event.clipboardData?.getData('text') ?? ''
   pasteDone.value = ''
   noNames.value = false
+  pasted.value = null
   if (!names.value) {
     noNames.value = foreignIds(text, { channels: [], roles: [] }).length > 0
     return
@@ -60,9 +61,15 @@ function onPaste(event: ClipboardEvent) {
     const [best] = options(item)
     return [item.id, best?.match ? best.id : '']
   }))
+  // Focus stays in the editor, where the text is landing; the status line says where to look.
   pasted.value = { file: current.value, foreign }
-  nextTick(() => document.getElementById('cfg-paste')?.focus())
+  pasteDone.value = t(`dashboard.config.form.paste.found.${foreign.length === 1 ? 'one' : 'other'}`, { count: foreign.length })
 }
+
+// The card is about the file it was pasted into: it goes when another file is shown.
+watch(current, () => {
+  pasted.value = null
+})
 
 function usePasteChoices() {
   if (!pasted.value) return
@@ -168,12 +175,6 @@ function optionText(option: Suggestion): string {
         </ul>
       </div>
     </div>
-    <p
-      class="rv-dash-files-note"
-      role="status"
-    >
-      {{ noNames ? t('dashboard.config.form.paste.noNames') : pasteDone }}
-    </p>
     <div class="rv-cfg-actions">
       <button
         type="button"
@@ -189,6 +190,12 @@ function optionText(option: Suggestion): string {
         class="rv-dash-files-note"
       >{{ t(Object.keys(saved).length ? 'dashboard.config.form.toml.downloadNote' : 'dashboard.config.form.toml.downloadNothing') }}</span>
     </div>
+    <p
+      class="rv-dash-notice"
+      role="status"
+    >
+      {{ noNames ? t('dashboard.config.form.paste.noNames') : pasteDone }}
+    </p>
   </section>
   <section
     v-if="pasted"
@@ -235,7 +242,7 @@ function optionText(option: Suggestion): string {
               <label
                 class="rv-sr"
                 :for="`cfg-remap-${item.id}`"
-              >{{ t('dashboard.config.form.paste.chooseLabel', { server, key: item.key }) }}</label>
+              >{{ t('dashboard.config.form.paste.chooseLabel', { server, key: item.key, was: item.wasNamed ?? item.id }) }}</label>
               <select
                 :id="`cfg-remap-${item.id}`"
                 v-model="choices[item.id]"

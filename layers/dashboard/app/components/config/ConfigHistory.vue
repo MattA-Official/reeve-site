@@ -29,6 +29,7 @@ const open = ref<number | null>(null)
 const asking = ref<number | null>(null)
 const working = ref<number | null>(null)
 const message = ref('')
+const problem = ref('')
 
 onMounted(load)
 
@@ -69,6 +70,7 @@ const canShow = (row: HistoryRow) => row.version !== 1 && (row.changes?.length ?
 
 function restore(version: number) {
   message.value = ''
+  problem.value = ''
   if (draft.pending.value.length) {
     asking.value = version
     nextTick(() => document.getElementById('cfg-history-ask')?.focus())
@@ -96,7 +98,10 @@ async function load1(version: number) {
     emit('restored', version)
   }
   catch {
-    message.value = t('dashboard.config.form.history.restoreFailed', { version })
+    message.value = ''
+    problem.value = t('dashboard.config.form.history.restoreFailed', { version })
+    // The button that started it may have gone with the question: put focus back on this version's.
+    nextTick(() => document.getElementById(`cfg-restore-${version}`)?.focus())
   }
   finally {
     working.value = null
@@ -146,8 +151,12 @@ async function load1(version: number) {
         tabindex="-1"
         role="group"
         :aria-label="t('dashboard.config.form.history.restore', { version: asking })"
+        aria-describedby="cfg-history-ask-text"
       >
-        <p class="rv-text rv-text-s">
+        <p
+          id="cfg-history-ask-text"
+          class="rv-text rv-text-s"
+        >
           {{ t(`dashboard.config.form.history.replace.${draft.pending.value.length === 1 ? 'one' : 'other'}`, { version: asking, count: draft.pending.value.length }) }}
         </p>
         <div class="rv-cfg-actions">
@@ -168,10 +177,16 @@ async function load1(version: number) {
         </div>
       </div>
       <p
-        class="rv-text rv-text-s"
+        class="rv-dash-notice"
         role="status"
       >
         {{ message }}
+      </p>
+      <p
+        class="rv-dash-notice"
+        role="alert"
+      >
+        {{ problem }}
       </p>
       <div
         class="rv-table-wrap"
@@ -179,7 +194,7 @@ async function load1(version: number) {
         :aria-label="t('dashboard.config.form.history.label')"
         tabindex="0"
       >
-        <table class="rv-table">
+        <table class="rv-table rv-cfg-history-table">
           <thead>
             <tr>
               <th scope="col">
@@ -223,11 +238,15 @@ async function load1(version: number) {
                       class="rv-textbtn"
                       :aria-expanded="open === row.version ? 'true' : 'false'"
                       :aria-controls="`cfg-changes-${row.version}`"
-                      :aria-label="t(open === row.version ? 'dashboard.config.form.history.hide' : 'dashboard.config.form.history.show', { version: row.version })"
+                      :aria-label="t('dashboard.config.form.history.show', { version: row.version })"
                       @click="open = open === row.version ? null : row.version"
                     >
-                      {{ t(open === row.version ? 'dashboard.config.form.history.hideShort' : 'dashboard.config.form.history.showShort') }}
+                      {{ t('dashboard.config.form.history.showShort') }}
                     </button>
+                    <span
+                      v-if="canShow(row) && !row.live"
+                      aria-hidden="true"
+                    >·</span>
                     <button
                       v-if="!row.live"
                       :id="`cfg-restore-${row.version}`"

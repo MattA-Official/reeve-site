@@ -393,6 +393,7 @@ test('Configuration lists saved versions and restores one for review', async ({ 
     { version: 1, savedFrom: 'discord', savedBy: '366652352125599744', changedKey: null, savedAt: '2026-12-12T10:41:00.000Z', live: false, changes: [], more: 0 },
   ] } }))
   await page.route(/\/api\/servers\/\d+\/config\/versions\/1$/, route => route.fulfill({ json: { version: 1, files: files(14) } }))
+  await page.route(/\/api\/servers\/\d+\/config\/versions\/2$/, route => route.fulfill({ status: 503, json: {} }))
   await page.goto(`/dashboard/configuration?server=${guild}`)
   await openSection(page, 'History')
   const table = page.getByRole('region', { name: 'Saved versions' })
@@ -406,16 +407,24 @@ test('Configuration lists saved versions and restores one for review', async ({ 
   await expect(table.getByRole('row', { name: /^2 / })).toContainText('llm.enabled put back when its timed change ended')
   await expect(table.getByRole('row', { name: /^1 / })).toContainText('Discord user 366652352125599744')
 
-  await page.getByRole('button', { name: 'Show changes to version 3' }).click()
-  await expect(page.getByRole('button', { name: 'Hide changes to version 3' })).toHaveAttribute('aria-expanded', 'true')
+  const show = page.getByRole('button', { name: 'Changes in version 3' })
+  await expect(show).toHaveAttribute('aria-expanded', 'false')
+  await show.click()
+  await expect(show).toHaveAttribute('aria-expanded', 'true')
   await expect(page.getByText('logging.enabled set to true')).toBeVisible()
+
+  // A version that can't be loaded says so, and focus stays on its button.
+  await page.getByRole('button', { name: 'Restore version 2' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'version 2' })).toHaveText('Reeve couldn\'t load version 2. Try again in a moment.')
+  await expect(page.getByRole('button', { name: 'Restore version 2' })).toBeFocused()
 
   // An unsaved edit is asked about before it's replaced.
   await openSection(page, 'TOML and sharing')
   await page.getByRole('textbox', { name: 'warden.toml' }).fill('[logging]\nmessage_store_days = 30\n')
   await openSection(page, 'History')
   await page.getByRole('button', { name: 'Restore version 1' }).click()
-  await expect(page.getByText('Restoring version 1 replaces your 1 unsaved change.')).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Restore version 1' })).toBeFocused()
+  await expect(page.getByRole('group', { name: 'Restore version 1' })).toHaveAccessibleDescription('Restoring version 1 replaces your 1 unsaved change.')
   await page.getByRole('button', { name: 'Keep my changes' }).click()
   await expect(page.getByRole('button', { name: 'Restore version 1' })).toBeFocused()
   await page.getByRole('button', { name: 'Restore version 1' }).click()
@@ -439,20 +448,22 @@ test('Configuration downloads the saved files and offers to match pasted IDs to 
   // Text from another server: its IDs aren't here, so Reeve offers this server's by name.
   const pasted = '[channels]\ntickets = 400000000000000001  # #tickets\nlog_moderation = 2290017734450011207  # #modlog\nreports_forum = 2290017734450011202  # #ban-appeals\n\n[staff.roles.mods]\nroles = [2290017734450011290]  # @Mods\n'
   const editor = page.getByRole('textbox', { name: 'warden.toml' })
-  await editor.fill(pasted)
-  await editor.evaluate((field, text) => {
-    const data = new DataTransfer()
-    data.setData('text/plain', text)
-    field.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }))
-  }, pasted)
-  await expect(page.getByRole('heading', { level: 2, name: '3 names in the pasted text aren\'t on this server' })).toBeFocused()
-  await expect(page.getByRole('combobox', { name: 'Use on The Reading Room for channels.log_moderation' })).toHaveValue('400000000000000002')
-  await expect(page.getByRole('combobox', { name: 'Use on The Reading Room for staff.roles.mods.roles' })).toHaveValue('500000000000000001')
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.evaluate(text => navigator.clipboard.writeText(text), pasted)
+  await editor.fill('')
+  await editor.press('ControlOrMeta+V')
+  // The text lands and focus stays in the editor; the status line says where to look.
+  await expect(editor).toHaveValue(pasted)
+  await expect(editor).toBeFocused()
+  await expect(page.getByRole('status').filter({ hasText: 'IDs in the pasted text' })).toHaveText('3 IDs in the pasted text aren\'t on this server. Choose what to use below the files.')
+  await expect(page.getByRole('heading', { level: 2, name: '3 IDs in the pasted text aren\'t on this server' })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Use on The Reading Room for channels.log_moderation, #modlog' })).toHaveValue('400000000000000002')
+  await expect(page.getByRole('combobox', { name: 'Use on The Reading Room for staff.roles.mods.roles, @Mods' })).toHaveValue('500000000000000001')
   // Nothing is close to #ban-appeals, so it's left as it is unless a channel is chosen.
-  const reports = page.getByRole('combobox', { name: 'Use on The Reading Room for channels.reports_forum' })
+  const reports = page.getByRole('combobox', { name: 'Use on The Reading Room for channels.reports_forum, #ban-appeals' })
   await expect(reports).toHaveValue('')
   await reports.selectOption({ label: '#reports' })
-  await page.getByRole('button', { name: 'Use these' }).click()
+  await page.getByRole('button', { name: 'Use these matches' }).click()
   await expect(page.getByText('3 IDs changed to this server\'s.')).toBeVisible()
   await expect(editor).toBeFocused()
   await expect(editor).toHaveValue(/log_moderation = 400000000000000002 {2}# #mod-log\nreports_forum = 400000000000000003 {2}# #reports\n/)
