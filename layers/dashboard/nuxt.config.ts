@@ -11,7 +11,7 @@ export default defineNuxtConfig({
       // nobody else is let in or recorded. When empty, everyone may sign in only if openSignUp is true.
       allowedUsers: '',
       // Whether an empty allowlist lets everyone sign in (NUXT_DASHBOARD_OPEN_SIGN_UP). The build sets it
-      // on production only (nuxt.config.ts), so staging, local and CI stay closed. See maySignIn.
+      // on a launched production only (launch.ts), so staging, local and CI stay closed. See maySignIn.
       openSignUp: false,
       // Discord user IDs of Reeve's own operators (NUXT_DASHBOARD_OPERATORS), who may use /api/operator.
       // Each must also be able to sign in. Everyone else gets 404 there.

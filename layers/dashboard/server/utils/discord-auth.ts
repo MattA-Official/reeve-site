@@ -135,12 +135,22 @@ export function parseAllowedUsers(value: unknown): Set<string> {
 
 // Who may sign in. A non-empty allowlist (NUXT_DASHBOARD_ALLOWED_USERS) lets in only the people on it,
 // wherever the site runs. An empty one lets everyone in only where sign-up is open, which the build sets
-// on production alone; on staging, locally and in CI an empty list lets no one in, so a lost variable
-// never opens a test deploy. Anyone turned away is refused before anything about them is stored.
+// on a launched production alone (launch.ts); on staging, locally and in CI an empty list lets no one in,
+// so a lost variable never opens a test deploy. A list that was set but holds no valid ID lets no one in
+// either, so a mistyped list never opens a restricted launch. Anyone turned away is refused before
+// anything about them is stored.
 export function maySignIn(userId: string, allowedUsers: unknown, openSignUp: unknown): boolean {
   const allowed = parseAllowedUsers(allowedUsers)
   if (allowed.size > 0) return allowed.has(userId)
+  if (listWasSet(allowedUsers)) return false
   return openSignUp === true || openSignUp === 'true'
+}
+
+// Whether a list variable holds anything at all, valid or not.
+function listWasSet(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(item => String(item ?? '').trim() !== '')
+  if (typeof value === 'string') return value.split(',').some(item => item.trim() !== '')
+  return value !== undefined && value !== null && value !== ''
 }
 
 export function displayName(user: DiscordUser): string {

@@ -1,7 +1,7 @@
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { includeLegalDrafts } from './legal-drafts'
-import { launched } from './launch'
+import { dashboardSwitches, launched } from './launch'
 import tokens from './design/citation/tokens.json'
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
@@ -29,11 +29,8 @@ const runtimeService = process.env.REEVE_RUNTIME_SERVICE?.trim() || ''
 const legalDrafts = includeLegalDrafts()
 const workerVars = {
   REEVE_ENVIRONMENT: environment,
-  // The dashboard and Discord sign-in run on staging, and on production once Reeve has launched (launch.ts),
-  // so the launched site's Add to Discord and Sign in links always reach a dashboard that is on.
-  NUXT_DASHBOARD_ENABLED: environment === 'staging' || (environment === 'production' && launched) ? 'true' : 'false',
-  // An empty allowlist lets everyone sign in on production only (maySignIn in discord-auth.ts).
-  NUXT_DASHBOARD_OPEN_SIGN_UP: environment === 'production' ? 'true' : 'false',
+  // NUXT_DASHBOARD_ENABLED and NUXT_DASHBOARD_OPEN_SIGN_UP (launch.ts).
+  ...dashboardSwitches(environment, launched),
   // Who may sign in (layers/dashboard/nuxt.config.ts). Given as a comma-separated build variable and
   // written as a JSON array of strings: Nitro parses variables, and a lone ID would otherwise arrive as a
   // number too large to hold exactly.

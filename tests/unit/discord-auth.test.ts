@@ -133,4 +133,11 @@ describe('maySignIn', () => {
     expect(maySignIn(other, '', 'false')).toBe(false)
     expect(maySignIn(other, undefined, undefined)).toBe(false)
   })
+
+  it('lets no one in when a list was set but holds no valid ID, even with sign-up open', () => {
+    expect(maySignIn(other, ['12345'], true)).toBe(false)
+    expect(maySignIn(other, 'admin, 12', 'true')).toBe(false)
+    expect(maySignIn(other, Number.MAX_SAFE_INTEGER, true)).toBe(false)
+    expect(maySignIn(other, [' ', ''], true)).toBe(true)
+  })
 })
