@@ -16,7 +16,8 @@
       "date": "2026-10-05",
       "changes": [
         { "kind": "new", "text": "Message, member, server and voice logs" },
-        { "kind": "new", "text": "Warn, time out, kick, ban, purge and bulk ban, each recorded as a case" }
+        { "kind": "new", "text": "Warn, time out, kick, ban and bulk ban, each recorded as a case" },
+        { "kind": "new", "text": "Purge, to delete many recent messages at once" }
       ]
     }
   ]

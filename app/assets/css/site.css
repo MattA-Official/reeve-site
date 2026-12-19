@@ -317,7 +317,7 @@
 .rv-changelog-release { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: var(--space-12) var(--space-32); padding: var(--space-24) 0; border-top: 1px solid var(--rule); }
 .rv-changelog-meta { display: flex; flex-direction: column; gap: var(--space-6); }
 .rv-changelog-version { margin: 0; font-family: var(--font-mono); font-size: var(--type-title-2xl-size); font-weight: 500; line-height: 1.2; letter-spacing: -0.02em; }
-.rv-changelog-version::before { content: "["; color: var(--accent); } .rv-changelog-version::after { content: "]"; color: var(--accent); }
+.rv-changelog-version::before { content: "[" / ""; color: var(--accent); } .rv-changelog-version::after { content: "]" / ""; color: var(--accent); }
 .rv-changelog-date { font-family: var(--font-mono); font-size: var(--type-kicker-size); letter-spacing: 0.02em; color: var(--muted); }
 .rv-changelog-changes { margin: 0; padding: 0; list-style: none; }
 .rv-changelog-changes li { display: flex; gap: var(--space-12); align-items: baseline; padding: var(--space-10) 0; border-top: 1px solid var(--rule); font-size: var(--type-body-size); line-height: 1.45; }
