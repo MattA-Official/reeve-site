@@ -1230,7 +1230,9 @@
         "label": "legal documents",
         "nav": "Legal documents",
         "member": "Member privacy notice",
-        "processors": "Sub-processors"
+        "processors": "Sub-processors",
+        "terms": "Terms of service",
+        "dpa": "Data processing agreement"
       }
     }
   },

@@ -3,6 +3,8 @@ import { expect, test } from '@playwright/test'
 const docs = [
   { path: '/legal/sub-processors', title: 'Sub-processors' },
   { path: '/legal/member-privacy-notice', title: 'Member privacy notice' },
+  { path: '/legal/terms', title: 'Terms of service' },
+  { path: '/legal/data-processing-agreement', title: 'Data processing agreement' },
 ]
 
 for (const doc of docs) {

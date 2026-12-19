@@ -45,6 +45,8 @@ const rights = ['see', 'erase', 'complain'] as const
 const legalDocs = [
   { key: 'member', path: '/legal/member-privacy-notice' },
   { key: 'processors', path: '/legal/sub-processors' },
+  { key: 'terms', path: '/legal/terms' },
+  { key: 'dpa', path: '/legal/data-processing-agreement' },
 ] as const
 </script>
 
