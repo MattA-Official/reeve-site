@@ -104,6 +104,34 @@ describe('paste check edge cases', () => {
       { id: '2290017734450011291', key: 'staff.roles.mods.roles', wasNamed: null, kind: 'role' },
     ])
   })
+
+  it('writes a name with $ in it as it is', () => {
+    const text = 'roles = [2290017734450011290]  # @Mod\n'
+    const [found] = foreignIds(text, names)
+    const out = remapIds(text, [{ from: found!, to: { id: '500000000000000002', name: 'x$\'y$&', match: null } }])
+    expect(out).toBe('roles = [500000000000000002]  # @x$\'y$&\n')
+  })
+
+  it('leaves text in a multi-line string alone', () => {
+    const text = [
+      'text = """',
+      'Ask in 2290017734450011290 # not a comment',
+      'roles = [2290017734450011291]',
+      '"""',
+      'roles = [2290017734450011292]  # @Mod',
+      'body = \'\'\'',
+      'x = 2290017734450011293',
+      '\'\'\'',
+      '',
+    ].join('\n')
+    const found = foreignIds(text, names)
+    expect(found).toEqual([{ id: '2290017734450011292', key: 'roles', wasNamed: '@Mod', kind: 'role' }])
+    const out = remapIds(text, [
+      { from: found[0]!, to: { id: '500000000000000002', name: 'Admins', match: null } },
+      { from: { id: '2290017734450011291', key: 'roles', wasNamed: null, kind: 'role' }, to: { id: '500000000000000001', name: 'Moderators', match: null } },
+    ])
+    expect(out).toBe(text.replace('2290017734450011292]  # @Mod', '500000000000000002]  # @Admins'))
+  })
 })
 
 describe('feature needs', () => {
