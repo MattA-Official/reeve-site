@@ -152,6 +152,12 @@ describe('the operator view', () => {
     expect(Object.keys(rows[0]!.health!).sort()).toEqual(['backupsReported', 'configLoadedAt', 'configVersion', 'gatewayConnected', 'lastBackupAt', 'measuredAt', 'receivedAt'])
     expect((await db.select().from(adminAudit)).map(row => [row.action, row.serverId])).toEqual([['health', null]])
   })
+
+  it('says which servers may turn learned triage on', async () => {
+    await db.update(servers).set({ triageAllowed: true }).where(eqId(other))
+    const rows = await operatorHealth(db, { operatorId: '323456789012345678', reason: 'view health', now })
+    expect(rows.map(row => [row.id, row.triageAllowed])).toEqual([[other, true], [guild, false]])
+  })
 })
 
 describe('reports', () => {

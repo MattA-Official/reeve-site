@@ -2701,7 +2701,30 @@
         "report": "Last report",
         "config": "Config",
         "backup": "Last backup",
-        "problems": "Problems"
+        "problems": "Problems",
+        "triage": "Screening"
+      },
+      "triage": {
+        "allowed": "Allowed",
+        "notAllowed": "Not allowed",
+        "allow": "Allow screening",
+        "stop": "Stop allowing screening",
+        "allowFor": "Allow screening for {server}",
+        "stopFor": "Stop allowing screening for {server}",
+        "allowText": "The owner can then turn screening on in the Screening tab. Nothing changes until they do.",
+        "stopText": "The owner can no longer turn screening on. A server that is already screening stays on until the owner turns it off.",
+        "reason": "Reason",
+        "reasonHelp": "Kept in the operator log. 3 to 500 characters.",
+        "reasonShort": "Give a reason of 3 to 500 characters.",
+        "keep": "Keep it as it is",
+        "done": {
+          "allowed": "{server} can now turn screening on.",
+          "stopped": "{server} can no longer turn screening on."
+        },
+        "failed": {
+          "gone": "This server has been deleted or is being deleted, so nothing changed.",
+          "other": "That didn't go through. Nothing changed. Try again."
+        }
       },
       "states": {
         "onboarding": "onboarding",
