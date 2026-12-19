@@ -20,7 +20,7 @@ points:
 Discord's AutoMod blocks messages, times members out or restricts profiles before anyone sees them. Reeve manages AutoMod rules from a file, `automod.toml`:
 
 - It creates and updates the rules in the file, under the names you give them.
-- It records each hit as a case, citing your rules, and gives the member a way to ask for a review. See [review an AutoMod hit](/docs/automod/review-an-automod-hit).
+- It records each block, timeout or profile restriction as a case, citing your rules, and gives the member a way to ask for a review. An alert-only hit makes a review card instead. See [review an AutoMod hit](/docs/automod/review-an-automod-hit).
 - It tells you when someone changes one of its rules in Discord.
 - It never touches rules made in Discord's own settings.
 
@@ -56,7 +56,7 @@ rule_refs = ["3.1"]
 
 If you don't write a block message, Reeve writes one from the first rule: "Blocked under Rule 3 — Be respectful. To ask for a review, check your DMs or open a ticket." A message you write can't cite an internal rule such as 3.1: members see public numbers only.
 
-Discord allows up to 6 keyword rules and one of each other trigger, 1,000 keywords per rule, 20 exempt roles and 50 exempt channels. Reeve checks these before it saves.
+Discord allows up to 6 keyword rules and one of each other trigger, 1,000 keywords per rule, 20 exempt roles and 50 exempt channels. Reeve checks these before it saves, counting each exempt category as one. When it syncs, it counts the channels in each category, and a rule that comes to more than 50 shows as **Failed**.
 
 ### Exemptions
 
@@ -74,7 +74,9 @@ Run `/automod status` in Discord to see each rule's state:
 | Not synced yet | In the file, but no sync has run since |
 | Changed in Discord | Someone changed or deleted it in Discord's settings |
 | Disabled | Its key left the file, so Reeve switched it off |
-| Failed | Discord refused it. The reason is given in words |
+| Failed | Discord refused it, or it exempts more than 50 channels. The reason is given in words |
+
+A rule marked **Changed in Discord** isn't updated when you save. Only an admin's sync applies the file to it.
 
 The AutoMod commands need the **Change config** grant.
 
@@ -82,7 +84,7 @@ The AutoMod commands need the **Change config** grant.
 
 Reeve posts a notice in your server log channel and marks the rule **Changed in Discord**. It leaves the change in place until an admin decides:
 
-- To keep the change, copy it into `automod.toml` and save.
+- To keep the change, copy it into `automod.toml` and save, then run `/automod sync` or press **Sync rules now**. The file now matches Discord, so nothing changes there, and the rule shows **In sync** again.
 - To undo it, run `/automod sync`, or press **Sync rules now** on `/automod status`. A deleted rule is created again.
 
 ## 6. Retire a rule
