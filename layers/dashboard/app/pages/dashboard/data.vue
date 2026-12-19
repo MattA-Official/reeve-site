@@ -51,6 +51,12 @@ const server = computed(() => selected.value?.name ?? '')
 // The newest export, if one is still worth showing.
 const latest = computed(() => data.value?.exports[0] ?? null)
 const exportOpen = computed(() => latest.value?.state === 'queued' || latest.value?.state === 'running')
+// The newest export's file, while it can still be downloaded.
+const downloadHref = computed(() => {
+  const row = latest.value
+  if (row?.state !== 'ready' || !row.expiresAt || new Date(row.expiresAt).getTime() <= Date.now()) return null
+  return `/api/servers/${selectedId.value}/exports/${row.id}`
+})
 const exportsClosed = computed(() => Boolean(data.value?.removal && new Date(data.value.removal.exportsUntil).getTime() <= Date.now()))
 const latestLine = computed(() => {
   const row = latest.value
@@ -174,6 +180,14 @@ function keep() {
         >
           {{ latestLine }}
         </p>
+        <a
+          v-if="downloadHref"
+          class="rv-btn rv-btn-ghost rv-dash-start"
+          :href="downloadHref"
+          download
+        >
+          {{ t('dashboard.data.export.download') }}
+        </a>
         <button
           v-if="!exportOpen && !exportsClosed"
           type="button"

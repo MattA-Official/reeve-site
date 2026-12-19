@@ -31,6 +31,11 @@ export interface ControlLink {
   directory(guild: string): Promise<Directory>
   // Has the bot make a missing channel, forum or category. The caller checks `admin` may change config.
   createChannel(guild: string, req: NewChannel): Promise<CreatedChannel>
+  // R11: has the bot build the server's export and keeps it in R2 for 7 days. `id` is the exports row.
+  // `unavailable` while suspended or in setup mode.
+  buildExport(guild: string, id: number): Promise<{ objectKey: string, bytes: number, expiresAt: string }>
+  // One of the server's exports, streamed. Only after checking the person may have it.
+  readExport(guild: string, objectKey: string): Promise<{ body: ReadableStream, bytes: number }>
   // `setup`: true while the bot waits for a config that passes, null when it isn't running.
   status(guild: string): Promise<{ provisioned: boolean, running: boolean, setup?: boolean | null, suspended: boolean, configVersion: number | null }>
 }

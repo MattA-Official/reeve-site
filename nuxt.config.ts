@@ -166,7 +166,7 @@ export default defineNuxtConfig({
     // Retention for beta sign-up requests, daily at 03:00 UTC.
     // The lifecycle check runs at the same time (server/tasks/lifecycle/daily.ts).
     // The operator health check runs every five minutes (server/tasks/health/check.ts).
-    scheduledTasks: { [purgeSchedule]: ['beta:purge', 'lifecycle:daily'], [healthSchedule]: ['health:check'] },
+    scheduledTasks: { [purgeSchedule]: ['beta:purge', 'lifecycle:daily'], [healthSchedule]: ['health:check', 'exports:build'] },
     // Nitro runs the task when the Worker's Cron Trigger fires, but doesn't declare the trigger itself.
     cloudflare: {
       wrangler: {

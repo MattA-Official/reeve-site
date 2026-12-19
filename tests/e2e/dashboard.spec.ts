@@ -401,6 +401,23 @@ test('Data shows the message log, asks for an export and removes Reeve after say
   await expect(main.getByText('Reeve has stopped working in the server.', { exact: false })).toBeVisible()
 })
 
+test('Data offers a ready export for download until it expires', async ({ page }) => {
+  await signedIn(page)
+  const later = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString()
+  await page.route(/\/api\/servers\/\d+\/data$/, route => route.fulfill({ json: {
+    state: 'active',
+    messageStoreDays: 14,
+    exports: [{ id: 4, state: 'ready', requestedAt: new Date().toISOString(), expiresAt: later }],
+    removal: null,
+  } }))
+  await page.goto(`/dashboard/data?server=${guild}`)
+  const main = page.getByRole('main')
+  await expect(main.getByText(/is ready\. It stays available until/)).toBeVisible()
+  const download = main.getByRole('link', { name: 'Download the export' })
+  await expect(download).toHaveAttribute('href', `/api/servers/${guild}/exports/4`)
+  await expect(download).toHaveAttribute('download', '')
+})
+
 test('Data says why Reeve can\'t be removed yet', async ({ page }) => {
   await signedIn(page)
   await page.route(/\/api\/servers\/\d+\/data$/, route => route.fulfill({ json: { state: 'active', messageStoreDays: 14, exports: [], removal: null } }))

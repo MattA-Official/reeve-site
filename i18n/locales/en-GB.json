@@ -1449,6 +1449,7 @@
         "title": "Export {server}'s data",
         "text": "An export of cases, reports, tickets and settings, as JSON and CSV files in one zip.",
         "action": "Request an export",
+        "download": "Download the export",
         "requested": "Export requested. Its progress shows here.",
         "requesting": "Requesting the export.",
         "queued": "Export requested on {asked}. Waiting to start.",
