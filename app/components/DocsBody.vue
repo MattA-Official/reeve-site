@@ -1,0 +1,48 @@
+<script setup lang="ts">
+// Renders a docs page's Markdown body (Nuxt Content's minimark tree) as plain HTML elements, for the same
+// reason as LegalBody: ContentRenderer would add a script chunk, and a CSP hash, per prose element.
+// A heading written "2. Title" shows its number as a bracketed citation, as on the DocsPage board.
+import type { VNode } from 'vue'
+
+type MinimarkNode = string | [string, Record<string, unknown>, ...MinimarkNode[]]
+
+const props = defineProps<{ nodes: MinimarkNode[] }>()
+const { t } = useI18n()
+
+// Only the elements the docs Markdown uses. Anything else renders its text alone. Links keep their href
+// only when it is a path on this site or a heading on the page.
+const allowed = new Set(['h2', 'h3', 'p', 'ul', 'ol', 'li', 'strong', 'em', 'a', 'code', 'pre', 'span', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'br', 'blockquote'])
+
+const numbered = /^(\d+)\.\s+/
+
+const render = (node: MinimarkNode): VNode | string => {
+  if (typeof node === 'string') return node
+  const [tag, attrs, ...children] = node
+  const kids = children.map(render)
+  if (!allowed.has(tag)) return h('span', kids)
+  if (tag === 'table') {
+    // On a phone a table is wider than the column, so it scrolls sideways in a region keyboard users can focus.
+    return h('div', { 'class': 'rv-docs-table', 'role': 'region', 'tabindex': 0, 'aria-label': t('docs.table') }, [h('table', kids)])
+  }
+  const safe: Record<string, unknown> = {}
+  if (typeof attrs.id === 'string') safe.id = attrs.id
+  if (tag === 'a' && typeof attrs.href === 'string' && /^(\/(?!\/)|#)/.test(attrs.href)) safe.href = attrs.href
+  if (tag === 'h2' && typeof children[0] === 'string') {
+    const match = numbered.exec(children[0])
+    if (match) {
+      return h('h2', safe, [
+        h('span', { class: 'rv-docs-n' }, `[${match[1]}]`),
+        ' ',
+        h('span', [children[0].slice(match[0].length), ...kids.slice(1)]),
+      ])
+    }
+  }
+  return h(tag, safe, kids)
+}
+
+const Body = () => h('div', { class: 'rv-docs-body' }, props.nodes.map(render))
+</script>
+
+<template>
+  <Body />
+</template>
