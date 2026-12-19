@@ -52,13 +52,13 @@ If nobody decides, Reeve posts a reminder in the post's thread after 24 hours fo
 
 You need the **Decide appeals** grant, and **Ban** as well for a ban. The Senior and Admin presets have both.
 
-You can't decide if you were involved: if you issued the case, claimed or resolved the report it came from, or decided its AutoMod review, AI card or an earlier appeal on it. Reeve refuses and says someone else must decide.
+You can't decide if you were involved: if you issued the case, claimed or resolved the report it came from, or decided an earlier appeal on it. Reeve refuses and says someone else must decide.
 
 1. Press **Read appeal**. The member's words appear to you only, and Reeve records that you read them. Don't copy them into the thread: every staff member can read it.
-2. Optionally, press **Summarise appeal** for a summary of the member's points. Read the appeal yourself either way.
+2. Optionally, press **Summarise appeal** for a summary of the member's points. This needs the **Summaries** grant. Read the appeal yourself either way.
 3. Decide:
    - **Uphold decision**: the decision stands.
-   - **Overturn decision**: the case is reversed. A ban or a running timeout is lifted. Reeve asks you to confirm within 5 minutes.
+   - **Overturn decision**: the case is reversed. A ban, a running timeout or a restriction is lifted. Reeve asks you to confirm within 5 minutes.
 
 Both ask for optional **Words for the member**, which they see, and notes for staff.
 

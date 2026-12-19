@@ -33,7 +33,7 @@ Open the **Configuration** tab on the dashboard, then **Channels**. Tickets need
 
 You need the staff queue while any category is handled by staff, and the admin queue while any category is admin-only or safeguarding. If you don't have these channels, **Create the missing channels** in the Setup section makes them with the right people able to see each one.
 
-Staff must not have Manage Threads in the tickets channel. With it, they could see every ticket, so the check refuses the configuration.
+Staff roles without the Safeguarding grant must not have Manage Threads, Manage Channels or Administrator in the tickets channel, and nor may a member through their own permissions there. With any of them, they could see every ticket, so the check refuses the configuration. The same goes for the admin ticket queue: only roles with the Safeguarding grant may see it.
 
 ## 3. Add your categories
 
@@ -55,7 +55,7 @@ Admin-only and safeguarding tickets never send a transcript, and are kept for at
 
 Each category can ask up to five questions, with labels of up to 45 characters. Questions are edited in **TOML and sharing** for now.
 
-In the same section you can set how many tickets one member may have open at once (2 by default), and whether new tickets ping staff. With pings off, the queue card still tells staff. For a ping to reach people, the role must be mentionable, or Reeve needs Mention @everyone, @here and All Roles in the tickets channel. The check warns you about roles a ticket can't ping.
+In the same section you can set how many tickets one member may have open at once (2 by default), and whether new tickets ping staff. With pings off, the queue card still tells staff. For a ping to reach people, the role must be mentionable, or Reeve needs Mention @everyone, @here and All Roles in the tickets channel.
 
 Save, then run `/tickets panel` in Discord. Reeve posts the panel in the tickets channel. Run it again after you change categories: it edits the same message.
 
@@ -72,7 +72,7 @@ The thread's header shows the member's answers and four buttons:
 
 The queue card shows the ticket number, its status in words, the category, the member and when it opened, with **Claim ticket** and **Open thread**. A safeguarding ticket's card says only "Safeguarding".
 
-Once a ticket is claimed, **Claim ticket** becomes **Take over ticket**, which needs the **Take over tickets** grant. To move a ticket into or out of an admin-only or safeguarding category, you need **Move admin tickets**. A ticket opened in one of those keeps its stricter handling wherever it moves.
+Once a ticket is claimed, **Claim ticket** becomes **Take over ticket**, which needs the **Take over tickets** grant. To move a ticket into or out of an admin-only category, you need **Move admin tickets**. A safeguarding ticket only moves between admin-only categories. A ticket opened in one of those keeps its stricter handling wherever it moves.
 
 When a ticket closes, the member gets the transcript by DM if the category sends one and their DMs are open. For 7 days after it closes, the staff who handle it can press **Reopen ticket** to open the thread again with the member in it. After that, the member opens a new ticket.
 
