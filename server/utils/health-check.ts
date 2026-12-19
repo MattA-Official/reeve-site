@@ -200,6 +200,8 @@ export async function operatorHealth(db: BatchDatabase, by: OperatorAction) {
   await db.insert(adminAudit).values({ operatorId: by.operatorId, action: 'health', serverId: null, reason: by.reason, at: by.now })
   const rows = await healthRows(db, by.now)
   const open = await openProblems(db)
+  // Few servers are allowed, so this asks for those rather than binding every row's ID.
+  const triage = new Set((await db.select({ id: servers.id }).from(servers).where(eq(servers.triageAllowed, true))).map(row => row.id))
   return rows.map(row => ({
     id: row.id,
     name: row.name,
@@ -211,5 +213,7 @@ export async function operatorHealth(db: BatchDatabase, by: OperatorAction) {
     // Recorded by the last check; `now` is what this look sees, which the next check will record.
     problems: open.get(row.id) ?? [],
     now: problemsOf(row, by.now),
+    // Whether the owner may turn learned triage on (Warden ADR 0040).
+    triageAllowed: triage.has(row.id),
   }))
 }

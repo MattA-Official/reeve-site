@@ -22,6 +22,7 @@ interface Row {
   problems: { problem: string, since: string }[]
   now: string[]
   runtime: Runtime | 'unreachable' | null
+  triageAllowed: boolean
 }
 interface Answer { runtimeLinked: boolean, checkedAt: string, servers: Row[] }
 
@@ -87,6 +88,66 @@ function problemLines(row: Row) {
     if (!row.problems.some(p => p.problem === problem)) lines.push(t(`dashboard.operator.problems.${problem}`))
   }
   return lines
+}
+
+// Letting an owner turn screening (learned triage) on, or no longer letting them. Each change needs a
+// reason, which the operator log keeps.
+const changing = ref<Row | null>(null)
+const reason = ref('')
+const sending = ref(false)
+const triageMessage = ref('')
+const triageProblem = ref('')
+const triageForm = ref<HTMLElement | null>(null)
+const MIN_REASON = 3
+
+async function askTriage(row: Row) {
+  changing.value = row
+  reason.value = ''
+  triageMessage.value = ''
+  triageProblem.value = ''
+  await nextTick()
+  triageForm.value?.focus()
+}
+
+async function backToRow(id: string) {
+  changing.value = null
+  await nextTick()
+  document.getElementById(`op-triage-${id}`)?.focus()
+}
+
+async function sendTriage() {
+  const row = changing.value
+  if (!row || sending.value) return
+  if (reason.value.trim().length < MIN_REASON) {
+    triageProblem.value = t('dashboard.operator.triage.reasonShort')
+    document.getElementById('op-triage-reason')?.focus()
+    return
+  }
+  const allowed = !row.triageAllowed
+  sending.value = true
+  triageProblem.value = ''
+  try {
+    await $fetch(`/api/operator/servers/${row.id}/triage`, { method: 'POST', body: { allowed, reason: reason.value.trim() } })
+    row.triageAllowed = allowed
+    triageMessage.value = t(`dashboard.operator.triage.done.${allowed ? 'allowed' : 'stopped'}`, { server: row.name })
+    await backToRow(row.id)
+  }
+  catch (error) {
+    const { statusCode: status, data } = error as { statusCode?: number, data?: { changed?: boolean } }
+    if (status === 409 && data?.changed === false) {
+      // It already was as asked: someone else changed it first.
+      row.triageAllowed = allowed
+      triageMessage.value = t(`dashboard.operator.triage.done.${allowed ? 'allowed' : 'stopped'}`, { server: row.name })
+      await backToRow(row.id)
+    }
+    else {
+      triageProblem.value = t(`dashboard.operator.triage.failed.${status === 409 ? 'gone' : 'other'}`)
+      document.getElementById('op-triage-reason')?.focus()
+    }
+  }
+  finally {
+    sending.value = false
+  }
 }
 
 useSeoMeta({ title: () => t('dashboard.operator.title'), description: () => t('dashboard.description'), robots: 'noindex' })
@@ -162,7 +223,7 @@ useSeoMeta({ title: () => t('dashboard.operator.title'), description: () => t('d
             <thead>
               <tr>
                 <th
-                  v-for="column in ['server', 'bot', 'discord', 'report', 'config', 'backup', 'problems']"
+                  v-for="column in ['server', 'bot', 'discord', 'report', 'config', 'backup', 'problems', 'triage']"
                   :key="column"
                   scope="col"
                 >
@@ -201,10 +262,94 @@ useSeoMeta({ title: () => t('dashboard.operator.title'), description: () => t('d
                     {{ t('dashboard.operator.problems.none') }}
                   </template>
                 </td>
+                <td>
+                  <span class="rv-op-line">{{ t(`dashboard.operator.triage.${row.triageAllowed ? 'allowed' : 'notAllowed'}`) }}</span>
+                  <button
+                    :id="`op-triage-${row.id}`"
+                    type="button"
+                    class="rv-btn rv-btn-ghost rv-btn-s rv-op-act"
+                    :aria-label="t(`dashboard.operator.triage.${row.triageAllowed ? 'stopFor' : 'allowFor'}`, { server: row.name })"
+                    :aria-expanded="changing?.id === row.id"
+                    :aria-controls="changing ? 'op-triage-form' : undefined"
+                    @click="askTriage(row)"
+                  >
+                    {{ t(`dashboard.operator.triage.${row.triageAllowed ? 'stop' : 'allow'}`) }}
+                  </button>
+                </td>
               </tr>
             </tbody>
           </table>
         </div>
+        <form
+          v-if="changing"
+          id="op-triage-form"
+          ref="triageForm"
+          class="rv-card rv-tone-card rv-op-form"
+          tabindex="-1"
+          aria-labelledby="op-triage-title"
+          aria-describedby="op-triage-text"
+          @submit.prevent="sendTriage"
+        >
+          <h2
+            id="op-triage-title"
+            class="rv-title"
+          >
+            {{ t(`dashboard.operator.triage.${changing.triageAllowed ? 'stopFor' : 'allowFor'}`, { server: changing.name }) }}
+          </h2>
+          <p
+            id="op-triage-text"
+            class="rv-text"
+          >
+            {{ t(`dashboard.operator.triage.${changing.triageAllowed ? 'stopText' : 'allowText'}`) }}
+          </p>
+          <label
+            for="op-triage-reason"
+            class="rv-op-label"
+          >{{ t('dashboard.operator.triage.reason') }}</label>
+          <span
+            id="op-triage-reason-help"
+            class="rv-cfg-help"
+          >{{ t('dashboard.operator.triage.reasonHelp') }}</span>
+          <textarea
+            id="op-triage-reason"
+            v-model="reason"
+            class="rv-input rv-cfg-textarea"
+            rows="2"
+            maxlength="500"
+            :aria-invalid="triageProblem !== ''"
+            aria-describedby="op-triage-reason-help op-triage-problem"
+            @input="triageProblem = ''"
+          />
+          <p
+            id="op-triage-problem"
+            class="rv-dash-notice"
+            role="alert"
+          >
+            {{ triageProblem }}
+          </p>
+          <div class="rv-cfg-actions">
+            <button
+              type="submit"
+              class="rv-btn rv-btn-primary rv-btn-s"
+              :aria-disabled="sending"
+            >
+              {{ t(`dashboard.operator.triage.${changing.triageAllowed ? 'stop' : 'allow'}`) }}
+            </button>
+            <button
+              type="button"
+              class="rv-btn rv-btn-ghost rv-btn-s"
+              @click="backToRow(changing.id)"
+            >
+              {{ t('dashboard.operator.triage.keep') }}
+            </button>
+          </div>
+        </form>
+        <p
+          class="rv-dash-notice"
+          role="status"
+        >
+          {{ triageMessage }}
+        </p>
         <button
           type="button"
           class="rv-btn rv-btn-ghost rv-op-refresh"
@@ -223,4 +368,7 @@ useSeoMeta({ title: () => t('dashboard.operator.title'), description: () => t('d
 .rv-op-line { display: block; }
 .rv-op-sub { font-family: var(--font-mono); font-size: var(--type-body-s-size); font-weight: 400; color: var(--muted); }
 .rv-op-refresh { margin-top: var(--space-16); }
+.rv-op-act { margin-top: var(--space-8); }
+.rv-op-form { display: grid; gap: var(--space-8); margin-top: var(--space-16); max-width: 60ch; }
+.rv-op-label { font-weight: 600; }
 </style>

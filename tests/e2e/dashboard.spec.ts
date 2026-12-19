@@ -714,8 +714,8 @@ test('Server health lists each bot\'s state and problems in words', async ({ pag
       runtimeLinked: true,
       checkedAt: now,
       servers: [
-        { id: other, name: 'Night Owls', state: 'trial', suspended: false, watched: true, health: null, liveVersion: null, problems: [{ problem: 'silent', since: hourAgo() }], now: ['silent'], runtime: { provisioned: true, running: false, setup: null, suspended: false, configVersion: null } },
-        { id: guild, name: 'The Reading Room', state: 'active', suspended: false, watched: true, health: { gatewayConnected: true, configVersion: 3, configLoadedAt: hourAgo(), lastBackupAt: hourAgo(), backupsReported: true, measuredAt: now, receivedAt: now }, liveVersion: 3, problems: [], now: [], runtime: { provisioned: true, running: true, setup: false, suspended: false, configVersion: 3 } },
+        { id: other, name: 'Night Owls', state: 'trial', suspended: false, watched: true, health: null, liveVersion: null, problems: [{ problem: 'silent', since: hourAgo() }], now: ['silent'], runtime: { provisioned: true, running: false, setup: null, suspended: false, configVersion: null }, triageAllowed: false },
+        { id: guild, name: 'The Reading Room', state: 'active', suspended: false, watched: true, health: { gatewayConnected: true, configVersion: 3, configLoadedAt: hourAgo(), lastBackupAt: hourAgo(), backupsReported: true, measuredAt: now, receivedAt: now }, liveVersion: 3, problems: [], now: [], runtime: { provisioned: true, running: true, setup: false, suspended: false, configVersion: 3 }, triageAllowed: true },
       ],
     } })
   })
@@ -729,9 +729,45 @@ test('Server health lists each bot\'s state and problems in words', async ({ pag
   await expect(room).toContainText('Running')
   await expect(room).toContainText('Running version 3')
   await expect(room).toContainText('Live version 3')
-  await expect(room.getByRole('cell').last()).toHaveText('None')
+  await expect(room.getByRole('cell').nth(5)).toHaveText('None')
   await page.getByRole('button', { name: 'Check servers again' }).click()
   await expect.poll(() => calls).toBe(2)
+})
+
+test('Server health lets an operator allow screening for a server, with a reason', async ({ page }) => {
+  const now = new Date().toISOString()
+  const sent: unknown[] = []
+  await page.route('**/api/operator/health', route => route.fulfill({ json: {
+    runtimeLinked: true,
+    checkedAt: now,
+    servers: [
+      { id: guild, name: 'The Reading Room', state: 'active', suspended: false, watched: true, health: null, liveVersion: null, problems: [], now: [], runtime: null, triageAllowed: false },
+    ],
+  } }))
+  await page.route(`**/api/operator/servers/${guild}/triage`, (route) => {
+    sent.push(route.request().postDataJSON())
+    return route.fulfill({ json: { allowed: true, changed: true } })
+  })
+  await page.goto('/dashboard/operator')
+  const row = page.getByRole('row', { name: /The Reading Room/ })
+  await expect(row).toContainText('Not allowed')
+  const open = row.getByRole('button', { name: 'Allow screening for The Reading Room' })
+  await open.click()
+  await expect(open).toHaveAttribute('aria-expanded', 'true')
+  const form = page.getByRole('form', { name: 'Allow screening for The Reading Room' })
+  await expect(form).toBeFocused()
+  await form.getByRole('button', { name: 'Allow screening' }).click()
+  await expect(form.getByRole('alert')).toHaveText('Give a reason of 3 to 500 characters.')
+  await expect(form.getByRole('textbox', { name: 'Reason' })).toHaveAttribute('aria-invalid', 'true')
+  expect(sent).toEqual([])
+  await form.getByRole('textbox', { name: 'Reason' }).fill('Beta server, owner asked')
+  await form.getByRole('button', { name: 'Allow screening' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'The Reading Room can now turn screening on.' })).toBeAttached()
+  expect(sent).toEqual([{ allowed: true, reason: 'Beta server, owner asked' }])
+  await expect(form).toHaveCount(0)
+  const stop = row.getByRole('button', { name: 'Stop allowing screening for The Reading Room' })
+  await expect(stop).toBeFocused()
+  await expect(row).toContainText('Allowed')
 })
 
 function screeningFor(options: { mode?: string, allowed?: boolean, isOwner?: boolean, admin?: boolean, truncated?: boolean, needs?: string[] } = {}) {
