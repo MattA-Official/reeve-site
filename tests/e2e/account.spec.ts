@@ -57,7 +57,7 @@ test('a plan that is still running blocks deleting, and says how to end it', asy
   await signedIn(page, [{ id: guild, name: 'The Reading Room', endsOn: null }])
   await gotoHydrated(page, '/dashboard/account')
   const main = page.getByRole('main')
-  await expect(main.getByText('You pay for a plan that is still running on The Reading Room.', { exact: false })).toBeVisible()
+  await expect(main.getByText('You have a plan or free trial that is still running on The Reading Room.', { exact: false })).toBeVisible()
   await expect(main.getByRole('link', { name: 'Open Billing for The Reading Room' })).toHaveAttribute('href', `/dashboard/billing?server=${guild}`)
   await expect(main.getByRole('button', { name: 'How deleting works' })).toHaveCount(0)
 })
@@ -65,7 +65,7 @@ test('a plan that is still running blocks deleting, and says how to end it', asy
 test('a plan set to end gives the day it ends', async ({ page }) => {
   await signedIn(page, [{ id: guild, name: 'The Reading Room', endsOn: '2027-02-04T00:00:00.000Z' }])
   await gotoHydrated(page, '/dashboard/account')
-  await expect(page.getByRole('main').getByText('You pay for a plan on The Reading Room that ends on 4 February 2027. You can delete your account after that.')).toBeVisible()
+  await expect(page.getByRole('main').getByText('You have a plan or free trial on The Reading Room that ends on 4 February 2027. You can delete your account after that.')).toBeVisible()
 })
 
 test('when deleting fails, nothing changes and it says so', async ({ page }) => {
@@ -75,8 +75,7 @@ test('when deleting fails, nothing changes and it says so', async ({ page }) => 
   const main = page.getByRole('main')
   await main.getByRole('button', { name: 'How deleting works' }).click()
   await main.getByRole('button', { name: 'Delete my account' }).click()
-  await expect(main.getByRole('alert')).toHaveText('Your account can\'t be deleted from here yet. Nothing has changed. Ask us to delete it, as the privacy notice explains, and we\'ll do it within a month.')
-  await expect(main.getByRole('alert').getByRole('link', { name: 'privacy notice' })).toHaveAttribute('href', '/privacy')
+  await expect(main.getByRole('alert')).toHaveText('Your account can\'t be deleted from here yet. Nothing has changed. Try again later.')
   await expect(main.getByRole('heading', { level: 2, name: 'Delete your dashboard account' })).toBeVisible()
 })
 
@@ -96,7 +95,7 @@ test('a plan that started meanwhile blocks deleting, says so and moves focus to 
   await main.getByRole('button', { name: 'How deleting works' }).click()
   await main.getByRole('button', { name: 'Delete my account' }).click()
   await expect(main.getByRole('link', { name: 'Open Billing for The Reading Room' })).toBeFocused()
-  await expect(main.getByRole('status').filter({ hasText: 'You pay for a plan' })).toContainText('You also pay for plans on other servers: Night Owls.')
+  await expect(main.getByRole('status').filter({ hasText: 'still running' })).toContainText('You also have plans or trials running on other servers: Night Owls.')
   await expect(main.getByRole('button', { name: 'Delete my account' })).toHaveCount(0)
 })
 

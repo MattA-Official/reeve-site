@@ -78,7 +78,7 @@ export default defineNuxtConfig({
     },
     // Each call asks Discord for the person's servers and may start a bot to check a config, or (sign-up)
     // provision one. The person's own account (its running plans, and deleting it) is per person too.
-    ...Object.fromEntries(['/api/servers/**', '/api/sign-up', '/api/sign-up/**', '/api/account', '/api/account/**'].map(route => [route, {
+    ...Object.fromEntries(['/api/servers/**', '/api/sign-up', '/api/sign-up/**', '/api/account'].map(route => [route, {
       headers: { 'cache-control': 'no-store' },
       security: {
         rateLimiter: {

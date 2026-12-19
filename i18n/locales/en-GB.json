@@ -1137,7 +1137,7 @@
           [
             "Dashboard account: your Discord user ID, when you first and last signed in, and, if you pay, the customer ID Stripe gives you",
             "Until you delete it on the dashboard's Your account page, or ask us to",
-            "Deleted, with the customer at Stripe, which keeps its own payment records where the law requires. Your servers' own records stay, with you taken out of them. While you pay for a plan that is still running, including one set to end, the account can't be deleted until the plan has ended"
+            "Deleted, with the customer at Stripe, which keeps its own payment records where the law requires. Your servers' own records stay, with you taken out of them. While a plan or free trial you started is still running, including one set to end, the account can't be deleted until it has ended"
           ],
           [
             "Payment events Stripe sends us (which plan, pack or invoice changed, and when)",
@@ -2481,14 +2481,13 @@
         "confirm": "It happens at once and can't be undone. You'll be signed out. Stripe keeps its own records of past payments where the law requires. Signing in with Discord again starts a new account.",
         "keep": "Keep my account",
         "action": "Delete my account",
-        "running": "You pay for a plan that is still running on {server}. Cancel it on the Billing tab. You can delete your account once it has ended.",
-        "runningEnds": "You pay for a plan on {server} that ends on {date}. You can delete your account after that.",
+        "running": "You have a plan or free trial that is still running on {server}. Cancel it on the Billing tab. You can delete your account once it has ended.",
+        "runningEnds": "You have a plan or free trial on {server} that ends on {date}. You can delete your account after that.",
         "billing": "Open Billing for {server}",
         "busy": "Deleting your account.",
         "failed": "We couldn't finish deleting your account. Try again in a minute.",
-        "unavailable": "Your account can't be deleted from here yet. Nothing has changed. Ask us to delete it, as the {privacy} explains, and we'll do it within a month.",
-        "more": "You also pay for plans on other servers: {servers}.",
-        "privacy": "privacy notice",
+        "unavailable": "Your account can't be deleted from here yet. Nothing has changed. Try again later.",
+        "more": "You also have plans or trials running on other servers: {servers}.",
         "loading": "Checking for plans that are still running.",
         "retry": "Try again"
       },

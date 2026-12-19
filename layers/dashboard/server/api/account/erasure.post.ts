@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
     if (error instanceof StripeError) throw createError({ status: 502, statusText: 'Stripe did not respond. Nothing has changed', data: { error: 'stripe' } })
     throw error
   }
-  if (outcome === 'live_plan') throw createError({ status: 409, statusText: 'You pay for a plan that is still running', data: { error: outcome } })
+  if (outcome === 'live_plan') throw createError({ status: 409, statusText: 'You have a plan or free trial that is still running', data: { error: outcome } })
   if (outcome === 'stripe_unavailable') throw createError({ status: 503, statusText: 'Your account can\'t be deleted here yet', data: { error: outcome } })
   // Erased, or already gone: either way, sign out as sign-out does.
   guildCache.forget(account.userId)

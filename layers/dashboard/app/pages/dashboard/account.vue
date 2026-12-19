@@ -244,27 +244,7 @@ function keep() {
           class="rv-dash-notice"
           role="alert"
         >
-          <i18n-t
-            v-if="failure === 'unavailable'"
-            keypath="dashboard.account.delete.unavailable"
-            tag="span"
-            scope="global"
-          >
-            <template #privacy>
-              <NuxtLink
-                v-if="isBuilt('/privacy')"
-                :to="localePath('/privacy')"
-              >
-                {{ t('dashboard.account.delete.privacy') }}
-              </NuxtLink>
-              <template v-else>
-                {{ t('dashboard.account.delete.privacy') }}
-              </template>
-            </template>
-          </i18n-t>
-          <template v-else-if="failure">
-            {{ t(failure === 'load' ? 'dashboard.state.error' : 'dashboard.account.delete.failed') }}
-          </template>
+          {{ failure === 'unavailable' ? t('dashboard.account.delete.unavailable') : failure === 'load' ? t('dashboard.state.error') : failure ? t('dashboard.account.delete.failed') : '' }}
         </p>
       </div>
     </div>
