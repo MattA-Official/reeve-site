@@ -2115,25 +2115,28 @@
             "help": "Lets Reeve use AI for screening, report triage and summaries. Each still has its own setting."
           },
           "llm_monthly_budget_gbp": {
-            "label": "Monthly spending limit, pounds",
-            "help": "Report triage and summaries pause when this month's spend on them reaches it. 0 keeps them paused."
+            "label": "Monthly spending limit, in pounds",
+            "help": "Hosted AI (report triage, summaries and the second look at flagged messages) pauses when this calendar month's spend reaches this. 0 keeps it paused."
           },
           "llm_actions_enabled": {
-            "label": "Let Reeve act on rules set to Act",
-            "help": "Needs Manage Messages and Moderate Members. Reeve only deletes the message or times the member out, and posts a card so a person can undo it."
+            "label": "Let Reeve act on its own under Act rules",
+            "help": "Reeve only deletes the message or times the member out, and posts a card so a person can undo it. Needs Manage Messages and Moderate Members."
           },
           "llm_actions_max_timeout_minutes": {
             "label": "Longest timeout, minutes",
-            "help": "1 to 60. Never more than 60 minutes, whatever this says."
+            "help": "1 to 60. Never more than 60 minutes, whatever this says. The short timeout is always 10 minutes."
           },
           "llm_actions_exempt_tenure_days": {
-            "label": "Leave long-standing members to people, days",
-            "help": "Reeve never acts on its own on members who joined this long ago or longer."
+            "label": "Leave members to people after this many days",
+            "help": "Reeve never acts on its own on members who joined this many days ago or more, or whose join date it can't see. 1 or more."
           },
           "llm_actions_reversal_rate_alert": {
-            "label": "Share undone before a rule goes back to Advise",
-            "help": "With at least 10 decided actions under a rule in 30 days, and more than this share undone or changed, Reeve sets the rule to Advise itself. 0 to 1: 0.2 is a fifth."
-          }
+            "label": "Undo rate that returns a rule to Advise",
+            "help": "If a rule has at least 10 decided actions in 30 days and more than this share were undone or changed, Reeve sets it back to Advise. 0 to 1: 0.2 is a fifth."
+          },
+          "between": "Enter a number from {min} to {max}.",
+          "atLeast": "Enter {min} or more.",
+          "atMost": "Enter {max} or less."
         },
         "tickets": {
           "tableLabel": "Ticket categories",
@@ -2206,7 +2209,7 @@
         },
         "ai": {
           "screening": "Screening",
-          "screeningIs": "Screening is {mode}. Only the server owner changes this, on the Screening tab.",
+          "screeningIs": "Screening is {mode}. Only the server owner can change this, on the Screening tab.",
           "triage": {
             "off": "off",
             "shadow": "in test mode",
@@ -2214,9 +2217,10 @@
           },
           "goScreening": "Go to the Screening tab",
           "adminForum": "Admin alerts forum",
-          "adminForumHelp": "An admin-only forum, separate from the moderators' AI forum. Screening posts safeguarding alerts here. Set now:",
-          "notSet": "not set.",
-          "goChannels": "Choose it in Channels",
+          "adminForumHelp": "An admin-only forum, separate from the moderators' AI forum. Screening posts admin cards here, safeguarding alerts included.",
+          "adminForumNow": "Now: {channel}.",
+          "notSet": "Not set yet.",
+          "goChannels": "Choose the forum in Channels",
           "rulesTag": "per rule",
           "rulesTitle": "What AI does for each rule",
           "rulesText": "Advise sends moderators a card. Act lets Reeve delete the message or time the member out for up to an hour, and a person can undo it. Off leaves the rule to people.",
@@ -2230,17 +2234,18 @@
             "act": "Act",
             "off": "Off"
           },
-          "notAllowed": "AI not allowed by the rule",
-          "safeguarding": "Safeguarding, never sent to AI",
+          "notAllowed": "AI not allowed under this rule",
+          "safeguarding": "Safeguarding: AI never acts, only alerts admins",
           "threshold": {
             "label": "How sure AI must be to act under rule {rule}",
-            "help": "Act needs this. Above 0 and up to 1: at 0.9, Reeve acts only when the AI is at least 90% sure."
+            "help": "Act needs this. Above 0 and up to 1. At 0.9, Reeve acts only when the AI reports at least 90% confidence."
           },
           "actionsTag": "acting alone",
-          "actionsTitle": "Actions without a person"
+          "actionsTitle": "Actions without a person",
+          "thresholdBelow": "Set how sure AI must be for rule {rule} below this table."
         },
         "rules": {
-          "intro": "Members only ever see the public rule and its number. The internal rules under it are for staff and, where allowed, for AI. To remove a rule, use TOML.",
+          "intro": "Members only ever see the public rule and its number. The internal rules under it are for staff and, where allowed, for AI. You can't remove a rule here: remove it from the rules files in TOML and sharing.",
           "tag": "rule {rule}",
           "untitled": "Rule {rule}",
           "public": {
@@ -2261,7 +2266,7 @@
             "safeguarding": "Safeguarding"
           },
           "edit": "Edit rule {rule}",
-          "addInternal": "Add rule {rule}",
+          "addInternal": "Add internal rule {rule}",
           "addPublic": "Add public rule {rule}",
           "usedBy": "Used by: {uses}.",
           "usedByNothing": "Not cited by AutoMod or set in AI yet.",
@@ -2285,7 +2290,7 @@
               "help": "One a line. What breaks the rule."
             },
             "not_examples": {
-              "label": "Not examples",
+              "label": "Non-examples",
               "help": "One a line. What doesn't break it, though it might look as if it does."
             },
             "escalation": {
@@ -2294,15 +2299,15 @@
             },
             "llm_hint": {
               "label": "Note for AI",
-              "help": "Optional. Extra guidance for the AI when it reads under this rule."
+              "help": "Optional. Extra guidance for AI when it reviews messages under this rule."
             },
             "llm_enabled": {
               "label": "AI allowed",
-              "help": "Required. Off keeps messages under this rule, and any rule beneath it, away from AI."
+              "help": "Required. Off means AI never acts on or reviews messages under this rule, or any rule beneath it. Screening can still flag them, but only to alert admins."
             },
             "safeguarding": {
               "label": "Safeguarding",
-              "help": "For risks to someone's safety. Content under it, and under any rule beneath it, is never sent to AI."
+              "help": "For risks to someone's safety, here and under any rule beneath it. AI never acts on it. Screening can flag it, but only to alert admins."
             }
           },
           "newTitle": "New rule",
@@ -2312,7 +2317,8 @@
           "ethicsTag": "ethics",
           "ethicsTitle": "Ethics notes",
           "ethicsLabel": "Ethics notes",
-          "ethicsHelp": "How your team moderates: the values staff and AI should keep in mind. Markdown. Can't be empty."
+          "ethicsHelp": "How your team moderates: the values staff and AI should keep in mind. Written in Markdown, and it can't be left empty.",
+          "editingBelow": "Editing {rule} below"
         }
       }
     },

@@ -43,10 +43,13 @@ const thresholdSetting = (ref: string): Setting => ({ path: ['llm', 'rules', ref
 // The rule's own problems and its mode's: the threshold's are shown on its field.
 const modeProblems = (ref: string) => draft.issues.value.filter(i => i.key === `llm.rules."${ref}"` || i.key === `llm.rules."${ref}".mode`)
 
+const said = ref('')
 async function setMode(ref: string, mode: Mode) {
   // Advise is the default, so it's written by leaving the key out.
   const reason = await draft.setValue(['llm', 'rules', ref, 'mode'], mode === 'advise' ? null : stringRaw(mode))
   failed.value = !reason ? '' : reason === 'checker' ? t('dashboard.config.form.checker.failed') : t('dashboard.config.form.editFailed', { reason })
+  // The threshold field appears below the table, out of sight of the list: say where it is.
+  said.value = !reason && mode === 'act' ? t('dashboard.config.form.ai.thresholdBelow', { rule: ref }) : ''
 }
 </script>
 
@@ -93,7 +96,7 @@ async function setMode(ref: string, mode: Mode) {
           class="rv-cfg-help"
         >
           {{ t('dashboard.config.form.ai.adminForumHelp') }}
-          {{ adminForum ?? t('dashboard.config.form.ai.notSet') }}
+          {{ adminForum ? t('dashboard.config.form.ai.adminForumNow', { channel: adminForum }) : t('dashboard.config.form.ai.notSet') }}
         </p>
         <button
           type="button"
@@ -187,7 +190,7 @@ async function setMode(ref: string, mode: Mode) {
                     class="rv-input"
                     :value="rule.mode"
                     :aria-invalid="modeProblems(rule.ref).length ? 'true' : undefined"
-                    :aria-describedby="modeProblems(rule.ref).length ? `cfg-ai-mode-${rule.ref}-problem` : undefined"
+                    :aria-describedby="[rule.mode === 'act' ? `cfg-ai-mode-${rule.ref}-next` : '', modeProblems(rule.ref).length ? `cfg-ai-mode-${rule.ref}-problem` : ''].filter(Boolean).join(' ') || undefined"
                     @change="setMode(rule.ref, ($event.target as HTMLSelectElement).value as Mode)"
                   >
                     <option
@@ -198,6 +201,13 @@ async function setMode(ref: string, mode: Mode) {
                       {{ t(`dashboard.config.form.ai.modes.${mode}`) }}
                     </option>
                   </select>
+                  <p
+                    v-if="rule.mode === 'act'"
+                    :id="`cfg-ai-mode-${rule.ref}-next`"
+                    class="rv-cfg-help"
+                  >
+                    {{ t('dashboard.config.form.ai.thresholdBelow', { rule: rule.ref }) }}
+                  </p>
                 </template>
                 <p
                   v-if="modeProblems(rule.ref).length"
@@ -217,6 +227,12 @@ async function setMode(ref: string, mode: Mode) {
         role="alert"
       >
         {{ failed }}
+      </p>
+      <p
+        class="rv-sr"
+        role="status"
+      >
+        {{ said }}
       </p>
       <ConfigSetting
         v-for="rule in rules.filter(r => r.allowed && r.mode === 'act')"

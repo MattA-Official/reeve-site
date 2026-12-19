@@ -168,7 +168,7 @@ async function addInternal(parent: string) {
               <p class="rv-cfg-help">
                 {{ sub.guidance }}
               </p>
-              <strong v-if="editing === sub.ref">{{ t('dashboard.config.form.staff.editing') }}</strong>
+              <strong v-if="editing === sub.ref">{{ t('dashboard.config.form.rules.editingBelow', { rule: sub.ref }) }}</strong>
               <button
                 v-else
                 type="button"

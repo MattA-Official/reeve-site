@@ -32,6 +32,11 @@ function asText(): string {
   if (props.setting.kind === 'lines') return Array.isArray(value) ? value.join('\n') : ''
   return String(value ?? '')
 }
+// A rejected entry stays in the box beside its error, so it can be put right.
+function onBlur() {
+  editingText.value = false
+  if (!failed.value) typed.value = asText()
+}
 watch(() => asText(), (now) => {
   if (!editingText.value) typed.value = now
 }, { immediate: true })
@@ -56,6 +61,14 @@ function shown(value: unknown): string {
   return String(value)
 }
 
+// The setting's range, said before the box is written, since type="text" doesn't enforce min and max.
+function outOfRange(value: number): string {
+  const { min, max } = props.setting
+  if (min !== undefined && max !== undefined && (value < min || value > max)) return t('dashboard.config.form.settings.between', { min, max })
+  if (min !== undefined && value < min) return t('dashboard.config.form.settings.atLeast', { min })
+  if (max !== undefined && value > max) return t('dashboard.config.form.settings.atMost', { max })
+  return ''
+}
 function onInt(event: Event) {
   const text = (event.target as HTMLInputElement).value.trim()
   if (text === '') return write(null)
@@ -63,6 +76,8 @@ function onInt(event: Event) {
     failed.value = t('dashboard.config.form.settings.notWhole')
     return
   }
+  failed.value = outOfRange(Number(text))
+  if (failed.value) return
   return write(String(Number(text)))
 }
 // A number that may have a fraction, such as a budget in pounds or a share from 0 to 1.
@@ -73,6 +88,8 @@ function onDecimal(event: Event) {
     failed.value = t('dashboard.config.form.settings.notNumber')
     return
   }
+  failed.value = outOfRange(Number(text))
+  if (failed.value) return
   return write(String(Number(text)))
 }
 const onText = (event: Event) => {
@@ -213,7 +230,7 @@ const grouped = computed(() => ['choice', 'flags', 'channels'].includes(props.se
         spellcheck="true"
         @input="failed = ''"
         @focus="editingText = true"
-        @blur="editingText = false; typed = asText()"
+        @blur="onBlur"
         @change="onChange"
       />
     </div>
@@ -237,7 +254,7 @@ const grouped = computed(() => ['choice', 'flags', 'channels'].includes(props.se
         spellcheck="false"
         @input="failed = ''"
         @focus="editingText = true"
-        @blur="editingText = false; typed = asText()"
+        @blur="onBlur"
         @change="onChange"
       >
     </div>
